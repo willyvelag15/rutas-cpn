@@ -482,6 +482,20 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 .hc-modal-x{font:inherit;font-size:18px;width:38px;height:38px;border-radius:10px;border:1px solid #444;background:transparent;color:inherit;cursor:pointer}
 .hc-modal-m{min-height:300px}.hc-modal-l{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 16px;font-size:13px}.hc-modal-l span{display:inline-flex;align-items:center;gap:6px}.hc-modal-l i{width:12px;height:12px;border-radius:50%}
 .hc-tt{font-weight:700;font-size:12px}.hc-tt-d{background:#e5484d;color:#fff;border:0}.hc-tt-d::before{display:none}.hc-tt-k{background:#E9B949;color:#1a1a1a}
+/* (29-nov) recorridos */
+.rc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}.rc-bar .hc-hoy{min-width:220px;text-transform:capitalize}
+.rc-res{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.rc-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.05);font-size:13px}.rc-chip i{width:10px;height:10px;border-radius:50%}
+.rc-body{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px}.rc-map{height:min(72vh,640px);min-height:380px;border-radius:12px;overflow:hidden}
+.rc-der{display:grid;grid-template-rows:auto auto 1fr;gap:8px;max-height:min(72vh,640px);min-height:380px}
+.rc-ctl{display:flex;align-items:center;gap:6px}.rc-ctl .rc-btn{padding:8px 10px;white-space:nowrap}.rc-btn{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #444;background:transparent;color:inherit;cursor:pointer}.rc-btn:disabled{opacity:.3;cursor:default}.rc-lab{margin:0 auto;font-size:14px}
+.rc-ficha{border:1px solid #333;border-radius:12px;padding:10px 12px;display:grid;gap:3px}.rc-f-top{display:flex;gap:8px;align-items:center}.rc-f-n{min-width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111}
+.rc-f-m{margin:0;font-size:13px;color:var(--color-fg-muted)}.rc-f-est{margin:2px 0 0;font-weight:700;font-size:14px}
+.rc-lista,.rc-falt{list-style:none;margin:0;padding:0;overflow:auto;display:grid;gap:2px;align-content:start}
+.rc-lista li,.rc-falt li{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:13px}.rc-lista li:hover,.rc-falt li:hover{background:rgba(255,255,255,.05)}.rc-lista li.act{background:rgba(76,141,246,.18)}
+.rc-lista li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#111}.rc-lista small,.rc-falt small{color:var(--color-fg-muted);font-size:11.5px}
+.rc-falt li i{width:12px;height:12px;border-radius:50%;background:#ff2d2d;justify-self:center}.rc-falt-h{margin:6px 0 0;font-size:13px;color:#ff6b6b}
+.rc-pin span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #fff;font:800 11px/1 sans-serif;color:#111;box-shadow:0 1px 4px rgba(0,0,0,.4)}.rc-pin.rc-act span{transform:scale(1.35);box-shadow:0 0 0 4px rgba(76,141,246,.6)}
+@media(max-width:900px){.rc-body{grid-template-columns:1fr}.rc-der{max-height:none}.rc-map{height:55vh}}
 /* (29-nov) hallazgos: semáforo limpio */
 .hc2{gap:14px}
 .hc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hc-bar .hc-q{flex:1 1 220px;margin:0;min-width:180px}.hc-bar .vc-sel{min-height:38px}
@@ -702,6 +716,7 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 <button type="button" data-vista="envase" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM3 8l2-4h14l2 4M8 8v12M16 8v12M12 8v12"/></svg><span>Envase</span></button>
 </div>
 <div class="side-g"><p>Operación</p>
+<button type="button" data-vista="recorridos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h6a4 4 0 0 0 0-8h-2a4 4 0 0 1 0-8h6"/></svg><span>Recorridos</span></button>
 <button type="button" data-vista="mapa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Mapa de visitas</span></button>
 <button type="button" data-vista="flotilla" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16V6h11v10M13 9h4.5l3.5 4v3h-8"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></svg><span>Flotilla</span></button>
 <button type="button" data-vista="motum" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Reportes Motum</span></button>
@@ -1370,6 +1385,13 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
     </div>
   </section>
 
+  <section id="v-recorridos" data-vista-sec="recorridos" hidden>
+    <div class="grid"><div class="card wide">
+      <h3>Recorrido del camión, visita por visita</h3>
+      <p class="note">Elige ruta y día. Avanza de una visita a la siguiente: en cada una se ve si el camión de verdad paró en el negocio (verde), pasó sin parar (amarillo) o no estuvo (rojo). Los puntos rojos sin número son clientes que le tocaban ese día y no tienen visita.</p>
+      <div data-draw="recorridos"></div>
+    </div></div>
+  </section>
   <section id="v-mapa" data-vista-sec="mapa" hidden>
     <div class="grid">
       <div class="card wide">
@@ -2050,7 +2072,7 @@ dash.calc('alertas', {
 <script src="modulos.js"></script>
 <script src="modulos2.js?v=94"></script>
 <script src="hallazgos.js"></script>
-<script src="halcentro.js?v=100"></script>
+<script src="halcentro.js?v=101"></script>
 <script src="envase-filtro.js"></script>
 <script src="pronostico.js?v=90"></script>
 <script src="invrep.js?v=91"></script>
@@ -2075,6 +2097,7 @@ dash.calc('alertas', {
 <script src="equipo.js?v=87"></script>
 <script src="almacen.js?v=88"></script>
 <script src="mapa-real.js"></script>
+<script src="recorridos.js?v=101"></script>
 <script src="persona.js?v=96"></script>
 <script src="app.js?v=89"></script>
 </body>

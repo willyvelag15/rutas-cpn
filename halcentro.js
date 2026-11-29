@@ -91,7 +91,7 @@
     const li = (c, t) => { const s = el('span'); const i = el('i'); i.style.background = c; s.append(i, document.createTextNode(t)); ley.append(s); };
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abc', attribution: '&copy; OpenStreetMap' }).addTo(m);
     const pts = []; const pin = (ll, color, txt, dir) => { if (!ll) return; pts.push(ll); L.circleMarker(ll, { radius: 9, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }).addTo(m).bindTooltip(txt, { permanent: true, direction: dir, offset: dir === 'left' ? [-10, 0] : dir === 'right' ? [10, 0] : [0, -10], className: 'hc-tt' }); };
-    if (M.tr && M.tr.length > 1) { L.polyline(M.tr, { color: '#4C8DF6', weight: 3, opacity: 0.55 }).addTo(m); }
+    // (29-nov) sin recorrido aquí: el recorrido completo está en Operación › Recorridos
     const linea = (a, b, color, dash) => { if (!a || !b) return null; const d = dMetros(a, b); L.polyline([a, b], { color, weight: 4, dashArray: dash }).addTo(m)
       .bindTooltip(dTxt(d), { permanent: true, direction: 'center', className: 'hc-tt hc-tt-d' + (dash === '2 6' ? ' hc-tt-k' : '') }); return d; };
     if (M.t) {   // varios tickets del cliente ese día
@@ -106,7 +106,7 @@
         li(col, (M.t.length > 1 ? 'Ticket ' + (i + 1) : 'Venta') + ' · ' + t.h + (t.m ? ' · ' + $(t.m) : '') + (t.v && M.c ? ' · a ' + dTxt(dMetros(M.c, t.v)) + ' del cliente' : t.v ? '' : ' · sin GPS del teléfono') + (t.v && t.k ? ' · camión a ' + dTxt(dMetros(t.k, t.v)) : '')); });
       if (M.p) { L.circleMarker(M.p.ll, { radius: 7, color: '#4C8DF6', weight: 3, fillOpacity: 0 }).addTo(m).bindTooltip('Lo más cerca que pasó el camión · ' + M.p.h, { direction: 'bottom' });
         li('transparent', '◯ Lo más cerca que pasó el camión del cliente: ' + dTxt(M.p.d) + ' a las ' + M.p.h); }
-      li('#3fb950', 'Cliente' + (M.c ? '' : ' (sin ubicación)')); li('#4C8DF6', 'Camión a la hora de cada ticket'); if (M.tr && M.tr.length > 1) li('rgba(76,141,246,.55)', 'Recorrido del camión');
+      li('#3fb950', 'Cliente' + (M.c ? '' : ' (sin ubicación)')); li('#4C8DF6', 'Camión a la hora de cada ticket');
       if (pts.length) m.fitBounds(L.latLngBounds(pts).pad(0.5), { maxZoom: 18 }); else m.setView([18.77, -96.17], 12);
       setTimeout(() => m.invalidateSize(), 60); return;
     }
@@ -115,7 +115,7 @@
     if (pts.length) m.fitBounds(L.latLngBounds(pts).pad(0.6), { maxZoom: 18 }); else m.setView([18.77, -96.17], 12);
     setTimeout(() => m.invalidateSize(), 60);
     li('#3fb950', 'Cliente' + (M.c ? '' : ' (sin ubicación)')); li('#e5484d', 'Dónde se capturó la venta' + (dCV != null ? ' · a ' + dTxt(dCV) + ' del cliente' : ''));
-    li('#4C8DF6', 'Camión a esa hora' + (dKV != null ? ' · a ' + dTxt(dKV) + ' de la venta' : '')); if (M.tr && M.tr.length > 1) li('rgba(76,141,246,.55)', 'Recorrido del camión 20 min antes y después');
+    li('#4C8DF6', 'Camión a esa hora' + (dKV != null ? ' · a ' + dTxt(dKV) + ' de la venta' : ''));
   }
   function tarjeta(x, o, conFecha) {
     const c = el('article', 'hc-card ' + (GRAV[x.grav] || ['', ''])[1]);

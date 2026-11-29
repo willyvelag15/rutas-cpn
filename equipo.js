@@ -58,7 +58,8 @@
   dash.draw('eqFijas', (e) => {
     e.replaceChildren(); if (aviso(e)) return;
     const T = (st.tareas || []).filter((t) => t.tipo === 'fija');
-    const dias = []; for (let k = 6; k >= 0; k--) dias.push(new Date(Date.now() - 6 * 3600e3 - k * 86400e3).toISOString().slice(0, 10));
+    const DESDE = '2026-11-30';   // empezaron el lunes 30-nov-2026
+    const dias = []; for (let k = 6; k >= -1; k--) dias.push(new Date(Date.now() - 6 * 3600e3 - k * 86400e3).toISOString().slice(0, 10));
     const P = st.resumen.personas || []; const nom = (id) => (P.find((p) => p.id === id) || {}).nombre || '';
     const t = el('table', 'cpn-t'); const h = el('tr'); h.append(el('th', null, 'Tarea'), el('th', null, 'Quién'));
     dias.forEach((d) => h.append(el('th', 'num', dia(d)))); h.append(el('th', null, 'Última anotación')); t.append(el('thead')); t.tHead.append(h);
@@ -68,11 +69,11 @@
       let ult = null;
       dias.forEach((d) => { const x = T.find((y) => y.clave_unica === 'fija|' + f.id + '|' + pid + '|' + d);
         let txt = '', cls = 'num';
-        if (!tocaFija(f, d)) txt = '';
+        if (!tocaFija(f, d) || d < DESDE) txt = '';
         else if (!x) txt = '·';
         else if (['respondida', 'aprobada'].includes(x.estado)) { txt = '✓'; cls += ' ok'; if (x.respuesta) ult = x; }
         else if (d < hoy()) { txt = '✗'; cls += ' bad'; }
-        else { txt = 'pendiente'; cls += ' warn'; }
+        else { txt = d > hoy() ? 'mañana' : 'pendiente'; cls += d > hoy() ? '' : ' warn'; }
         const td = el('td', cls, txt); if (x && x.respuesta) td.title = x.respuesta; tr.append(td); });
       const nota = ult && ult.respuesta && ult.respuesta.replace(/^✔ Hecha( · )?/, '');
       tr.append(el('td', 'wrap', nota ? dia(ult.datos && ult.datos.fecha) + ': ' + nota : '—')); b.append(tr);

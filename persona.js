@@ -521,7 +521,7 @@
     v.replaceChildren();
     // (Willy, 24-nov-2026) el mismo centro de hallazgos del admin: periodo, ruta, categoría, tipo, gravedad, búsqueda y orden
     if (window.CPN_HAL) {
-      v.append(el('p', 'pp-mia', 'Lo que encontró el análisis de la noche en tu área. Filtra por día, semana o mes, ruta, categoría y gravedad.'));
+      v.append(el('p', 'pp-mia', 'Lo que encontró el análisis de la noche en tu área. Rojo: atender hoy · Amarillo: revisar · Verde: para saber. Usa las flechas para cambiar de día.'));
       const box = st.halBox || (st.halBox = el('div')); v.append(box);
       window.CPN_HAL.centro(box, window.CPN_HAL.dePersona(H0), {});
       return;

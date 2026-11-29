@@ -67,75 +67,95 @@
   const dePersona = (H) => H.map((h) => ({ cat: catDe(h.tipo || ''), tipo: h.tipo || 'Hallazgo', grav: h.gravedad || 'baja', fecha: h.fecha, ruta: rn(h.ruta), cliente: h.titulo || tit(h.cliente), detalle: h.detalle }));
 
   // ---------- Pantalla ----------
+  // (Willy, 29-nov-2026) "muy estresante ver tanto": semáforo (Urgente / Revisar / Para saber), filtro por día con flechas,
+  // agrupado por tipo y plegable. Fuera: cinturón; dos tickets/duplicados de la Ruta 5 (siempre hace varios tickets).
+  // A segundo plano (plegado al final): saturación y crecimiento de clientes, "Cerca" y avisos de dispositivo Motum.
+  const QUITAR = (x) => /cintur/i.test(x.tipo) || (x.ruta === 5 && /dos tickets|duplicad/i.test(x.tipo));
+  const SEGUNDO = (x) => x.cat === 'clientes' || /^cerca$|dispositivo/i.test(x.tipo);
+  const SEM = [['alta', 'Urgente', 'Atender hoy', 's-rojo'], ['media', 'Revisar', 'Esta semana', 's-amar'], ['baja', 'Para saber', 'Sin prisa', 's-verde']];
+  const lunes = (f) => { const d = new Date(f + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+  function tarjeta(x, o, conFecha) {
+    const c = el('article', 'hc-card ' + (GRAV[x.grav] || ['', ''])[1]);
+    const cab = el('div', 'hc-cab');
+    cab.append(el('b', 'hc-tit', x.cliente || x.tipo));
+    if (x.monto) cab.append(el('span', 'hc-monto', $(x.monto)));
+    c.append(cab);
+    const meta = [conFecha ? fd(x.fecha) : '', x.hora, x.ruta ? 'Ruta ' + x.ruta : '', x.vendedor, x.extra].filter(Boolean).join(' · '); if (meta) c.append(el('p', 'hc-meta', meta));
+    if (x.detalle) c.append(el('p', 'hc-det', x.detalle));
+    if (x.accion) { const a = el('p', 'hc-acc'); a.append(el('b', null, 'Qué hacer: '), document.createTextNode(x.accion)); c.append(a); }
+    const acc = el('div', 'hc-btns');
+    if (x.clienteId && o.ficha) { const b = el('button', 'pill', 'Ver ficha'); b.type = 'button'; b.addEventListener('click', () => o.ficha(x.clienteId)); acc.append(b); }
+    if (x.lat && x.lng) { const a = el('a', 'pill', 'Mapa'); a.href = 'https://maps.google.com/?q=' + x.lat + ',' + x.lng; a.target = '_blank'; a.rel = 'noopener'; acc.append(a); }
+    (x.imgs || []).slice(0, 3).forEach((src) => { if (!/^data:image\//.test(src)) return; const im = el('img', 'hc-foto'); im.src = src; im.alt = 'Foto de la cámara'; im.loading = 'lazy'; im.addEventListener('click', () => { const w = window.open(''); if (w) w.document.write('<img src="' + src + '" style="max-width:100%">'); }); acc.append(im); });
+    if (acc.children.length) c.append(acc);
+    return c;
+  }
+  // Grupo plegable por tipo: "Venta lejos del camión · 5 · R1 R3"
+  function grupos(L, o, abierto, conFecha) {
+    const box = el('div', 'hc-grupos'); const m = new Map();
+    L.forEach((x) => { if (!m.has(x.tipo)) m.set(x.tipo, []); m.get(x.tipo).push(x); });
+    [...m.entries()].sort((a, b) => b[1].length - a[1].length).forEach(([tipo, xs]) => {
+      const d = el('details', 'hc-grupo'); if (abierto && L.length <= 6) d.open = true;
+      const su = el('summary'); const rutas = [...new Set(xs.map((x) => x.ruta).filter(Boolean))].sort((a, b) => a - b);
+      const monto = xs.reduce((a, x) => a + (x.monto || 0), 0);
+      su.append(el('span', 'hc-gt', tipo), el('b', 'hc-gn', n0(xs.length)));
+      if (rutas.length) su.append(el('span', 'hc-gr', rutas.map((r) => 'R' + r).join(' ')));
+      if (monto) su.append(el('span', 'hc-gm', $(monto)));
+      d.append(su);
+      const cuerpo = el('div', 'hc-lista'); let n = 0;
+      const pinta = () => { xs.slice(n, n + 10).forEach((x) => cuerpo.append(tarjeta(x, o, conFecha))); n += 10; if (n < xs.length) { const b = el('button', 'pill hc-mas', 'Ver más (' + (xs.length - n) + ')'); b.type = 'button'; b.addEventListener('click', () => { b.remove(); pinta(); }); cuerpo.append(b); } };
+      d.addEventListener('toggle', () => { if (d.open && !n) pinta(); }); if (d.open) pinta();
+      d.append(cuerpo); box.append(d);
+    });
+    return box;
+  }
   function centro(cont, items, o) {
     o = o || {};
-    const st = cont._hc || (cont._hc = { per: 'mes', cat: 'todo', tipo: null, grav: 'todas', orden: 'rec', q: '', n: 30 });
+    const todos = items.filter((x) => !QUITAR(x));
+    const fechas = [...new Set(todos.map((x) => String(x.fecha || '').slice(0, 10)).filter(Boolean))].sort();
+    const st = cont._hc || (cont._hc = { per: 'dia', dia: fechas[fechas.length - 1] || null, ruta: null, cat: 'todo', sem: null, q: '' });
+    if (st.dia && !fechas.includes(st.dia)) st.dia = fechas[fechas.length - 1] || null;
     const go = () => centro(cont, items, o);
-    cont.replaceChildren(); cont.classList.add('hc');
-    if (!items.length) { cont.append(el('p', 'note', 'Sin hallazgos.')); return; }
+    cont.replaceChildren(); cont.classList.add('hc', 'hc2');
+    if (!todos.length) { cont.append(el('p', 'note', 'Sin hallazgos.')); return; }
 
-    // 1) filtros generales
-    const fil = el('div', 'hc-fil');
-    if (window.CPN_FILTRO) fil.append(window.CPN_FILTRO.barra(st, { fechas: items.map((x) => x.fecha), rutas: items.map((x) => x.ruta), onChange: () => { st.n = 30; go(); } }));
-    const seg = (lista, actual, on, lab) => { const g = el('div', 'cr-seg'); g.setAttribute('aria-label', lab); lista.forEach(([v, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(actual === v)); b.addEventListener('click', () => { on(v); st.n = 30; go(); }); g.append(b); }); return g; };
-    const fila2 = el('div', 'vc-bar');
-    fila2.append(seg([['todas', 'Toda gravedad'], ['alta', 'Urgentes'], ['media', 'Revisar'], ['baja', 'Para saber']], st.grav, (v) => { st.grav = v; }, 'Gravedad'),
-      seg([['rec', 'Más recientes'], ['monto', 'Mayor monto'], ['grav', 'Más graves']], st.orden, (v) => { st.orden = v; }, 'Orden'));
-    const q = el('input', 'vc-q hc-q'); q.type = 'search'; q.placeholder = 'Buscar cliente, número, vendedor o palabra'; q.value = st.q;
-    fil.append(fila2, q); cont.append(fil);
+    // 1) barra: periodo, día con flechas, ruta, categoría y búsqueda
+    const bar = el('div', 'hc-bar');
+    const seg = el('div', 'cr-seg'); [['dia', 'Día'], ['sem', 'Semana'], ['mes', 'Mes']].forEach(([v, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(st.per === v)); b.addEventListener('click', () => { st.per = v; go(); }); seg.append(b); });
+    bar.append(seg);
+    if (st.per === 'dia' && st.dia) {
+      const k = fechas.indexOf(st.dia); const nav = el('div', 'hc-nav');
+      const fl = (t, lab, to) => { const b = el('button', 'hc-fl', t); b.type = 'button'; b.setAttribute('aria-label', lab); b.disabled = to < 0 || to >= fechas.length; b.addEventListener('click', () => { st.dia = fechas[to]; go(); }); return b; };
+      nav.append(fl('‹', 'Día anterior', k - 1), el('b', 'hc-hoy', fd(st.dia)), fl('›', 'Día siguiente', k + 1)); bar.append(nav);
+    }
+    if (st.per === 'sem') { const sems = [...new Set(fechas.map(lunes))].sort(); if (!st.sem || !sems.includes(st.sem)) st.sem = sems[sems.length - 1]; const s = el('select', 'vc-sel'); s.setAttribute('aria-label', 'Semana'); sems.slice().reverse().forEach((f) => { const op = el('option', null, 'Semana del ' + fd(f)); op.value = f; op.selected = f === st.sem; s.append(op); }); s.addEventListener('change', () => { st.sem = s.value; go(); }); bar.append(s); }
+    const enPer = todos.filter((x) => { const f = String(x.fecha || '').slice(0, 10); return st.per === 'dia' ? f === st.dia : st.per === 'sem' ? f && lunes(f) === st.sem : true; });
+    const rutas = [...new Set(enPer.map((x) => x.ruta).filter(Boolean))].sort((a, b) => a - b);
+    if (rutas.length > 1) { const s = el('select', 'vc-sel'); s.setAttribute('aria-label', 'Ruta'); [['', 'Todas las rutas']].concat(rutas.map((r) => [String(r), 'Ruta ' + r])).forEach(([v, t]) => { const op = el('option', null, t); op.value = v; op.selected = String(st.ruta || '') === v; s.append(op); }); s.addEventListener('change', () => { st.ruta = s.value ? Number(s.value) : null; go(); }); bar.append(s); }
+    const cats = CATS.filter(([k]) => enPer.some((x) => x.cat === k && !SEGUNDO(x)));
+    if (cats.length > 1) { const s = el('select', 'vc-sel'); s.setAttribute('aria-label', 'Tema'); [['todo', 'Todos los temas']].concat(cats.map(([k, t]) => [k, t])).forEach(([v, t]) => { const op = el('option', null, t); op.value = v; op.selected = st.cat === v; s.append(op); }); s.addEventListener('change', () => { st.cat = s.value; go(); }); bar.append(s); }
+    const q = el('input', 'vc-q hc-q'); q.type = 'search'; q.placeholder = 'Buscar cliente, número o palabra'; q.value = st.q; bar.append(q);
+    cont.append(bar);
 
-    const base = items.filter((x) => (!window.CPN_FILTRO || window.CPN_FILTRO.pasa(st, x.fecha, x.ruta)));
-    const conQ = (L) => { const qq = st.q.trim().toLowerCase(); return !qq ? L : L.filter((x) => [x.cliente, x.vendedor, x.tipo, x.detalle, x.clienteId].join(' ').toLowerCase().includes(qq)); };
-    const conG = (L) => (st.grav === 'todas' ? L : L.filter((x) => x.grav === st.grav));
+    const qq = st.q.trim().toLowerCase();
+    const F = enPer.filter((x) => (st.ruta == null || x.ruta === st.ruta) && (st.cat === 'todo' || x.cat === st.cat) && (!qq || [x.cliente, x.vendedor, x.tipo, x.detalle, x.clienteId].join(' ').toLowerCase().includes(qq)));
+    const prin = F.filter((x) => !SEGUNDO(x)), seg2 = F.filter(SEGUNDO);
+    const conFecha = st.per !== 'dia';
 
-    // 2) categorías con conteo
-    const B = conQ(conG(base));
-    const tabs = el('div', 'hc-tabs'); tabs.setAttribute('role', 'tablist');
-    const mkTab = (k, t, ic, n, urg) => { const b = el('button', 'hc-tab'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(st.cat === k)); if (ic) b.append(svg(ic)); b.append(el('span', null, t), el('b', null, n0(n))); if (urg) b.append(el('i', 'hc-urg', urg + ' urg.')); b.addEventListener('click', () => { st.cat = k; st.tipo = null; st.n = 30; go(); }); tabs.append(b); };
-    mkTab('todo', 'Todo', null, B.length, B.filter((x) => x.grav === 'alta').length);
-    CATS.forEach(([k, t, ic]) => { const L = B.filter((x) => x.cat === k); if (L.length || st.cat === k) mkTab(k, t, ic, L.length, L.filter((x) => x.grav === 'alta').length); });
-    cont.append(tabs);
+    // 2) semáforo
+    const sem = el('div', 'hc-sem');
+    SEM.forEach(([g, t, s2, cls]) => { const L = prin.filter((x) => x.grav === g); const b = el('a', 'hc-luz ' + cls); b.href = '#'; b.append(el('i'), el('span', null, t), el('b', null, n0(L.length)), el('small', null, s2));
+      b.addEventListener('click', (e) => { e.preventDefault(); const sec = cont.querySelector('.hc-sec-' + g); if (sec) { sec.open = true; sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }); sem.append(b); });
+    cont.append(sem);
 
-    let L = st.cat === 'todo' ? B : B.filter((x) => x.cat === st.cat);
-    // 3) tipos de la categoría
-    const tipos = new Map(); L.forEach((x) => tipos.set(x.tipo, (tipos.get(x.tipo) || 0) + 1));
-    if (tipos.size > 1) { const g = el('div', 'hc-tipos'); [[null, 'Todos los tipos', L.length]].concat([...tipos.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, k, n])).forEach(([k, t, n]) => { const b = el('button', 'envf-chip', t + ' (' + n + ')'); b.type = 'button'; b.setAttribute('aria-pressed', String(st.tipo === k)); b.addEventListener('click', () => { st.tipo = k; st.n = 30; go(); }); g.append(b); }); cont.append(g); }
-    if (st.tipo) L = L.filter((x) => x.tipo === st.tipo);
+    // 3) secciones por color, agrupadas por tipo
+    if (!prin.length) cont.append(el('p', 'note', st.per === 'dia' ? 'Nada que atender este día. Usa las flechas para ver otro día.' : 'Nada con estos filtros.'));
+    SEM.forEach(([g, t, , cls]) => { const L = prin.filter((x) => x.grav === g); if (!L.length) return;
+      const d = el('details', 'hc-sec hc-sec-' + g + ' ' + cls); d.open = g !== 'baja';
+      const su = el('summary'); su.append(el('i'), el('span', null, t), el('b', null, n0(L.length))); d.append(su, grupos(L, o, g === 'alta', conFecha)); cont.append(d); });
+    if (seg2.length) { const d = el('details', 'hc-sec hc-sec-2'); const su = el('summary'); su.append(el('span', null, 'Segundo plano · saturación, crecimiento de clientes y avisos menores'), el('b', null, n0(seg2.length))); d.append(su, grupos(seg2, o, false, conFecha)); cont.append(d); }
 
-    // 4) resumen
-    const tiles = el('div', 'pr-tiles'); const t = (k, v, s, cls) => { const d = el('div', 'ht' + (cls ? ' ' + cls : '')); d.append(el('span', null, k), el('b', null, v)); if (s) d.append(el('small', null, s)); tiles.append(d); };
-    const urg = L.filter((x) => x.grav === 'alta').length; const monto = L.reduce((a, x) => a + (x.monto || 0), 0);
-    t('Hallazgos', n0(L.length), window.CPN_FILTRO ? window.CPN_FILTRO.etiqueta(st) : ''); t('Urgentes', n0(urg), urg ? 'atender primero' : 'ninguno', urg ? 'bad' : '');
-    if (monto) t('Monto en juego', $(monto), 'suma de los tickets');
-    const pr = new Map(); L.forEach((x) => { if (x.ruta) pr.set(x.ruta, (pr.get(x.ruta) || 0) + 1); });
-    const top = [...pr.entries()].sort((a, b) => b[1] - a[1])[0]; if (top) t('Ruta con más', 'Ruta ' + top[0], top[1] + ' hallazgos');
-    cont.append(tiles);
-    if (pr.size > 1 && st.ruta == null) { const g = el('div', 'hc-rutas'); [...pr.entries()].sort((a, b) => b[1] - a[1]).forEach(([r, n]) => { const u = L.filter((x) => x.ruta === r && x.grav === 'alta').length; const b = el('button', 'hc-ruta'); b.type = 'button'; b.append(el('b', null, 'R' + r), el('span', null, n + (u ? ' · ' + u + ' urg.' : ''))); b.addEventListener('click', () => { st.ruta = r; st.n = 30; go(); }); g.append(b); }); cont.append(g); }
-
-    // 5) lista
-    L = L.slice().sort((a, b) => st.orden === 'monto' ? (b.monto || 0) - (a.monto || 0) : st.orden === 'grav' ? (ORD[a.grav] - ORD[b.grav]) || String(b.fecha).localeCompare(String(a.fecha)) : String(b.fecha || '').localeCompare(String(a.fecha || '')) || String(b.hora || '').localeCompare(String(a.hora || '')) || ORD[a.grav] - ORD[b.grav]);
-    const lista = el('div', 'hc-lista'); let dia0 = null;
-    L.slice(0, st.n).forEach((x) => {
-      if (st.orden === 'rec' && x.fecha !== dia0) { dia0 = x.fecha; lista.append(el('h4', 'hc-dia', fd(x.fecha))); }
-      const c = el('article', 'hc-card ' + (GRAV[x.grav] || ['', ''])[1]);
-      const cab = el('div', 'hc-cab'); const [g, cls] = GRAV[x.grav] || ['', ''];
-      cab.append(el('span', 'pill ' + cls, g), el('span', 'hc-tipo', x.tipo)); if (x.ruta) cab.append(el('span', 'pill', 'Ruta ' + x.ruta));
-      if (x.monto) cab.append(el('span', 'hc-monto', $(x.monto)));
-      c.append(cab, el('h4', 'hc-tit', x.cliente || x.tipo));
-      const meta = [st.orden !== 'rec' ? fd(x.fecha) : '', x.hora, x.vendedor, x.extra].filter(Boolean).join(' · '); if (meta) c.append(el('p', 'hc-meta', meta));
-      if (x.detalle) c.append(el('p', 'hc-det', x.detalle));
-      if (x.accion) { const a = el('p', 'hc-acc'); a.append(el('b', null, 'Qué hacer: '), document.createTextNode(x.accion)); c.append(a); }
-      const acc = el('div', 'hc-btns');
-      if (x.clienteId && o.ficha) { const b = el('button', 'pill', 'Ver ficha del cliente'); b.type = 'button'; b.addEventListener('click', () => o.ficha(x.clienteId)); acc.append(b); }
-      if (x.lat && x.lng) { const a = el('a', 'pill', 'Ver en el mapa'); a.href = 'https://maps.google.com/?q=' + x.lat + ',' + x.lng; a.target = '_blank'; a.rel = 'noopener'; acc.append(a); }
-      (x.imgs || []).slice(0, 3).forEach((src) => { if (!/^data:image\//.test(src)) return; const im = el('img', 'hc-foto'); im.src = src; im.alt = 'Foto de la cámara'; im.loading = 'lazy'; im.addEventListener('click', () => { const w = window.open(''); if (w) w.document.write('<img src="' + src + '" style="max-width:100%">'); }); acc.append(im); });
-      if (acc.children.length) c.append(acc);
-      lista.append(c);
-    });
-    if (!L.length) lista.append(el('p', 'note', 'Nada con estos filtros.'));
-    cont.append(lista);
-    if (L.length > st.n) { const m = el('button', 'pill hc-mas', 'Ver ' + Math.min(30, L.length - st.n) + ' más (quedan ' + (L.length - st.n) + ')'); m.type = 'button'; m.addEventListener('click', () => { st.n += 30; go(); }); cont.append(m); }
-    q.addEventListener('input', () => { st.q = q.value; st.n = 30; clearTimeout(cont._t); cont._t = setTimeout(() => { go(); const nq = cont.querySelector('.hc-q'); if (nq) { nq.focus(); nq.setSelectionRange(nq.value.length, nq.value.length); } }, 250); });
+    q.addEventListener('input', () => { st.q = q.value; clearTimeout(cont._t); cont._t = setTimeout(() => { go(); const nq = cont.querySelector('.hc-q'); if (nq) { nq.focus(); nq.setSelectionRange(nq.value.length, nq.value.length); } }, 300); });
   }
 
   window.CPN_HAL = { centro, dePersona, deAdmin, catDe };

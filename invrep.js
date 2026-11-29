@@ -1,4 +1,4 @@
-/* Reporte de días de inventario para Rubí (Willy, 24-nov-2026).
+/* Reporte de días de inventario para Rubí (Willy, 24-nov-2026). Orden: de más a menos cajas.
    Aparece a la derecha de "Subir inventario": en cuanto sube el Excel de Piedras Negras se lee en la misma página
    (columna EnAlmacen) y se arma el reporte con la venta diaria de noviembre (solo almacén, como viene en el Excel).
    Se puede imprimir o bajar en Excel. Semáforo: rojo < 7 días, amarillo < objetivo (20), verde ≥ objetivo.
@@ -55,7 +55,7 @@
       const sem = vd * 6, mes = vd * diasMes * fac;
       R.push({ clave: k, sku: b.sku || '', producto: nom, inv, cxt: b.cxt || 0, tar: b.cxt ? inv / b.cxt : null, vd, vdHl: vd * lxc / 100, dias, fin, sem, semHl: sem * lxc / 100, mes, mesHl: mes * lxc / 100 });
     });
-    R.sort((a, b) => b.vd - a.vd || b.inv - a.inv);
+    R.sort((a, b) => b.inv - a.inv || b.vd - a.vd);   // (Willy, 29-nov-2026) de más a menos cajas en almacén
     return { R, mesNombre: MES[mesSig.getMonth()], diasMes, hoy };
   }
 

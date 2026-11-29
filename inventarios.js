@@ -23,7 +23,7 @@
 
   function almacen(F, f0, archivo, base) {
     const w = el('div');
-    F = F.filter((x) => ((x.almacen || 0) + (x.camiones || 0)) > 0 || (x.ventaDia || 0) >= 1).sort((a, b) => (a.dias == null ? 9999 : a.dias) - (b.dias == null ? 9999 : b.dias));
+    F = F.filter((x) => ((x.almacen || 0) + (x.camiones || 0)) > 0 || (x.ventaDia || 0) >= 1).sort((a, b) => (b.almacen || 0) - (a.almacen || 0) || (b.camiones || 0) - (a.camiones || 0));   // (Willy, 29-nov) de más a menos cajas
     if (st.q) F = F.filter((x) => String(x.producto || '').toLowerCase().includes(st.q) || String(x.clave).includes(st.q));
     const ag = F.filter((x) => x.dias != null && x.dias <= 0), r = F.filter((x) => x.dias != null && x.dias > 0 && x.dias < 7), a = F.filter((x) => x.dias != null && x.dias >= 7 && x.dias < 15);
     const tl = el('div', 'pr-tiles'); const t = (k, v, s, c) => { const d = el('div', 'ht' + (c ? ' ' + c : '')); d.append(el('span', null, k), el('b', null, v)); if (s) d.append(el('small', null, s)); tl.append(d); };

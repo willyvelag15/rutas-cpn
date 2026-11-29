@@ -149,9 +149,10 @@
   function render(cont, P0, opts) {
     opts = opts || {};
     cont.replaceChildren();
-    const CI = conInventarioNuevo(P0 || {}); const P = P0 ? CI.P : P0;
+    const CI = opts.sinLS ? { P: P0, fuente: { archivo: P0 && P0.inventarioArchivo, cuando: opts.cuando || null, nuevo: false } } : conInventarioNuevo(P0 || {}); const P = P0 ? CI.P : P0;
     if (!P || !(P.productos || []).length) { cont.append(el('p', 'pp-mia', 'El pronóstico se arma con el inventario que subes. Sube el inventario y en la noche aparece aquí.')); return; }
     const KEY = 'cpn-pron3-' + P.S2;
+    if (opts.nuevo) { LS.del(KEY); opts.nuevo = false; }   // (29-nov-2026) Calcular en el admin: siempre desde cero con el inventario elegido
     let st = LS.get(KEY);
     if (st && st.aj == null) st.aj = AJ0;
     // "Crear" (Willy, 24-nov-2026): con los días y el % que ponga Rubí, la app saca los Hl y los viajes que hacen falta
@@ -201,7 +202,7 @@
     colP.append(el('h4', 'pr-h', 'Ya pedido en el Programa de Franquicias · ' + pend.length + ' pedidos, ' + n0(totP) + ' tarimas'),
       el('p', 'pp-mia', pend.length ? 'Estos pedidos ya están hechos (aunque estén detenidos por crédito). La sugerencia ya los cuenta, para no volver a pedir lo que viene en camino.' : 'No hay pedidos pendientes en el Programa.'));
     ['esta', 'S1', 'S2'].forEach((k) => { const L = pend.filter((x) => x.semana === k); if (!L.length) return; const g = el('div', 'pr-viajes'); L.forEach((x) => g.append(tarjetaPedido(x))); colP.append(el('div', 'pg-sub', etiq[k]), g); });
-    wrap.append(bar, msg, tiles, colP, colV, colS, colI);
+    if (opts.compacto) wrap.append(bar, msg, tiles, colV, colS); else wrap.append(bar, msg, tiles, colP, colV, colS, colI);
     cont.append(wrap);
 
     const bX = el('button', 'pp-btn pr-sec', 'Descargar Excel'); bX.type = 'button';

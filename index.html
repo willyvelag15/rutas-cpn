@@ -70,6 +70,11 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .pp-datos{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:13px}.pp-datos dt{color:var(--color-fg-muted)}.pp-datos dd{margin:0}
 .pp-coment{margin:0;padding:8px 10px;border-radius:10px;background:var(--bar-bg,#eee);font-size:13px}
 .pp-mia{margin:0;font-size:13px;color:var(--color-fg-muted)}
+.al-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin:6px 0 12px}
+.al-campo{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--color-fg-muted)}
+.al-campo select{min-width:260px}
+.al-acc{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.al-nota{font-size:13px;color:var(--color-fg-muted);margin:0 0 8px}
 .pp-resp,.eq-form{display:flex;flex-direction:column;gap:8px}
 .pp-resp label.pp-chk{flex-direction:row;align-items:center;gap:10px;font-size:17px;font-weight:600;color:var(--color-fg)}
 .pp-resp label.pp-chk input{width:26px;height:26px;padding:0;flex:none}
@@ -1277,11 +1282,6 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
         <p class="note">Los dos almacenes y los camiones de cada ruta: días de inventario, cuándo se acaba cada producto y qué trae cada camión.</p>
         <div data-draw="inventariosTodo"></div>
       </div>
-      <div class="card wide">
-        <h3>Archivos de inventario que suben Rubí y Joselin</h3>
-        <p class="note">Los Excel tal como los subieron en su página (últimos 30 días). En la compu se descargan; en el iPhone se abre el menú para guardarlos en Archivos o mandarlos.</p>
-        <div data-draw="invArchivos"></div>
-      </div>
     </div>
   </section>
   <section id="v-cierre" data-vista-sec="cierre" hidden>
@@ -1471,25 +1471,14 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
   <section id="v-abasto" data-vista-sec="abasto" hidden>
     <div class="grid">
       <div class="card wide">
-        <h3>Lo que ya viene · Programa de Franquicias</h3>
-        <p class="note">Pedidos que todavía no llegan (en camino, preliberados, detenidos por crédito o creados). El pronóstico ya los cuenta para no volverlos a pedir.</p>
-        <div data-draw="almPrograma"></div>
-      </div>
-      <div class="card wide">
-        <h3>Pronóstico sugerido S+2</h3>
-        <p class="note">La S+1 ya no se cambia: se queda con lo que se pronosticó. Los ajustes van en el pronóstico de la S+2, que sigue a la meta del mes (meta ÷ 4 por semana, 4 a 5 viajes). "Por meta" = primero lo que le falta a cada producto para cerrar la S+2 con sus días objetivo (empezando por el que tiene menos), y lo que sobra de la meta se reparte según cómo se vende cada producto; en tarimas completas y viajes completos (no hay medios viajes: cada viaje es de 16 o de 18 tarimas).</p>
-        <div data-draw="abaResumen"></div>
-        <div data-draw="abaTabla"></div>
+        <h3>Almacén</h3>
+        <p class="note">Elige el CEDIS y el día del inventario. Desde aquí lo descargas o lo mandas a la programación.</p>
+        <div data-draw="almX"></div>
       </div>
       <div data-solo-admin class="card wide">
-        <h3>Pronósticos que confirmó Rubí</h3>
-        <p class="note">Cada vez que Rubí da "Confirmar y mandar" en su página queda aquí: semana, cuándo lo confirmó, Hl, tarimas, viajes y días objetivo. Toca "Ver" para el detalle por SKU y por viaje, o baja su Excel.</p>
-        <div data-draw="pronConfirmados"></div>
-      </div>
-      <div data-solo-admin class="card wide">
-        <h3>Pronóstico S+2 editable (el mismo que ve Rubí)</h3>
-        <p class="note">Sugerido con el último inventario que subió Rubí. Puedes mover los viajes, cambiar los días objetivo y los Hl, y descargar el Excel con el formato del PRONOSTICO GENERAL.</p>
-        <div data-draw="pronEditable"></div>
+        <h3>Programación S+2</h3>
+        <p class="note">Con el inventario de cada CEDIS, dale Calcular. Puedes mover los viajes y descargar el Excel con el formato del PRONOSTICO GENERAL.</p>
+        <div data-draw="progX"></div>
       </div>
     </div>
   </section>
@@ -2020,7 +2009,7 @@ dash.calc('alertas', {
 <script src="hallazgos.js"></script>
 <script src="halcentro.js"></script>
 <script src="envase-filtro.js"></script>
-<script src="pronostico.js?v=86"></script>
+<script src="pronostico.js?v=88"></script>
 <script src="invrep.js?v=81"></script>
 <script src="cedis.js"></script>
 <script src="clientes-mes.js"></script>
@@ -2028,7 +2017,7 @@ dash.calc('alertas', {
 <script src="presentacion.js"></script>
 <script src="programa.js"></script>
 <script src="motum.js?v=86"></script>
-<script src="abasto.js?v=84"></script>
+<script src="abasto.js?v=88"></script>
 <script src="crec.js"></script>
 <script src="clidet.js?v=85"></script>
 <script src="bonret.js"></script>
@@ -2041,8 +2030,9 @@ dash.calc('alertas', {
 <script src="tickets.js"></script>
 <script src="direccion.js"></script>
 <script src="equipo.js?v=87"></script>
+<script src="almacen.js?v=88"></script>
 <script src="mapa-real.js"></script>
-<script src="persona.js?v=86"></script>
+<script src="persona.js?v=88"></script>
 <script src="app.js"></script>
 </body>
 </html>

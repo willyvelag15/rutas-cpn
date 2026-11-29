@@ -1,6 +1,6 @@
 /* Recorridos de los camiones (Willy, 29-nov-2026): Operación › Recorridos.
    Filtro por ruta y día; avanzar visita por visita (1 → 2 → 3…). En cada visita: si el camión de verdad paró en el negocio.
-   Punto ROJO: clientes que le tocaban ese día y no tienen visita. Datos: recorridos.json (analizar_recorridos.py). */
+   Punto ROJO: clientes que le tocaban ese día y no tienen visita. Datos: recorridos_dia.json (analizar_recorridos.py). */
 (function () {
   if (!window.dash || !window.L) return;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -9,7 +9,7 @@
   const tit = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
   const EST = { ok: ['#3fb950', 'Paró y se bajó'], 'pasó': ['#E9B949', 'Pasó sin parar'], no: ['#e5484d', 'El camión no estuvo'], sd: ['#8b949e', 'Sin GPS para confirmar'] };
   const st = { ruta: null, fecha: null, i: 0 };
-  const rows = () => { const d = dash.data('recorridos'); return d && d.status === 'ok' ? d.data : []; };
+  const rows = () => { const d = dash.data('recorridos_dia'); return d && d.status === 'ok' ? d.data : []; };
 
   dash.draw('recorridos', (host) => {
     const R = rows(); host.replaceChildren();

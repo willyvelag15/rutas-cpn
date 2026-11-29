@@ -90,6 +90,27 @@
     if (acc.children.length) c.append(acc);
     return c;
   }
+  // (29-nov) "Producto que la ruta no subió": tabla producto × ruta en vez de párrafos
+  const NOSUBIO = /no subió/i;
+  const lindo = (n) => String(n).toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase()).replace(/\b(\d+)x(\d+)\b/gi, '$1×$2').replace(/\bMl\b/g, 'ml').replace(/\bOz\b/g, 'oz').replace(/\bBot\b/g, 'bot').replace(/\bLat\b/g, 'lat');
+  function parseProd(det) {
+    const i = String(det || '').indexOf('):'); const txt = i >= 0 ? det.slice(i + 2) : det;
+    return txt.split(/;\s*/).map((p) => { const m = p.trim().replace(/\.$/, '').match(/^(.*)\s\((?:última vez (\d\d)-(\d\d)|no lo ha subido en el mes)\)$/); return m ? { n: m[1].trim(), d: m[2] ? m[2] + '/' + m[3] : null } : null; }).filter(Boolean);
+  }
+  function matriz(xs) {
+    const rutas = [...new Set(xs.map((x) => x.ruta).filter(Boolean))].sort((a, b) => a - b);
+    const P = new Map();
+    xs.forEach((x) => parseProd(x.detalle).forEach((p) => { if (!P.has(p.n)) P.set(p.n, {}); P.get(p.n)[x.ruta] = p.d || 'x'; }));
+    const filas = [...P.entries()].sort((a, b) => Object.keys(b[1]).length - Object.keys(a[1]).length || a[0].localeCompare(b[0]));
+    const w = el('div', 'hc-mx'); w.append(el('p', 'hc-meta', 'Hay en almacén y la ruta no lo ha cargado en 7 días o más. Regla: al menos 1 caja de cada producto de saturación. ✕ = no lo ha subido en el mes · fecha = última vez que lo subió · vacío = sí lo sube.'));
+    const sc = el('div', 'hc-mx-sc'); const t = el('table', 'hc-mx-t'); const th = el('tr'); th.append(el('th', null, 'Producto'));
+    rutas.forEach((r) => th.append(el('th', null, 'R' + r))); th.append(el('th', null, 'Rutas')); const thead = el('thead'); thead.append(th); t.append(thead);
+    const tb = el('tbody');
+    filas.forEach(([n, m]) => { const tr = el('tr'); tr.append(el('td', 'hc-mx-n', lindo(n)));
+      rutas.forEach((r) => { const v = m[r]; tr.append(el('td', v === 'x' ? 'mx-no' : v ? 'mx-dt' : 'mx-ok', v === 'x' ? '✕' : v || '')); });
+      tr.append(el('td', 'mx-c', String(Object.keys(m).length))); tb.append(tr); });
+    t.append(tb); sc.append(t); w.append(sc); return w;
+  }
   // Grupo plegable por tipo: "Venta lejos del camión · 5 · R1 R3"
   function grupos(L, o, abierto, conFecha) {
     const box = el('div', 'hc-grupos'); const m = new Map();
@@ -102,6 +123,7 @@
       if (rutas.length) su.append(el('span', 'hc-gr', rutas.map((r) => 'R' + r).join(' ')));
       if (monto) su.append(el('span', 'hc-gm', $(monto)));
       d.append(su);
+      if (NOSUBIO.test(tipo)) { d.append(matriz(xs)); box.append(d); return; }
       const cuerpo = el('div', 'hc-lista'); let n = 0;
       const pinta = () => { xs.slice(n, n + 10).forEach((x) => cuerpo.append(tarjeta(x, o, conFecha))); n += 10; if (n < xs.length) { const b = el('button', 'pill hc-mas', 'Ver más (' + (xs.length - n) + ')'); b.type = 'button'; b.addEventListener('click', () => { b.remove(); pinta(); }); cuerpo.append(b); } };
       d.addEventListener('toggle', () => { if (d.open && !n) pinta(); }); if (d.open) pinta();

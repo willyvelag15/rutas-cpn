@@ -7,7 +7,12 @@
   const n0 = (v) => Math.round(v || 0).toLocaleString('es-MX');
   const fd = (s) => new Date(s + 'T12:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   const tit = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
-  const EST = { ok: ['#3fb950', 'Paró y se bajó'], 'pasó': ['#E9B949', 'Pasó sin parar'], no: ['#e5484d', 'El camión no estuvo'], sd: ['#8b949e', 'Sin GPS para confirmar'] };
+  // (29-nov) estados revisados con Willy: ver analizar_recorridos.py
+  const EST = { ok: ['#3fb950', 'Paró en el negocio', '✓'], cerca: ['#9be3a9', 'Se estacionó cerca (fue a pie)', '✓'],
+    otra: ['#E9B949', 'Entregó a una hora y capturó a otra', '⏱'], 'pasó': ['#F28C38', 'Solo pasó, sin detenerse', '⚠'],
+    ubic: ['#B678F0', 'Revisar ubicación del cliente', '?'], lote: ['#e5484d', 'Tickets capturados en bola', '✕'],
+    no: ['#e5484d', 'El camión no fue', '✕'], sd: ['#8b949e', 'Sin GPS para confirmar', ''] };
+  const ORDEN = ['ok', 'cerca', 'otra', 'pasó', 'ubic', 'lote', 'no', 'sd'];
   const st = { ruta: null, fecha: null, i: 0 };
   const rows = () => { const d = dash.data('recorridos_dia'); return d && d.status === 'ok' ? d.data : []; };
 
@@ -35,8 +40,7 @@
     const cnt = (e) => V.filter((x) => x.est === e).length;
     const res = el('div', 'rc-res');
     const chip = (c, t, n) => { const s = el('span', 'rc-chip'); const i = el('i'); i.style.background = c; s.append(i, el('b', null, n0(n)), document.createTextNode(' ' + t)); res.append(s); };
-    chip('#ddd', 'visitas', V.length); chip(EST.ok[0], 'paró y se bajó', cnt('ok')); chip(EST['pasó'][0], 'pasó sin parar', cnt('pasó')); chip(EST.no[0], 'el camión no estuvo', cnt('no'));
-    if (cnt('sd')) chip(EST.sd[0], 'sin GPS para confirmar', cnt('sd'));
+    chip('#ddd', 'visitas', V.length); ORDEN.forEach((e) => { if (cnt(e)) chip(EST[e][0], EST[e][1].toLowerCase(), cnt(e)); });
     chip('#ff2d2d', 'le tocaban y no se visitaron', (D.faltan || []).length);
     host.append(res);
     if (!D.gps) host.append(el('p', 'note', 'Esta ruta no manda GPS del camión ese día: solo se ven los negocios visitados y los que faltaron, sin confirmar si el camión paró.'));
@@ -85,13 +89,15 @@
       lineaHecha.setLatLngs(tr.filter((p) => p[2] <= (x.hs || x.h)).map((p) => [p[0], p[1]]));
       marks.forEach((mk, j) => { if (!mk) return; const e = mk.getElement(); if (e) e.classList.toggle('rc-act', j === st.i); if (e) e.style.opacity = j <= st.i ? 1 : 0.45; });
       if (capMk) { capMk.remove(); capMk = null; } if (capLn) { capLn.remove(); capLn = null; }
+      if (window._rcK) { window._rcK.remove(); window._rcK = null; }
+      if (x.k) window._rcK = L.circleMarker(x.k, { radius: 7, color: '#fff', weight: 2, fillColor: '#4C8DF6', fillOpacity: 1 }).addTo(m).bindTooltip('Camión a la hora del ticket', { direction: 'top' });
       if (x.cap) { capMk = L.circleMarker(x.cap, { radius: 5, color: '#fff', weight: 1, fillColor: '#B678F0', fillOpacity: 1 }).addTo(m).bindTooltip('Aquí capturó el ticket', { direction: 'bottom' });
         if (x.ll) capLn = L.polyline([x.ll, x.cap], { color: '#B678F0', weight: 2, dashArray: '4 5' }).addTo(m); }
       if (x.ll) m.setView(x.ll, Math.max(m.getZoom(), 16), { animate: true });
       ficha.replaceChildren();
       const [col, tx] = EST[x.est];
       const top = el('div', 'rc-f-top'); const n = el('span', 'rc-f-n', String(x.n)); n.style.background = col; top.append(n, el('b', null, '#' + x.id + ' · ' + tit(x.cli)));
-      const e = el('p', 'rc-f-est'); e.style.color = col; e.textContent = (x.est === 'ok' ? '✓ ' : x.est === 'no' ? '✕ ' : x.est === 'pasó' ? '⚠ ' : '') + tx + (x.txt ? ' — ' + x.txt : '');
+      const e = el('p', 'rc-f-est'); e.style.color = col; e.append(el('b', null, (EST[x.est][2] ? EST[x.est][2] + ' ' : '') + tx)); if (x.txt) e.append(el('span', 'rc-f-txt', x.txt));
       ficha.append(top, el('p', 'rc-f-m', 'Llegó ' + x.h + (x.hs ? ', salió ' + x.hs : '') + ' · ' + (x.min >= 1 ? n0(x.min) + ' min' : Math.round(x.min * 60) + ' s') + (x.prog ? ' · programada' : ' · fuera de programa')),
         el('p', 'rc-f-m', x.venta ? 'Vendió $' + n0(x.venta) + ' (' + n0(x.cajas) + ' cajas)' : 'Sin venta' + (x.motivo ? ': ' + x.motivo.toLowerCase() : '')), e);
       if (!x.ll) ficha.append(el('p', 'note', 'El cliente no tiene ubicación: no se puede ver en el mapa.'));

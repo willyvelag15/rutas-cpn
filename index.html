@@ -489,7 +489,7 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 .rc-der{display:grid;grid-template-rows:auto auto minmax(160px,1fr) auto auto;gap:8px;max-height:min(72vh,640px);min-height:380px}
 .rc-ctl{display:flex;align-items:center;gap:6px}.rc-ctl .rc-btn{padding:8px 10px;white-space:nowrap}.rc-btn{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #444;background:transparent;color:inherit;cursor:pointer}.rc-btn:disabled{opacity:.3;cursor:default}.rc-lab{margin:0 auto;font-size:14px}
 .rc-ficha{border:1px solid #333;border-radius:12px;padding:10px 12px;display:grid;gap:3px}.rc-f-top{display:flex;gap:8px;align-items:center}.rc-f-n{min-width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111}
-.rc-f-m{margin:0;font-size:13px;color:var(--color-fg-muted)}.rc-f-est{margin:2px 0 0;font-weight:700;font-size:14px}
+.rc-f-m{margin:0;font-size:13px;color:var(--color-fg-muted)}.rc-f-est{margin:4px 0 0;font-size:14px;display:grid;gap:2px}.rc-f-txt{color:var(--color-fg);font-weight:400;font-size:13px;line-height:1.4}
 .rc-lista,.rc-falt{list-style:none;margin:0;padding:0;overflow:auto;display:grid;gap:2px;align-content:start}
 .rc-lista li,.rc-falt li{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:13px}.rc-lista li:hover,.rc-falt li:hover{background:rgba(255,255,255,.05)}.rc-lista li.act{background:rgba(76,141,246,.18)}
 .rc-lista li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#111}.rc-lista small,.rc-falt small{color:var(--color-fg-muted);font-size:11.5px}
@@ -1388,7 +1388,7 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
   <section id="v-recorridos" data-vista-sec="recorridos" hidden>
     <div class="grid"><div class="card wide">
       <h3>Recorrido del camión, visita por visita</h3>
-      <p class="note">Elige ruta y día. Avanza de una visita a la siguiente: en cada una se ve si el camión de verdad paró en el negocio (verde), pasó sin parar (amarillo) o no estuvo (rojo). Los puntos rojos sin número son clientes que le tocaban ese día y no tienen visita.</p>
+      <p class="note">Elige ruta y día. Avanza de una visita a la siguiente. Verde: el camión paró en el negocio o se estacionó a la vuelta. Amarillo: entregó a una hora y capturó a otra. Naranja: solo pasó sin detenerse. Morado: revisar la ubicación del cliente. Rojo: el camión no fue o los tickets se capturaron en bola. Los puntos rojos sin número son clientes que le tocaban ese día y no tienen visita.</p>
       <div data-draw="recorridos"></div>
     </div></div>
   </section>
@@ -2097,7 +2097,7 @@ dash.calc('alertas', {
 <script src="equipo.js?v=87"></script>
 <script src="almacen.js?v=88"></script>
 <script src="mapa-real.js"></script>
-<script src="recorridos.js?v=103"></script>
+<script src="recorridos.js?v=104"></script>
 <script src="persona.js?v=96"></script>
 <script src="app.js?v=89"></script>
 </body>

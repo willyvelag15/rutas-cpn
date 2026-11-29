@@ -63,7 +63,7 @@
     const llave = await derivar(correo, clave, enc);
     let paquete;
     try { paquete = await abrir(llave, enc); }
-    catch (e) { throw new Error('Correo o contraseña incorrectos'); }
+    catch (e) { const x = new Error('Correo o contraseña incorrectos'); x.malaClave = true; throw x; }
     if (recordar) await guardarSesion(correo, clave);
     mostrarApp(paquete);
   }
@@ -89,8 +89,12 @@
     const s = await leerSesion();
     if (!s && P && P.activo) { P.iniciar(); return; }
     if (!s) { $('#login').hidden = false; return; }
-    try { await entrar(s.correo, s.clave, false); }
-    catch (e) { store.del(); $('#login').hidden = false; }
+    // (29-nov-2026) si falla la red o GitHub está publicando, NO se borra la sesión: se reintenta. Solo se borra si la contraseña ya no abre los datos.
+    for (let i = 0; i < 6; i++) {
+      try { await entrar(s.correo, s.clave, false); return; }
+      catch (e) { if (e.malaClave) { store.del(); break; } await new Promise((r) => setTimeout(r, 5000 * (i + 1))); }
+    }
+    $('#login').hidden = false;
   }
 
   // Al volver a abrir la app (después de la actualización de la noche) se recargan los datos.

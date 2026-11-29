@@ -227,8 +227,8 @@
       const hlNec = hlNecesario(P, st.dias, st.aj || 0);
       t('Pronóstico S+2', n1(R.tot.hl) + ' Hl', 'meta de la semana ' + n0(P.metaSemanaHl) + ' Hl', '');
       t('Para ' + st.dias + ' días' + (st.aj ? ' ' + (st.aj > 0 ? '+' : '') + st.aj + '%' : ''), n1(hlNec) + ' Hl', st.aj ? 'lo que hace falta con tu ajuste' : 'lo que de verdad hace falta', R.tot.hl > hlNec + 40 ? 'warn' : '');
-      const sobran = R.filas.filter((f) => { const d = diasDe(f.p, f.cajas); return d != null && d > st.dias + 7; });
-      if (sobran.length) t('Sobreinventario', String(sobran.length) + ' SKU', 'cerrarían con más de ' + (st.dias + 7) + ' días: ' + sobran.slice(0, 3).map((f) => (f.p.desc || '').replace(/^\d+-/, '')).join(', '), 'bad');
+      const sobran = R.filas.filter((f) => { const d = diasDe(f.p, f.cajas); return d != null && d > tope(f.p); });   // (29-nov) contra el tope de cada SKU
+      if (sobran.length) t('Sobreinventario', String(sobran.length) + ' SKU', 'pasan su tope de días (20; cuartos XX 25): ' + sobran.slice(0, 3).map((f) => (f.p.desc || '').replace(/^\d+-/, '')).join(', '), 'bad');
       t('Tarimas', n0(R.tot.tarimas), st.viajes.length + ' viajes (' + n18 + ' de 18' + (n16 ? ', ' + n16 + ' de 16' : '') + ')', malos ? 'warn' : '');
       t('Cajas', n0(R.tot.cajas), R.filas.length + ' SKU');
       t('Costo', money(R.tot.costo), 'a costo de compra');

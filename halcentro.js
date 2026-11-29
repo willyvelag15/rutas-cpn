@@ -18,6 +18,9 @@
     ['motum', 'Alertas Motum', 'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
     ['clientes', 'Clientes y saturación', 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 19v-1a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8'],
     ['liq', 'Liquidaciones', 'M3 6h18v12H3zM3 10h18M7 15h4'],
+    ['envase', 'Envase', 'M3 8h18v12H3zM3 8l2-4h14l2 4M8 8v12M16 8v12'],
+    ['fondeo', 'Fondeo', 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9'],
+    ['bodega', 'Inventario y carga', 'M3 21V8l9-5 9 5v13M7 21v-7h10v7'],
     ['otros', 'Otros', 'M12 8v4M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],
   ];
   const T_VENTAS = /simulada|dos tickets|duplicad|dos rutas|liquidó a la mañana/i;
@@ -25,7 +28,8 @@
   const T_MOTUM = /parada|motum|operador|dispositivo|vuelta|frenad|acelerac|velocidad|cámara|distra|cansancio|cinturón/i;
   const T_CLI = /cliente creciendo|saturaci|grande sin|chico|crece|cae/i;
   const T_LIQ = /liquid|faltante|sin liquidar/i;
-  const catDe = (tipo) => (T_VENTAS.test(tipo) ? 'ventas' : T_GPS.test(tipo) ? 'gps' : T_MOTUM.test(tipo) ? 'motum' : T_CLI.test(tipo) ? 'clientes' : T_LIQ.test(tipo) ? 'liq' : 'otros');
+  const T_ENV = /envase/i; const T_FON = /fondeo|arqueo/i; const T_BOD = /no subió|agotado|almacén/i;   // (29-nov) bodega
+  const catDe = (tipo) => (T_ENV.test(tipo) ? 'envase' : T_FON.test(tipo) ? 'fondeo' : T_BOD.test(tipo) ? 'bodega' : T_VENTAS.test(tipo) ? 'ventas' : T_GPS.test(tipo) ? 'gps' : T_MOTUM.test(tipo) ? 'motum' : T_CLI.test(tipo) ? 'clientes' : T_LIQ.test(tipo) ? 'liq' : 'otros');
   const svg = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'hc-ic'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); s.append(p); return s; };
 
   // ---------- Datos del admin -> lista única ----------
@@ -54,6 +58,9 @@
       cliente: 'Parada de ' + n0(p.minutos) + ' min', detalle: 'De ' + p.inicio + ' a ' + p.fin + '. Lo más cercano: ' + (p.clienteCerca || '—') + (p.dCliente != null ? ' a ' + n0(p.dCliente) + ' m' : '') + '.', lat: p.lat, lng: p.lng }));
     g('liquidacion_cruce').forEach((l) => { if (!((l.pendiente || 0) > 50)) return; it.push({ cat: 'liq', tipo: 'Venta sin liquidar', grav: 'alta', fecha: l.fecha, ruta: rn(l.ruta), cliente: 'Ruta ' + rn(l.ruta),
       monto: l.pendiente, detalle: 'Vendió ' + $(l.venta) + ' y se liquidaron ' + $(l.liquidado) + '.', accion: 'Pedir la liquidación pendiente.' }); });
+    // (29-nov) hallazgos de bodega: envase, fondeo, liquidación, carga e inventario (analizar_bodega.py)
+    g('bodega').forEach((x) => { if (/liquid|faltante/i.test(x.tipo)) return;   // ya salen arriba en Liquidaciones
+      it.push({ cat: catDe(x.tipo), tipo: x.tipo, grav: x.gravedad || 'media', fecha: x.fecha, ruta: rn(x.rutaNum || x.ruta), cliente: x.titulo, detalle: x.detalle }); });
     return it;
   }
   // Páginas de cada puesto (vienen de Supabase: fecha, ruta, tipo, titulo, detalle, cliente, gravedad)

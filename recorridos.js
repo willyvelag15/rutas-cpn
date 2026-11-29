@@ -9,7 +9,7 @@
   const tit = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
   // (29-nov) estados revisados con Willy: ver analizar_recorridos.py
   const EST = { ok: ['#3fb950', 'Paró en el negocio', '✓'], cerca: ['#9be3a9', 'Se estacionó cerca (fue a pie)', '✓'],
-    otra: ['#E9B949', 'Entregó a una hora y capturó a otra', '⏱'], 'pasó': ['#F28C38', 'Solo pasó, sin detenerse', '⚠'],
+    otra: ['#E9B949', 'Fue a una hora y capturó a otra', '⏱'], 'pasó': ['#F28C38', 'Solo pasó, sin detenerse', '⚠'],
     ubic: ['#B678F0', 'Revisar ubicación del cliente', '?'], lote: ['#e5484d', 'Tickets capturados en bola', '✕'],
     no: ['#e5484d', 'El camión no fue', '✕'], sd: ['#8b949e', 'Sin GPS para confirmar', ''] };
   const ORDEN = ['ok', 'cerca', 'otra', 'pasó', 'ubic', 'lote', 'no', 'sd'];

@@ -516,7 +516,8 @@
   /* ---------- Hallazgos (solo lo que se encontró; sin recomendaciones) ---------- */
   const GRAV = { alta: ['Importante', 'bad'], media: ['Revisar', 'warn'], baja: ['Para saber', 'ok'] };
   async function pintarHallazgos(v) {
-    const H0 = await rpc('mis_hallazgos', { p_clave: clave() });
+    // (Willy, 29-nov-2026) el aviso de Abasto (programado y pronosticado vs. venta) ya no le sale a nadie del equipo; el pronóstico lo hace Willy
+    const H0 = ((await rpc('mis_hallazgos', { p_clave: clave() })) || []).filter((h) => !/^abasto$/i.test(h.tipo || h.tipo_hallazgo || '') && !/programado y pronosticado/i.test(h.titulo || ''));
     v.replaceChildren();
     // (Willy, 24-nov-2026) el mismo centro de hallazgos del admin: periodo, ruta, categoría, tipo, gravedad, búsqueda y orden
     if (window.CPN_HAL) {

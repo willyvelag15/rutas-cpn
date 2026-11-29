@@ -35,8 +35,9 @@
   // ---------- Datos del admin -> lista única ----------
   function deAdmin(g) {
     const it = [];
+    const _mp = (window.dash && window.dash.data('mapas_pts') || {}).data; const MP = (Array.isArray(_mp) ? _mp[0] : _mp) || {}; const mp = (f, r, c) => (c ? MP[String(f).slice(0, 10) + '|' + rn(r) + '|' + c] : null);
     g('hallazgos').forEach((h) => it.push({ cat: catDe(h.tipo), tipo: h.tipo, grav: h.gravedad || 'baja', fecha: h.fecha, ruta: rn(h.rutaNum || h.ruta), vendedor: h.vendedor,
-      mapa: h.mapa, clienteId: h.clienteId, cliente: h.clienteId ? '#' + h.clienteId + ' · ' + tit(h.cliente) + (h.prop && tit(h.prop) !== tit(h.cliente) ? ' · ' + tit(h.prop) : '') : tit(h.cliente), monto: h.monto, detalle: h.detalle, accion: h.accion, extra: h.veces > 1 ? h.veces + ' veces en el mes' : '' }));
+      mapa: mp(h.fecha, h.rutaNum || h.ruta, h.clienteId) || h.mapa, clienteId: h.clienteId, cliente: h.clienteId ? '#' + h.clienteId + ' · ' + tit(h.cliente) + (h.prop && tit(h.prop) !== tit(h.cliente) ? ' · ' + tit(h.prop) : '') : tit(h.cliente), monto: h.monto, detalle: h.detalle, accion: h.accion, extra: h.veces > 1 ? h.veces + ' veces en el mes' : '' }));
     const NOCONF = { 'Camión nunca pasó': 'alta', 'Camión en la bodega': 'alta', 'Camión pasó a otra hora': 'media', 'Cerca': 'baja' };
     const dm = (v) => (v == null ? '—' : v < 1000 ? n0(v) + ' m' : (Math.round(v / 100) / 10).toLocaleString('es-MX') + ' km');
     const MC = g('motum_cruce'); const veces = {}; MC.forEach((x) => { if (NOCONF[x.estado] && x.estado !== 'Cerca') veces[x.clienteId] = (veces[x.clienteId] || 0) + 1; });
@@ -48,7 +49,7 @@
       else if (x.estado === 'Camión pasó a otra hora') { det = h + ', cuando se hizo el ticket, el camión estaba a ' + dm(x.dCamion) + ' del negocio, pero en otro momento del día sí pasó a ' + dm(x.dDia) + '.' + tel + ' Lo más probable: entregó a una hora y capturó a otra.'; acc = 'Pedir que el ticket se haga al momento de entregar, en la tienda.'; }
       else if (x.estado === 'Cerca') { det = h + ' el camión estaba a ' + dm(x.dCamion) + ' del negocio (se pudo estacionar a la vuelta).'; acc = 'Solo para saber; si se repite, revisar el punto del cliente en Motum.'; }
       else { det = h + ' el camión estaba en la bodega y se hizo el ticket.' + tel; acc = 'Llamar al cliente para confirmar que recibió el producto.'; }
-      it.push({ cat: 'gps', mapa: x.mapa, tipo: x.estado, grav: NOCONF[x.estado], fecha: x.fecha, hora: x.hora, ruta: rn(x.rutaNum || x.ruta), vendedor: x.vendedor, clienteId: x.clienteId,
+      it.push({ cat: 'gps', mapa: mp(x.fecha, x.rutaNum || x.ruta, x.clienteId) || x.mapa, tipo: x.estado, grav: NOCONF[x.estado], fecha: x.fecha, hora: x.hora, ruta: rn(x.rutaNum || x.ruta), vendedor: x.vendedor, clienteId: x.clienteId,
         cliente: '#' + x.clienteId + ' · ' + tit(x.cliente) + (x.prop && tit(x.prop) !== tit(x.cliente) ? ' · ' + tit(x.prop) : ''), monto: x.venta,
         detalle: det + (x.ubic === 'Motum' ? ' (ubicación del cliente: punto de Motum)' : x.ubic ? ' (ubicación del cliente: ' + x.ubic + ')' : ''), accion: acc,
         extra: veces[x.clienteId] > 1 && x.estado !== 'Cerca' ? veces[x.clienteId] + ' tickets de este cliente este mes con el camión lejos' : '' }); });
@@ -87,16 +88,32 @@
     const fuera = () => { fondo.remove(); document.removeEventListener('keydown', esc); }; const esc = (e) => { if (e.key === 'Escape') fuera(); };
     cerrar.addEventListener('click', fuera); fondo.addEventListener('click', (e) => { if (e.target === fondo) fuera(); }); document.addEventListener('keydown', esc);
     const m = L.map(mapa, { zoomControl: true });
+    const li = (c, t) => { const s = el('span'); const i = el('i'); i.style.background = c; s.append(i, document.createTextNode(t)); ley.append(s); };
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abc', attribution: '&copy; OpenStreetMap' }).addTo(m);
     const pts = []; const pin = (ll, color, txt, dir) => { if (!ll) return; pts.push(ll); L.circleMarker(ll, { radius: 9, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }).addTo(m).bindTooltip(txt, { permanent: true, direction: dir, offset: dir === 'left' ? [-10, 0] : dir === 'right' ? [10, 0] : [0, -10], className: 'hc-tt' }); };
     if (M.tr && M.tr.length > 1) { L.polyline(M.tr, { color: '#4C8DF6', weight: 3, opacity: 0.55 }).addTo(m); }
     const linea = (a, b, color, dash) => { if (!a || !b) return null; const d = dMetros(a, b); L.polyline([a, b], { color, weight: 4, dashArray: dash }).addTo(m)
       .bindTooltip(dTxt(d), { permanent: true, direction: 'center', className: 'hc-tt hc-tt-d' + (dash === '2 6' ? ' hc-tt-k' : '') }); return d; };
+    if (M.t) {   // varios tickets del cliente ese día
+      const COL = ['#e5484d', '#B678F0', '#F28C38', '#E54DA0'];
+      pin(M.c, '#3fb950', 'Cliente', 'left');
+      M.t.forEach((t, i) => { const col = COL[i % COL.length]; const caso = x.hora && t.h === x.hora;
+        if (t.v) { const d = M.c ? dMetros(M.c, t.v) : null; L.polyline([M.c, t.v].filter(Boolean), { color: col, weight: 4, dashArray: '8 6' }).addTo(m);
+          if (d != null) L.polyline([M.c, t.v], { opacity: 0 }).addTo(m).bindTooltip(dTxt(d), { permanent: true, direction: 'center', className: 'hc-tt hc-tt-d' });
+          pin(t.v, col, (M.t.length > 1 ? 'Ticket ' + (i + 1) + ' · ' : 'Venta · ') + t.h + (caso && M.t.length > 1 ? ' (este caso)' : ''), i % 2 ? 'left' : 'right'); }
+        if (t.k) { pts.push(t.k); L.circleMarker(t.k, { radius: 6, color: '#fff', weight: 2, fillColor: '#4C8DF6', fillOpacity: 1 }).addTo(m).bindTooltip('Camión ' + t.h, { direction: 'top' });
+          if (t.v) L.polyline([t.k, t.v], { color: '#E9B949', weight: 2, dashArray: '2 6' }).addTo(m); }
+        li(col, (M.t.length > 1 ? 'Ticket ' + (i + 1) : 'Venta') + ' · ' + t.h + (t.m ? ' · ' + $(t.m) : '') + (t.v && M.c ? ' · a ' + dTxt(dMetros(M.c, t.v)) + ' del cliente' : t.v ? '' : ' · sin GPS del teléfono') + (t.v && t.k ? ' · camión a ' + dTxt(dMetros(t.k, t.v)) : '')); });
+      if (M.p) { L.circleMarker(M.p.ll, { radius: 7, color: '#4C8DF6', weight: 3, fillOpacity: 0 }).addTo(m).bindTooltip('Lo más cerca que pasó el camión · ' + M.p.h, { direction: 'bottom' });
+        li('transparent', '◯ Lo más cerca que pasó el camión del cliente: ' + dTxt(M.p.d) + ' a las ' + M.p.h); }
+      li('#3fb950', 'Cliente' + (M.c ? '' : ' (sin ubicación)')); li('#4C8DF6', 'Camión a la hora de cada ticket'); if (M.tr && M.tr.length > 1) li('rgba(76,141,246,.55)', 'Recorrido del camión');
+      if (pts.length) m.fitBounds(L.latLngBounds(pts).pad(0.5), { maxZoom: 18 }); else m.setView([18.77, -96.17], 12);
+      setTimeout(() => m.invalidateSize(), 60); return;
+    }
     const dCV = linea(M.c, M.v, '#e5484d', '8 6'); const dKV = linea(M.k, M.v, '#E9B949', '2 6');
     pin(M.c, '#3fb950', 'Cliente', 'left'); pin(M.v, '#e5484d', 'Venta', 'right'); pin(M.k, '#4C8DF6', 'Camión', 'top');
     if (pts.length) m.fitBounds(L.latLngBounds(pts).pad(0.6), { maxZoom: 18 }); else m.setView([18.77, -96.17], 12);
     setTimeout(() => m.invalidateSize(), 60);
-    const li = (c, t) => { const s = el('span'); const i = el('i'); i.style.background = c; s.append(i, document.createTextNode(t)); ley.append(s); };
     li('#3fb950', 'Cliente' + (M.c ? '' : ' (sin ubicación)')); li('#e5484d', 'Dónde se capturó la venta' + (dCV != null ? ' · a ' + dTxt(dCV) + ' del cliente' : ''));
     li('#4C8DF6', 'Camión a esa hora' + (dKV != null ? ' · a ' + dTxt(dKV) + ' de la venta' : '')); if (M.tr && M.tr.length > 1) li('rgba(76,141,246,.55)', 'Recorrido del camión 20 min antes y después');
   }

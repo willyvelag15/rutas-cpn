@@ -465,6 +465,11 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 .pr-addv{min-height:72px;font-size:14px}
 .pp-det summary{cursor:pointer;font-size:13px;color:var(--color-fg-muted);margin-top:8px}
 .iv-tabs{display:flex;flex-wrap:wrap;gap:6px}.iv-tab{border:1px solid var(--color-border,#444);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.iv-tab.on{background:#30a46c;border-color:#30a46c;color:#fff;font-weight:600}.iv-sem{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}.iv-r{background:#F4C7C3;color:#9C0006}.iv-a{background:#FFEB9C;color:#7F6000}.iv-v{background:#C6EFCE;color:#006100}
+
+/* (29-nov) logo nuevo de CPN, circular */
+.logo,.cpn-badge{background:#0d0d0d!important;box-shadow:none!important;overflow:hidden;padding:0}
+.logo img,.cpn-badge img{width:100%;height:100%;display:block;border-radius:50%}
+#persona .cpn-badge,#persona .pp-top .cpn-badge{width:56px;height:56px}
 </style>
 <link rel="stylesheet" href="leaflet.css">
 <script src="d3.min.js"></script>
@@ -594,7 +599,7 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 <body>
 <section id="login" hidden>
   <form class="caja" id="form-login" autocomplete="on">
-    <div class="logo" aria-hidden="true">CPN</div>
+    <div class="logo" aria-hidden="true"><img src="logo-cpn.png" alt="" width="84" height="84"></div>
     <h1>Rutas CPN</h1>
     <p>Comercializadora de Piedras Negras</p>
     <label>Correo<input id="correo" type="email" autocomplete="username" required inputmode="email"></label>
@@ -606,7 +611,7 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 </section>
 <section id="persona" hidden>
 <div class="cpn pp">
-  <header class="pp-top"><div class="cpn-badge" aria-hidden="true">CPN</div><div><b id="pp-nombre">Rutas CPN</b><small id="pp-area">Comercializadora de Piedras Negras</small></div></header>
+  <header class="pp-top"><div class="cpn-badge" aria-hidden="true"><img src="logo-cpn.png" alt="" width="44" height="44"></div><div><b id="pp-nombre">Rutas CPN</b><small id="pp-area">Comercializadora de Piedras Negras</small></div></header>
   <form class="caja pp-caja" id="pp-form" hidden autocomplete="off">
     <h1>Código de acceso</h1>
     <p>Escribe el código que te dio Willy.</p>
@@ -626,7 +631,7 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 <main id="app" hidden>
 <div class="shell">
 <aside class="side" id="side" aria-label="Módulos">
-<div class="side-brand"><div class="cpn-badge" aria-hidden="true">CPN</div><div><b>Rutas CPN</b><small>Comercializadora de Piedras Negras</small></div></div>
+<div class="side-brand"><div class="cpn-badge" aria-hidden="true"><img src="logo-cpn.png" alt="" width="44" height="44"></div><div><b>Rutas CPN</b><small>Comercializadora de Piedras Negras</small></div></div>
 <div class="side-g"><p>Resumen</p>
 <button type="button" data-vista="hoy" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Hoy</span></button>
 <button type="button" data-vista="empresa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg><span>Empresa</span></button>
@@ -2035,7 +2040,7 @@ dash.calc('alertas', {
 <script src="equipo.js?v=87"></script>
 <script src="almacen.js?v=88"></script>
 <script src="mapa-real.js"></script>
-<script src="persona.js?v=94"></script>
+<script src="persona.js?v=95"></script>
 <script src="app.js?v=89"></script>
 </body>
 </html>

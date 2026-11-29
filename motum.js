@@ -58,7 +58,7 @@
     const R = rows('motum_resumen'); if (!R.length) { e.append(el('p', 'note', 'Todavía no hay alertas de Motum.')); return; }
     const fechas = [...new Set(R.map((x) => x.fecha))].sort(); const ult = fechas[fechas.length - 1];
     const d7 = new Date(ult + 'T12:00:00'); d7.setDate(d7.getDate() - 6); const desde = d7.toISOString().slice(0, 10);
-    const sem = R.filter((x) => x.fecha >= desde && x.grupo !== 'Tiempo detenido');
+    const sem = R.filter((x) => x.fecha >= desde && x.grupo !== 'Tiempo detenido' && x.grupo !== 'Cinturón');   // (Willy, 29-nov-2026) sin reporte de cinturón
     const tiles = el('div', 'hal-tiles');
     const t = (k, v, s, cls) => { const d = el('div', 'hal-tile' + (cls ? ' ' + cls : '')); d.append(el('span', null, k), el('b', null, v)); if (s) d.append(el('small', null, s)); tiles.append(d); };
     const sum = (f) => sem.filter(f).reduce((a, x) => a + x.n, 0);
@@ -66,7 +66,6 @@
     t('Alertas graves del ' + F.dia(ult), F.int(hoyA), 'celular, fatiga y seguridad del equipo', hoyA ? 'bad' : '');
     t('Celular / distracción (7 días)', F.int(sum((x) => x.grupo === 'Celular / distracción')), null, '');
     t('Manejo brusco (7 días)', F.int(sum((x) => x.grupo === 'Manejo brusco' || x.grupo === 'Exceso de velocidad')), 'vueltas, frenadas, velocidad', '');
-    t('Sin cinturón (7 días)', F.int(sum((x) => x.grupo === 'Cinturón')), null, '');
     e.append(tiles);
     // tabla ruta x grupo (7 días)
     const grupos = [...new Set(sem.map((x) => x.grupo))];

@@ -532,21 +532,33 @@
   const EST = { abierta: ['Pendiente', 'warn'], devuelta: ['Te la regresaron', 'bad'], respondida: ['Enviada · Willy la revisa', 'ok'], aprobada: ['Cerrada', 'ok'] };
   const DATO = { ruta: 'Ruta', fecha: 'Fecha', cliente: 'Cliente', hora: 'Hora', venta_fecha: 'Venta del', monto: 'Monto', cajas: 'Cajas', producto: 'Producto' };
   async function pintarTareas(v) {
-    const T = await rpc('mis_tareas', { p_clave: clave() });
+    // (Willy, 29-nov-2026) las tareas fijas de días que todavía no llegan no se muestran
+    const T = (await rpc('mis_tareas', { p_clave: clave() })).filter((t) => !(t.tipo === 'fija' && t.datos && t.datos.fecha > hoy()));
     v.replaceChildren();
     const abiertas = T.filter((t) => t.estado === 'abierta' || t.estado === 'devuelta');
     const res = el('p', 'pp-res'); res.textContent = abiertas.length ? (abiertas.length === 1 ? 'Tienes 1 tarea pendiente.' : 'Tienes ' + abiertas.length + ' tareas pendientes.') : 'No tienes tareas pendientes. Buen trabajo.';
     v.append(res);
     T.forEach((t) => {
       const c = el('article', 'card pp-t'); const cab = el('div', 'pp-cab');
-      const [et, cls] = EST[t.estado] || [t.estado, '']; cab.append(el('span', 'pill ' + cls, et));
+      const [et, cls] = t.tipo === 'fija' && t.estado === 'respondida' ? ['Hecha ✓', 'ok'] : (EST[t.estado] || [t.estado, '']); cab.append(el('span', 'pill ' + cls, et)); if (t.tipo === 'fija') cab.append(el('span', 'pill', 'Fija'));
       if (t.fecha_limite && (t.estado === 'abierta' || t.estado === 'devuelta')) { const venc = t.fecha_limite < hoy(); cab.append(el('span', 'pp-lim' + (venc ? ' bad' : ''), (venc ? 'Venció ' : 'Para el ') + dia(t.fecha_limite))); }
       c.append(cab, el('h3', null, t.titulo));
       if (t.detalle) c.append(el('p', 'pp-det', t.detalle));
       const d = t.datos || {}; const ks = Object.keys(DATO).filter((k) => d[k] != null && d[k] !== '' && (k !== 'monto' || st.yo.rol === 'sistemas'));
       if (ks.length) { const dl = el('dl', 'pp-datos'); ks.forEach((k) => { dl.append(el('dt', null, DATO[k]), el('dd', null, /fecha/.test(k) ? dia(d[k]) : k === 'monto' ? '$' + Number(d[k]).toLocaleString('es-MX', { maximumFractionDigits: 0 }) : String(d[k]))); }); c.append(dl); }
       if (t.estado === 'devuelta' && t.comentario_admin) c.append(el('p', 'pp-coment', 'Willy: ' + t.comentario_admin));
-      if (t.estado === 'abierta' || t.estado === 'devuelta') {
+      if (t.tipo === 'fija' && (t.estado === 'abierta' || t.estado === 'devuelta')) {
+        // Tarea fija: solo palomita y, si quiere, una anotación
+        const f = el('form', 'pp-resp'); const chk = el('label', 'pp-chk'); const cb = el('input'); cb.type = 'checkbox'; chk.append(cb, document.createTextNode(' Ya la hice'));
+        const lab = el('label', null, 'Anotaciones (opcional)'); const ta = el('textarea'); ta.rows = 2; ta.placeholder = 'Algo que Willy deba saber'; lab.append(ta);
+        const btn = el('button', 'pp-btn', 'Guardar'); btn.type = 'submit'; const err = el('p', 'pp-err'); err.hidden = true;
+        f.append(chk, lab, btn, err);
+        f.addEventListener('submit', async (ev) => { ev.preventDefault(); if (!cb.checked) { err.textContent = 'Marca la palomita cuando ya la hayas hecho.'; err.hidden = false; return; }
+          btn.disabled = true; btn.textContent = 'Guardando…'; err.hidden = true;
+          try { await rpc('responder_tarea', { p_clave: clave(), p_id: t.id, p_respuesta: '✔ Hecha' + (ta.value.trim() ? ' · ' + ta.value.trim() : '') }); await pintar(); }
+          catch (e) { err.textContent = e.message; err.hidden = false; btn.disabled = false; btn.textContent = 'Guardar'; } });
+        c.append(f);
+      } else if (t.estado === 'abierta' || t.estado === 'devuelta') {
         const f = el('form', 'pp-resp'); const lab = el('label', null, '¿Qué hiciste?'); const ta = el('textarea'); ta.rows = 3; ta.required = true; ta.placeholder = 'Escribe qué hiciste o qué encontraste'; if (t.respuesta) ta.value = t.respuesta; lab.append(ta);
         const btn = el('button', 'pp-btn', 'Enviar respuesta'); btn.type = 'submit'; const err = el('p', 'pp-err'); err.hidden = true;
         f.append(lab, btn, err);

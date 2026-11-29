@@ -71,6 +71,8 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .pp-coment{margin:0;padding:8px 10px;border-radius:10px;background:var(--bar-bg,#eee);font-size:13px}
 .pp-mia{margin:0;font-size:13px;color:var(--color-fg-muted)}
 .pp-resp,.eq-form{display:flex;flex-direction:column;gap:8px}
+.pp-resp label.pp-chk{flex-direction:row;align-items:center;gap:10px;font-size:17px;font-weight:600;color:var(--color-fg)}
+.pp-resp label.pp-chk input{width:26px;height:26px;padding:0;flex:none}
 .pp-resp label,.eq-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--color-fg-muted)}
 .pp-resp textarea,.pp-resp input,.eq-form input,.eq-form textarea,.eq-form select,.eq-sel,.eq-acc input{font:inherit;font-size:16px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
 .pp-btn{font:inherit;font-size:15px;font-weight:600;border:0;border-radius:12px;padding:12px 16px;background:var(--g,#0E5A33);color:#fff;cursor:pointer}
@@ -1275,6 +1277,11 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
         <p class="note">Los dos almacenes y los camiones de cada ruta: días de inventario, cuándo se acaba cada producto y qué trae cada camión.</p>
         <div data-draw="inventariosTodo"></div>
       </div>
+      <div class="card wide">
+        <h3>Archivos de inventario que suben Rubí y Joselin</h3>
+        <p class="note">Los Excel tal como los subieron en su página (últimos 30 días). En la compu se descargan; en el iPhone se abre el menú para guardarlos en Archivos o mandarlos.</p>
+        <div data-draw="invArchivos"></div>
+      </div>
     </div>
   </section>
   <section id="v-cierre" data-vista-sec="cierre" hidden>
@@ -1377,13 +1384,18 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
         <p class="note">Primero las que ya respondieron y esperan tu revisión. Aprueba para cerrarla o devuélvela con un comentario.</p>
         <div data-draw="eqLista"></div>
       </div>
+      <div class="card wide">
+        <h3>Tareas fijas de Rubí y Joselin</h3>
+        <p class="note">Se programan solas. Diario (lunes a sábado): subir el inventario de inicio de día, imprimirlo y archivarlo (Rubí y Joselin) y actualizar en el pizarrón los viajes y el avance de la meta (Rubí). Cada lunes: agregar la frescura en el inventario (Rubí y Joselin) y mandar la programación S+1 a Bryan (Rubí). Los días 10: pedir el comodato de envase (Rubí). Ellas le dan palomita y pueden dejar anotaciones.</p>
+        <div data-draw="eqFijas"></div>
+      </div>
       <div class="card">
         <h3>Nueva tarea</h3>
         <p class="note">Las tareas solo las asignas tú. Le aparece a la persona en su página, con la fecha límite. Los hallazgos de su área los ve por separado, sin recomendaciones.</p>
         <div data-draw="eqNueva"></div>
       </div>
       <div class="card wide">
-        <h3>Inventarios de almacén que sube Rubí</h3>
+        <h3>Inventarios de almacén que suben Rubí y Joselin</h3>
         <p class="note">Piedras Negras y Mixtequilla. Con ellos se arman los días de inventario y el pedido de los lunes.</p>
         <div class="tblwrap" data-draw="eqInventarios"></div>
       </div>
@@ -1414,7 +1426,7 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
     <div class="grid">
       <div class="card wide">
         <h3>Alertas de Motum</h3>
-        <p class="note">Alertas de la cámara (celular, distracción, fatiga, cinturón) y del camión (vueltas bruscas, velocidad, pánico, desconexión del GPS). Cada alerta trae las fotos que tomó la cámara en ese momento: toca una foto para verla grande.</p>
+        <p class="note">Alertas de la cámara (celular, distracción, fatiga) y del camión (vueltas bruscas, velocidad, pánico, desconexión del GPS). Cada alerta trae las fotos que tomó la cámara en ese momento: toca una foto para verla grande.</p>
         <div data-draw="motResumen"></div>
         <div data-draw="motLista"></div>
       </div>
@@ -2008,14 +2020,14 @@ dash.calc('alertas', {
 <script src="hallazgos.js"></script>
 <script src="halcentro.js"></script>
 <script src="envase-filtro.js"></script>
-<script src="pronostico.js"></script>
+<script src="pronostico.js?v=86"></script>
 <script src="invrep.js?v=81"></script>
 <script src="cedis.js"></script>
 <script src="clientes-mes.js"></script>
 <script src="envase.js"></script>
 <script src="presentacion.js"></script>
 <script src="programa.js"></script>
-<script src="motum.js"></script>
+<script src="motum.js?v=86"></script>
 <script src="abasto.js?v=84"></script>
 <script src="crec.js"></script>
 <script src="clidet.js?v=85"></script>
@@ -2028,9 +2040,9 @@ dash.calc('alertas', {
 <script src="ventascli.js"></script>
 <script src="tickets.js"></script>
 <script src="direccion.js"></script>
-<script src="equipo.js"></script>
+<script src="equipo.js?v=86"></script>
 <script src="mapa-real.js"></script>
-<script src="persona.js?v=85"></script>
+<script src="persona.js?v=86"></script>
 <script src="app.js"></script>
 </body>
 </html>

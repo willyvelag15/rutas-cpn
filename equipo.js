@@ -16,15 +16,118 @@
   async function cargar() {
     if (!clave()) { st.error = 'La conexión del panel llega con la actualización de datos de esta noche. Mañana ya aparece aquí.'; dibujar(); return; }
     st.cargando = true; st.error = null; dibujar();
+    await crearFijas();
     try {
       const [r, t, l, inv] = await Promise.all([rpc('admin_resumen'), rpc('admin_tareas'), rpc('admin_llamadas', { p_dias: 30 }), rpc('mis_inventarios').catch(() => [])]);
       st.resumen = r; st.tareas = t; st.llamadas = l; st.inventarios = inv;
     } catch (e) { st.error = e.message; }
     st.cargando = false; dibujar();
   }
-  const dibujar = () => ['eqResumen', 'eqNueva', 'eqLista', 'eqCodigo', 'verResumen', 'verLista', 'eqInventarios'].forEach((n) => dash.draw(n));
+  const dibujar = () => ['eqResumen', 'eqFijas', 'eqNueva', 'eqLista', 'eqCodigo', 'verResumen', 'verLista', 'eqInventarios'].forEach((n) => dash.draw(n));
   const aviso = (e) => { if (st.error) { e.append(el('p', 'note', st.error)); return true; } if (!st.resumen) { e.append(el('p', 'note', st.cargando ? 'Cargando…' : '')); return true; } return false; };
 
+
+  /* ---------- Tareas fijas (Willy, 29-nov-2026) ----------
+     Se programan solas: cada noche (y cada vez que se abre el panel) se crean las de hoy y mañana, una por persona y por día.
+     Ellas solo le dan palomita y pueden dejar anotaciones. */
+  const FIJAS = [
+    { id: 'inv_inicio', titulo: 'Subir el inventario de inicio de día, imprimirlo y archivarlo', a: [[2, 'almacen_pn'], [3, 'almacen_mix']], cuando: 'diaria' },
+    { id: 'frescura', titulo: 'Agregar la frescura en el inventario', a: [[2, 'almacen_pn'], [3, 'almacen_mix']], cuando: 'lunes' },
+    { id: 's1_bryan', titulo: 'Mandar la programación S+1 a Bryan', a: [[2, 'almacen_pn']], cuando: 'lunes' },
+    { id: 'comodato', titulo: 'Pedir el comodato de envase', a: [[2, 'almacen_pn']], cuando: 'dia10' },
+    { id: 'piz_viajes', titulo: 'Actualizar los viajes en el pizarrón', a: [[2, 'almacen_pn']], cuando: 'diaria' },
+    { id: 'piz_meta', titulo: 'Actualizar el avance de la meta en el pizarrón', a: [[2, 'almacen_pn']], cuando: 'diaria' },
+  ];
+  window.CPN_FIJAS = FIJAS;
+  const tocaFija = (f, iso) => { const d = new Date(iso + 'T12:00:00'); const w = d.getDay();
+    if (f.cuando === 'diaria') return w !== 0; if (f.cuando === 'lunes') return w === 1; if (f.cuando === 'dia10') return d.getDate() === 10; return false; };
+  const CUANDO = { diaria: 'diaria (lunes a sábado)', lunes: 'cada lunes', dia10: 'los días 10 de cada mes' };
+  function tareasFijas(dias) {
+    const out = []; const base = Date.now() - 6 * 3600e3;
+    for (let k = 0; k < dias; k++) {
+      const iso = new Date(base + k * 86400e3).toISOString().slice(0, 10);
+      FIJAS.forEach((f) => { if (!tocaFija(f, iso)) return;
+        f.a.forEach(([pid, rol]) => out.push({ titulo: f.titulo, detalle: 'Tarea fija, ' + CUANDO[f.cuando] + '. Dale palomita cuando la hagas y, si quieres, deja una anotación.', rol_destino: rol, asignada_a: pid,
+          origen: 'admin', tipo: 'fija', datos: { fija: f.id, fecha: iso }, prioridad: 'media', fecha_limite: iso, clave_unica: 'fija|' + f.id + '|' + pid + '|' + iso })); });
+    }
+    return out;
+  }
+  async function crearFijas() { if (!clave()) return; try { const T = tareasFijas(2); if (T.length) await rpc('admin_guardar_tareas', { p_tareas: T }); } catch (e) { console.warn('[equipo] fijas', e.message); } }
+  window.CPN_CREAR_FIJAS = crearFijas;
+
+  dash.draw('eqFijas', (e) => {
+    e.replaceChildren(); if (aviso(e)) return;
+    const T = (st.tareas || []).filter((t) => t.tipo === 'fija');
+    const dias = []; for (let k = 6; k >= 0; k--) dias.push(new Date(Date.now() - 6 * 3600e3 - k * 86400e3).toISOString().slice(0, 10));
+    const P = st.resumen.personas || []; const nom = (id) => (P.find((p) => p.id === id) || {}).nombre || '';
+    const t = el('table', 'cpn-t'); const h = el('tr'); h.append(el('th', null, 'Tarea'), el('th', null, 'Quién'));
+    dias.forEach((d) => h.append(el('th', 'num', dia(d)))); h.append(el('th', null, 'Última anotación')); t.append(el('thead')); t.tHead.append(h);
+    const b = el('tbody');
+    FIJAS.forEach((f) => f.a.forEach(([pid]) => {
+      const tr = el('tr'); tr.append(el('td', 'wrap', f.titulo), el('td', null, nom(pid)));
+      let ult = null;
+      dias.forEach((d) => { const x = T.find((y) => y.clave_unica === 'fija|' + f.id + '|' + pid + '|' + d);
+        let txt = '', cls = 'num';
+        if (!tocaFija(f, d)) txt = '';
+        else if (!x) txt = '·';
+        else if (['respondida', 'aprobada'].includes(x.estado)) { txt = '✓'; cls += ' ok'; if (x.respuesta) ult = x; }
+        else if (d < hoy()) { txt = '✗'; cls += ' bad'; }
+        else { txt = 'pendiente'; cls += ' warn'; }
+        const td = el('td', cls, txt); if (x && x.respuesta) td.title = x.respuesta; tr.append(td); });
+      const nota = ult && ult.respuesta && ult.respuesta.replace(/^✔ Hecha( · )?/, '');
+      tr.append(el('td', 'wrap', nota ? dia(ult.datos && ult.datos.fecha) + ': ' + nota : '—')); b.append(tr);
+    }));
+    t.append(b); const w = el('div', 'tblwrap'); w.append(t); e.append(w);
+    e.append(el('p', 'note', '✓ hecha · ✗ no la marcaron ese día · pendiente = de hoy. Pasa el dedo o el mouse sobre una ✓ para ver la anotación.'));
+  });
+
+  /* ---------- Descargar los archivos que suben Rubí y Joselin (Willy, 29-nov-2026) ----------
+     En el iPhone (app en la pantalla de inicio) el enlace de descarga no hace nada: ahí se abre el menú de compartir
+     para guardarlo en Archivos o mandarlo por WhatsApp; en la compu se descarga normal. */
+  async function bajarArchivo(x, bt) {
+    if (bt) bt.disabled = true;
+    try {
+      const f = await rpc('admin_inventario', { p_id: x.id });
+      const bin = atob(f.contenido); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      const nom = (f.almacen || x.almacen || '').replace(/ /g, '_') + ' ' + String(f.subido_en || x.subido_en).slice(0, 10) + ' ' + (f.nombre || x.nombre);
+      const tipo = f.tipo || 'application/octet-stream';
+      const file = (typeof File === 'function') ? new File([u], nom, { type: tipo }) : null;
+      const movil = /iPhone|iPad|Android/i.test(navigator.userAgent || '');
+      if (movil && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: nom }); } catch (e) { /* canceló */ }
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: tipo }));
+        a.download = nom; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      }
+    } catch (err) { alert('No se pudo descargar: ' + err.message); }
+    if (bt) bt.disabled = false;
+  }
+  window.CPN_BAJAR = bajarArchivo;
+  const DIAS_ARCH = 30;
+  dash.draw('invArchivos', async (e) => {
+    if (!clave()) { e.replaceChildren(el('p', 'note', 'La conexión llega con la actualización de la noche.')); return; }
+    if (e._cargando) return; e._cargando = true;
+    e.replaceChildren(el('p', 'note', 'Cargando archivos…'));
+    let L = [];
+    try { L = await rpc('mis_inventarios'); } catch (err) { e.replaceChildren(el('p', 'note', 'No se pudieron leer los archivos: ' + err.message)); e._cargando = false; return; }
+    e._cargando = false;
+    const desde = Date.now() - DIAS_ARCH * 86400e3;
+    L = (L || []).filter((x) => Date.parse(x.subido_en) >= desde);
+    e.replaceChildren();
+    if (!L.length) { e.append(el('p', 'note', 'No han subido inventarios en los últimos ' + DIAS_ARCH + ' días.')); return; }
+    const grid = el('div', 'grid');
+    [['Piedras Negras', 'Rubí'], ['Mixtequilla', 'Joselin o Rubí']].forEach(([alm, quien]) => {
+      const M = L.filter((x) => x.almacen === alm);
+      const c = el('div'); c.append(el('h4', null, alm + ' · sube ' + quien));
+      if (!M.length) { c.append(el('p', 'note', 'Sin archivos.')); grid.append(c); return; }
+      const t = el('table', 'cpn-t'); const h = el('tr'); ['Archivo', 'Subido', ''].forEach((z) => h.append(el('th', null, z))); t.append(el('thead')); t.tHead.append(h);
+      const b = el('tbody');
+      M.forEach((x) => { const tr = el('tr'); const td = el('td'); const bt = el('button', 'pill', 'Descargar'); bt.type = 'button'; bt.addEventListener('click', () => bajarArchivo(x, bt)); td.append(bt);
+        tr.append(el('td', 'wrap', x.nombre), el('td', null, hora(x.subido_en)), td); b.append(tr); });
+      t.append(b); const w = el('div', 'tblwrap'); w.append(t); c.append(w); grid.append(c);
+    });
+    e.append(grid);
+  });
 
   /* ---------- Inventarios que sube Rubí (17-nov-2026) ---------- */
   dash.draw('eqInventarios', (e) => {
@@ -35,16 +138,7 @@
     const b = el('tbody');
     L.forEach((x) => {
       const tr = el('tr'); const td = el('td'); const bt = el('button', 'pill', 'Descargar'); bt.type = 'button';
-      bt.addEventListener('click', async () => {
-        bt.disabled = true;
-        try {
-          const f = await rpc('admin_inventario', { p_id: x.id });
-          const bin = atob(f.contenido); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-          const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: f.tipo || 'application/octet-stream' }));
-          a.download = f.almacen.replace(' ', '_') + ' ' + String(f.subido_en).slice(0, 10) + ' ' + f.nombre; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-        } catch (err) { alert(err.message); }
-        bt.disabled = false;
-      });
+      bt.addEventListener('click', () => bajarArchivo(x, bt));
       td.append(bt); tr.append(el('td', null, x.almacen), el('td', null, x.nombre), el('td', null, hora(x.subido_en)), td); b.append(tr);
     });
     t.append(b); e.append(t);
@@ -98,7 +192,7 @@
     P.forEach((p) => { const o = el('option', null, p.nombre); o.value = String(p.id); if (st.persona === String(p.id)) o.selected = true; sp.append(o); });
     sp.addEventListener('change', () => { st.persona = sp.value; dash.draw('eqLista'); }); e.append(sp);
     const persona = P.find((p) => String(p.id) === st.persona);
-    let T = (st.tareas || []).filter((t) => (st.filtro === 'pendientes' ? ['abierta', 'devuelta', 'respondida'].includes(t.estado) : ['aprobada', 'cancelada'].includes(t.estado)));
+    let T = (st.tareas || []).filter((t) => t.tipo !== 'fija').filter((t) => (st.filtro === 'pendientes' ? ['abierta', 'devuelta', 'respondida'].includes(t.estado) : ['aprobada', 'cancelada'].includes(t.estado)));
     if (persona) T = T.filter((t) => String(t.asignada_a) === st.persona || (!t.asignada_a && t.rol_destino === persona.rol));
     if (!T.length) { e.append(el('p', 'note', st.filtro === 'pendientes' ? 'No hay tareas pendientes.' : 'Todavía no hay tareas cerradas.')); return; }
     const ul = el('ol', 'acciones hal-lista');
@@ -227,6 +321,7 @@
     const tar = R.filter((x) => x.tipo === 'tarea').map((x) => ({ titulo: x.titulo, detalle: x.detalle, rol_destino: x.rol_destino, origen: x.origen || 'sistema', tipo: x.tipo_tarea || 'hallazgo',
       datos: x.datos || {}, prioridad: x.prioridad || 'media', fecha_limite: x.fecha_limite || '', clave_unica: x.clave_unica }));
     try { if (tar.length) await rpc('admin_guardar_tareas', { p_tareas: tar }); } catch (e) { console.warn('[equipo] tareas', e.message); }
+    await crearFijas();   // (Willy, 29-nov-2026) tareas fijas de Rubí y Joselin para hoy y mañana
     const pn = dash.data('paneles'); const PN = pn && pn.status === 'ok' ? pn.data : [];
     let ok = 0; const mal = [];
     for (const x of PN) {

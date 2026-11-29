@@ -18,7 +18,7 @@
     const tot = items.reduce((a, x) => a + x.value, 0); if (!tot) { host.append(el('p', 'note', 'Sin datos.')); return; }
     const wrap = el('div', 'donut'); host.append(wrap);
     const S = 200, R = 92, r = 58;
-    const svg = d3.select(wrap).append('svg').attr('viewBox', `0 0 ${S} ${S}`).attr('width', '100%').style('max-width', '220px');
+    const svg = d3.select(wrap).append('svg').attr('viewBox', `0 0 ${S} ${S}`).attr('class', 'donut-svg');   // (29-nov) tamaño por CSS: en las páginas del equipo la regla de íconos lo dejaba en 20 px
     const g = svg.append('g').attr('transform', `translate(${S / 2},${S / 2})`);
     const arcs = d3.pie().sort(null).value((d) => d.value)(items);
     const arc = d3.arc().innerRadius(r).outerRadius(R).padAngle(0.012).cornerRadius(2);
@@ -163,8 +163,8 @@
   window.CPN.carteraFuente = window.CPN.carteraFuente || 'mes';
   dash.draw('carteraPie', (host) => {
     const ru = window.CPN.carteraRuta, src = window.CPN.carteraFuente; const by = {};
-    if (src === 'mes') rows('marcas').filter((r) => (!ru || r.ruta === ru) && RUTAS7.includes(r.ruta)).forEach((r) => { by[r.marca] = (by[r.marca] || 0) + r.hl; });
-    else rows('productos').filter((r) => (!ru || r.ruta === ru) && RUTAS7.includes(r.ruta)).forEach((r) => { by[r.marca] = (by[r.marca] || 0) + r.hlMes3; });
+    if (src === 'mes') rows('marcas').filter((r) => (!ru || r.ruta === ru) && (RUTAS7.includes(r.ruta) || r.ruta === 'Ruta 5')).forEach((r) => { by[r.marca] = (by[r.marca] || 0) + r.hl; });
+    else rows('productos').filter((r) => (!ru || r.ruta === ru) && (RUTAS7.includes(r.ruta) || r.ruta === 'Ruta 5')).forEach((r) => { by[r.marca] = (by[r.marca] || 0) + r.hlMes3; });
     let items = Object.entries(by).filter(([, v]) => v > 0).map(([k, v]) => ({ label: k, value: v, color: window.CPN.brandColor[k] || '#9AA0A6' })).sort((a, b) => b.value - a.value);
     if (items.length > 8) { const o = items.slice(8).reduce((a, x) => a + x.value, 0); items = items.slice(0, 8).concat([{ label: 'Otras', value: o, color: '#9AA0A6' }]); }
     const tot = items.reduce((a, x) => a + x.value, 0);

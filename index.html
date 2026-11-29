@@ -293,6 +293,8 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .rc-det-cab{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.rc-det-cab h4{margin:0;font-size:17px}.rc-det-cab small{color:var(--color-fg-muted)}
 .rc-x{font:inherit;font-size:13px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);border-radius:999px;padding:6px 12px;cursor:pointer}
 .rc-mix{display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:16px;align-items:start}@media (max-width:700px){.rc-mix{grid-template-columns:1fr}}
+svg.donut-svg,#persona svg.donut-svg{width:min(300px,100%);height:auto;flex:0 0 auto;stroke:none;margin:0 auto}
+.donut{justify-content:center}.donut .dlegend{flex:1 1 260px}
 svg.rc-dona{width:100%;height:auto;max-width:220px;margin:0 auto;display:block;stroke:none}
 .rc-dona-v{font-size:22px;font-weight:700;fill:var(--color-fg)}.rc-dona-k{font-size:11px;fill:var(--color-fg-muted)}
 .rc-sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
@@ -1015,6 +1017,7 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
           <button type="button" data-cartera="Ruta 2" aria-pressed="false">R2</button>
           <button type="button" data-cartera="Ruta 3" aria-pressed="false">R3</button>
           <button type="button" data-cartera="Ruta 4" aria-pressed="false">R4</button>
+          <button type="button" data-cartera="Ruta 5" aria-pressed="false">R5</button>
           <button type="button" data-cartera="Ruta 6" aria-pressed="false">R6</button>
           <button type="button" data-cartera="Ruta 7" aria-pressed="false">R7</button>
           <button type="button" data-cartera="Ruta 13" aria-pressed="false">R13</button>
@@ -2005,7 +2008,7 @@ dash.calc('alertas', {
 <div id="veil" hidden></div>
 </main>
 <script src="modulos.js"></script>
-<script src="modulos2.js"></script>
+<script src="modulos2.js?v=94"></script>
 <script src="hallazgos.js"></script>
 <script src="halcentro.js?v=93"></script>
 <script src="envase-filtro.js"></script>
@@ -2032,7 +2035,7 @@ dash.calc('alertas', {
 <script src="equipo.js?v=87"></script>
 <script src="almacen.js?v=88"></script>
 <script src="mapa-real.js"></script>
-<script src="persona.js?v=93"></script>
+<script src="persona.js?v=94"></script>
 <script src="app.js?v=89"></script>
 </body>
 </html>

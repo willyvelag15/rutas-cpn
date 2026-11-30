@@ -1852,7 +1852,7 @@ dash.calc('alertas', {
   });
   dash.draw('avanceRutas', (el) => {
     const g = get('mesRuta'); el.replaceChildren(); if (g.status !== 'ok') return;
-    g.data.filter((r) => r.ruta !== 'TOTAL' || tb.dataset.total).forEach((r) => {
+    g.data.filter((r) => r.ruta !== 'TOTAL' || el.dataset.total).forEach((r) => {
       const row = document.createElement('div'); row.className = 'brandrow';
       const n = document.createElement('span'); n.className = 'chip'; const sw = document.createElement('i'); sw.style.background = window.CPN.routeColor[r.ruta]; const t = document.createElement('span'); t.textContent = r.ruta === 'TOTAL' ? 'Total' : r.ruta; if (r.ruta === 'TOTAL') { t.style.fontWeight = '700'; sw.style.background = 'transparent'; } n.append(sw, t);
       const bar = document.createElement('div'); bar.className = 'gauge'; bar.style.height = '12px'; const f = document.createElement('i'); f.style.width = Math.min(100, r.avance * 100) + '%'; const e = document.createElement('em'); e.style.left = Math.min(100, r.esperado * 100) + '%'; bar.append(f, e);

@@ -56,14 +56,18 @@
     bar.hidden = true;
     const H = alto(), top0 = () => lista.reduce((a, x) => a + x.getBoundingClientRect().height, 0) + (lista.length - 1) * 16;
     // Empaca en orden: agrega unidades a la página mientras la sección quepa en la pantalla
-    const paginas = []; let act = [];
+    const paginas = [];
     const mostrar = (vis) => us.forEach((u) => u.classList.toggle('pg-off', !vis.includes(u)));
-    us.forEach((u) => {
-      const prueba = act.concat(u); mostrar(prueba);
-      if (!act.length || top0() + 46 <= H) act = prueba;
-      else { paginas.push(act); act = [u]; }
-    });
-    if (act.length) paginas.push(act);
+    // cada pestaña se llena con lo que quepa, buscando también más adelante para no dejar huecos
+    let resto = us.slice();
+    while (resto.length) {
+      let act = [resto.shift()];
+      for (let i = 0; i < resto.length;) {
+        const prueba = act.concat(resto[i]); const orden = us.filter((u) => prueba.includes(u)); mostrar(orden);
+        if (top0() + 46 <= H) { act = orden; resto.splice(i, 1); } else i++;
+      }
+      paginas.push(act);
+    }
     if (paginas.length < 2) { mostrar(us); window.scrollTo({ top: 0 }); caber(us); return; }
     // Pestañas
     bar.replaceChildren(); bar.hidden = false;

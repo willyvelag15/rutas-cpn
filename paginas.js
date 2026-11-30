@@ -51,6 +51,8 @@
     us.forEach((u) => { u.classList.remove('pg-off'); u.style.maxHeight = ''; u.classList.remove('pg-scroll'); });
     if (LIBRES.has(v) || !us.length) { if (bar) bar.hidden = true; return; }
     if (!bar) { bar = document.createElement('nav'); bar.className = 'pg-bar'; bar.setAttribute('aria-label', 'Subtemas'); sec.prepend(bar); }
+    // los controles chicos (filtros, selector de vista) van arriba, justo debajo de las pestañas
+    unidades(sec).fijos.slice().reverse().forEach((f) => { if (f.tagName !== 'DETAILS' && bar.nextElementSibling !== f) bar.after(f); });
     bar.hidden = true;
     const H = alto(), top0 = () => lista.reduce((a, x) => a + x.getBoundingClientRect().height, 0) + (lista.length - 1) * 16;
     // Empaca en orden: agrega unidades a la página mientras la sección quepa en la pantalla

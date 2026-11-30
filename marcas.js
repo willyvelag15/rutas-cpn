@@ -82,7 +82,7 @@
     const dec = (m[2].split('.')[1] || '').length, coma = m[2].includes(',');
     const fmt = (v) => m[1] + (coma ? v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec)) + m[3];
     el.dataset.contado = txt; el.dataset.anim = '1'; const t0 = performance.now(), dur = 700;
-    const paso = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(fin * e); if (k < 1) requestAnimationFrame(paso); else { el.textContent = txt; delete el.dataset.anim; } };
+    const paso = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(fin * e); if (k < 1) requestAnimationFrame(paso); else { el.textContent = txt; delete el.dataset.anim; } };
     requestAnimationFrame(paso);
   }
   function numeros() {

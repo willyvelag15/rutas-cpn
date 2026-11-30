@@ -148,7 +148,7 @@
     const filas = [...P.entries()].sort((a, b) => Object.keys(b[1]).length - Object.keys(a[1]).length || a[0].localeCompare(b[0]));
     const w = el('div', 'hc-mx'); w.append(el('p', 'hc-meta', 'Hay en almacén y la ruta no lo ha cargado en 7 días o más. Regla: al menos 1 caja de cada producto de saturación. ✕ = no lo ha subido en el mes · fecha = última vez que lo subió · vacío = sí lo sube.'));
     const sc = el('div', 'hc-mx-sc'); const t = el('table', 'hc-mx-t'); const th = el('tr'); th.append(el('th', null, 'Producto'));
-    rutas.forEach((r) => th.append(el('th', null, 'R' + r))); th.append(el('th', null, 'Rutas')); const thead = el('thead'); thead.append(th); t.append(thead);
+    rutas.forEach((r) => th.append(el('th', null, 'R' + r))); th.append(el('th', null, 'Rutas que no lo suben')); const thead = el('thead'); thead.append(th); t.append(thead);
     const tb = el('tbody');
     filas.forEach(([n, m]) => { const tr = el('tr'); tr.append(el('td', 'hc-mx-n', lindo(n)));
       rutas.forEach((r) => { const v = m[r]; tr.append(el('td', v === 'x' ? 'mx-no' : v ? 'mx-dt' : 'mx-ok', v === 'x' ? '✕' : v || '')); });

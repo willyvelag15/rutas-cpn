@@ -31,6 +31,19 @@
     return innerHeight - hdr - (esCelular() ? 84 : 26);
   }
 
+  // En computadora: si lo visible no cabe, el cuadro más alto se desliza por dentro
+  function caber(us) {
+    if (esCelular()) return;
+    us.forEach((u) => { u.style.maxHeight = ''; u.classList.remove('pg-scroll'); });
+    for (let i = 0; i < 3; i++) {
+      const sobra = document.documentElement.scrollHeight - innerHeight; if (sobra <= 0) return;
+      const vis = us.filter((u) => !u.classList.contains('pg-off') && u.offsetParent);
+      if (!vis.length) return;
+      const g = vis.reduce((a, b) => (b.getBoundingClientRect().height > a.getBoundingClientRect().height ? b : a));
+      const h = g.getBoundingClientRect().height - sobra - 6; if (h < 160) return;
+      g.style.maxHeight = h + 'px'; g.classList.add('pg-scroll');
+    }
+  }
   function empaquetar(sec) {
     const v = sec.getAttribute('data-vista-sec');
     let bar = sec.querySelector(':scope > .pg-bar');
@@ -49,17 +62,16 @@
       else { paginas.push(act); act = [u]; }
     });
     if (act.length) paginas.push(act);
-    if (paginas.length < 2) { mostrar(us); return; }
+    if (paginas.length < 2) { mostrar(us); window.scrollTo({ top: 0 }); caber(us); return; }
     // Pestañas
     bar.replaceChildren(); bar.hidden = false;
-    const nombres = paginas.map((p) => etiqueta(p[0]));
+    const nombres = paginas.map((p, i) => { const n = etiqueta(p[0]); return n === 'Más' && i === 0 ? 'Resumen' : n; });
     let k = Math.min(elegido[v] || 0, paginas.length - 1);
     const ir = (i) => {
       k = i; elegido[v] = i; mostrar(paginas[i]);
       bar.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-selected', String(j === i)));
-      if (!esCelular()) paginas[i].forEach((u) => { u.style.maxHeight = ''; if (u.getBoundingClientRect().height > H - 46) { u.style.maxHeight = (H - 46) + 'px'; u.classList.add('pg-scroll'); } });
       const b = bar.children[i]; if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' });
-      window.scrollTo({ top: 0 });
+      window.scrollTo({ top: 0 }); caber(us);
       document.dispatchEvent(new Event('cpn:subtema'));
     };
     nombres.forEach((n, i) => {

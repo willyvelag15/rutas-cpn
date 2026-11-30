@@ -327,9 +327,9 @@ html.v2 section[data-vista-sec] > .cpn-hero{margin-top:0}
   html.v2 #dash-root .ht b{font-size:clamp(18px,1.7vw,24px)!important}
   html.v2 #dash-root .ht span,html.v2 #dash-root .ht small{font-size:11.5px!important}
   /* Tarjetas en dos columnas; solo las tablas ocupan todo el ancho */
-  html.v2 #dash-root section > .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
-  html.v2 #dash-root section > .grid > .card.wide{grid-column:auto!important}
-  html.v2 #dash-root section > .grid > .card.wide:has(table),html.v2 #dash-root section > .grid > .card.wide:has(.hal-tiles),html.v2 #dash-root section > .grid > .card.hal-card{grid-column:1/-1!important}
+  html.v2 #dash-root section:not(#v-ruta) > .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+  html.v2 #dash-root section:not(#v-ruta) > .grid > .card.wide{grid-column:auto!important}
+  html.v2 #dash-root section:not(#v-ruta) > .grid > .card.wide:has(table),html.v2 #dash-root section:not(#v-ruta) > .grid > .card.wide:has(.hal-tiles),html.v2 #dash-root section:not(#v-ruta) > .grid > .card.hal-card{grid-column:1/-1!important}
   html.v2 #dash-root .card{padding:12px 14px!important;gap:6px!important;border-radius:14px!important}
   html.v2 #dash-root .card h3{font-size:14px!important}
   html.v2 #dash-root .card > .note{font-size:11.5px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}

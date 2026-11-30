@@ -94,7 +94,7 @@
   let vistaAnt = null;
   new MutationObserver(() => {
     const b = side.querySelector('button[data-vista][aria-pressed="true"]'); const v = b && b.getAttribute('data-vista');
-    if (v !== vistaAnt) { vistaAnt = v; luego(120); }
+    if (v !== vistaAnt) { vistaAnt = v; luego(120); setTimeout(() => { if (vistaAnt === v) actual(); }, 1000); setTimeout(() => { if (vistaAnt === v) actual(); }, 2600); }
   }).observe(side, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
   let w0 = innerWidth, h0 = innerHeight;
   addEventListener('resize', () => { if (Math.abs(innerWidth - w0) > 40 || Math.abs(innerHeight - h0) > 80) { w0 = innerWidth; h0 = innerHeight; luego(300); } });

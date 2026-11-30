@@ -139,3 +139,58 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .hc-mx-t td{border-top:1px solid #EDEFF2!important}
 .hc-mx-t tbody tr:hover{background:#F9FAFB!important}
 .leaflet-container{border-radius:14px}
+
+/* ---------- v3 de color (29-nov 21:25): menos blanco, cada grupo con su color ---------- */
+:root{--color-bg:#E3E8EF!important;--color-border-line:#D3DAE3!important}
+html,body{background:#E3E8EF!important}
+html.v2 #app{background:color-mix(in srgb,var(--gc) 7%,#E3E8EF)}
+/* Barra de arriba y grupos en oscuro */
+html.v2 .topbar{background:#0F172A!important;border-bottom:0!important;color:#F1F5F9}
+html.v2 .topbar h1{color:#fff!important}
+html.v2 .topbar p,.g2-foot{color:#94A3B8!important}
+html.v2 .topbar input,html.v2 .bu input{background:#1E293B!important;color:#F1F5F9!important;border:1px solid #334155!important}
+html.v2 .topbar input::placeholder{color:#94A3B8}
+.g2-foot .salir{background:#1E293B!important;color:#F1F5F9!important}
+.g2-grupos{background:#0F172A!important;border-bottom:0!important;padding-bottom:8px!important;padding-top:2px!important;gap:6px!important}
+.g2-grupos .g2-g{color:#94A3B8;border-radius:12px!important;padding:10px 16px!important}
+.g2-grupos .g2-g:hover{background:#1E293B;color:#fff}
+.g2-grupos .g2-g[aria-pressed="true"]{background:var(--c);color:#fff}
+.g2-grupos .g2-g[aria-pressed="true"]::after{display:none}
+/* Inicio usa azul marino para que se distinga de la barra */
+.g2-g[data-g="Inicio"]{--c:#334155!important}
+/* Secciones del grupo */
+.g2-s{background:#fff;border-color:#CBD3DE}
+.g2-s[aria-selected="true"]{box-shadow:0 2px 6px color-mix(in srgb,var(--gc) 35%,transparent)}
+@media (max-width:899px){
+  .g2-secs{background:color-mix(in srgb,var(--gc) 7%,#E3E8EF)!important}
+  .g2-tab{background:#0F172A!important;border-top:0!important}
+  .g2-tab .g2-g{color:#94A3B8}
+  .g2-tab .g2-g[aria-pressed="true"]{background:var(--c)!important;color:#fff!important}
+}
+/* Tarjetas con borde visible */
+.card,.hal-tile,.hal-ruta,.pp-pronto,.pp-coment,.rc-int,.hc-grupo,#persona .pp-kpi,#persona .pp-cuadro,#persona .pp-menu{border:1px solid #D3DAE3!important;box-shadow:0 1px 3px rgba(15,23,42,.07)!important}
+/* Titular del día en oscuro */
+.cpn-hero{background:#0F172A!important;color:#F8FAFC!important;border:0!important}
+.cpn-hero .eyebrow{color:#7DD3FC!important}
+.cpn-hero .take{color:#CBD5E1!important}
+.ht{background:#1E293B!important}
+.ht span{color:#94A3B8!important}
+.ht b{color:#fff!important}
+.ht small,html.v2 #v-hoy .ht small{color:#4ADE80!important}
+/* Cada bloque de Hoy dentro de un recuadro de su color */
+.g2-bloque{background:color-mix(in srgb,var(--c) 9%,#fff);border:1px solid color-mix(in srgb,var(--c) 28%,#fff);border-radius:22px;padding:14px 14px 16px}
+.g2-bh{margin:2px 4px 12px!important}
+.g2-bh h2{background:var(--c);color:#fff!important;padding:4px 10px;border-radius:8px;letter-spacing:.06em!important}
+.g2-bh i{display:none}
+.g2-bh p{color:color-mix(in srgb,var(--c) 70%,#111827)!important;font-weight:500}
+.g2-bloque .card{border-color:color-mix(in srgb,var(--c) 22%,#fff)!important}
+/* Botones dentro de las secciones (las rutas siguen en su lugar, solo cambian de estilo) */
+.cpn-rutas button[aria-pressed="true"],#persona .pp-rutas button[aria-pressed="true"],.cpn-nav button[aria-pressed="true"],.hal-ruta[aria-pressed="true"]{background:var(--gc)!important;border-color:var(--gc)!important}
+/* Páginas del equipo: fondo con color, encabezado oscuro */
+#persona{background:#E3E8EF}
+#persona .pp-menu{background:#0F172A!important;border:0!important}
+#persona .pp-menu button{color:#CBD5E1!important}
+#persona .pp-menu button:hover{background:#1E293B!important;color:#fff!important}
+#persona .pp-menu button[aria-pressed="true"]{background:#2D5BFF!important;color:#fff!important}
+#persona .pp-rutas button[aria-pressed="true"]{background:#2D5BFF!important;border-color:#2D5BFF!important}
+#persona .pp-kpi svg{color:#2D5BFF!important}

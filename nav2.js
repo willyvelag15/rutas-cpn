@@ -16,7 +16,7 @@
     Equipo: '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'
   };
   const MAPA = { Resumen: 'Inicio', Ventas: 'Ventas', Mercado: 'Clientes', Dinero: 'Dinero', 'Operación': 'Operación', Equipo: 'Equipo' };
-  const COLOR = { Inicio: '#111827', Ventas: '#2D5BFF', Clientes: '#7A4DFF', Dinero: '#0F9F5A', 'Operación': '#F2600C', Equipo: '#0E9AA7' };
+  const COLOR = { Inicio: '#4F46E5', Ventas: '#2D5BFF', Clientes: '#7A4DFF', Dinero: '#0F9F5A', 'Operación': '#F2600C', Equipo: '#0E9AA7' };
   const ORDEN = ['Inicio', 'Ventas', 'Clientes', 'Dinero', 'Operación', 'Equipo'];
 
   const grupos = {};
@@ -27,7 +27,7 @@
     grupos[n] = (grupos[n] || []).concat(items);
   });
   const lista = ORDEN.filter((n) => grupos[n] && grupos[n].length);
-  side.querySelectorAll('.side-g').forEach((g) => { const p = g.querySelector('p'); const n = MAPA[(p && p.textContent.trim()) || '']; if (n) { g.style.setProperty('--c', n === 'Inicio' ? '#3B82F6' : COLOR[n]); if (p) p.textContent = n; } });
+  side.querySelectorAll('.side-g').forEach((g) => { const p = g.querySelector('p'); const n = MAPA[(p && p.textContent.trim()) || '']; if (n) { g.style.setProperty('--c', COLOR[n]); if (p) p.textContent = n; } });
   const grupoDe = (v) => lista.find((n) => grupos[n].some((i) => i.v === v));
   const ultimo = {};
 

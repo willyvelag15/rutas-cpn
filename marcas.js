@@ -43,7 +43,7 @@
       while (nodo && guard++ < 20) {
         const m = RX.exec(nodo.nodeValue); if (!m) break;
         const ini = m.index + m[1].length, txt = m[2];
-        const marca = nodo.splitText(ini);
+        const marca = ini > 0 ? nodo.splitText(ini) : nodo;
         const resto = marca.splitText(txt.length);
         let prev = marca.previousSibling; while (prev && prev.nodeType === 3 && !prev.nodeValue.trim()) prev = prev.previousSibling;
         if (!(prev && prev.classList && prev.classList.contains('mk'))) marca.parentNode.insertBefore(insignia(DE.get(txt)), marca);

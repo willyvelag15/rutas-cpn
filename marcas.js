@@ -33,7 +33,7 @@
     const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
         const p = n.parentElement;
-        if (!p || SALTAR.has(p.tagName) || p.closest('svg,.mk,.leaflet-container,[contenteditable],button,nav,.pp-menu,.g2-secs,h1,h2,h3,h4,label,summary,.pm-l')) return NodeFilter.FILTER_REJECT;
+        if (!p || SALTAR.has(p.tagName) || p.closest('svg,.mk,.leaflet-container,[contenteditable],button,nav,.pp-menu,.g2-secs,h1,h2,h3,h4,label,summary,.pm-l,p,.note,.eyebrow')) return NodeFilter.FILTER_REJECT;
         return RX.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       }
     });

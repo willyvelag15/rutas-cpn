@@ -11,10 +11,13 @@
   const EST = { ok: ['#3fb950', 'Paró en el negocio', '✓'], cerca: ['#9be3a9', 'Se estacionó cerca (fue a pie)', '✓'],
     otra: ['#E9B949', 'Fue a una hora y capturó a otra', '⏱'], 'pasó': ['#F28C38', 'Solo pasó, sin detenerse', '⚠'],
     ubic: ['#B678F0', 'Revisar ubicación del cliente', '?'], lote: ['#e5484d', 'Tickets capturados en bola', '✕'],
-    no: ['#e5484d', 'El camión no fue', '✕'], sd: ['#8b949e', 'Sin GPS para confirmar', ''] };
+    no: ['#e5484d', 'El camión no fue', '✕'], sd: ['#8b949e', 'Sin GPS para confirmar', ''],
+    // (29-nov) rutas sin GPS en el camión: GPS del teléfono contra la ubicación del cliente
+    tok: ['#3fb950', 'Ticket hecho en el negocio (teléfono)', '✓'], tcerca: ['#9be3a9', 'Ticket a la vuelta (teléfono)', '✓'],
+    tlejos: ['#e5484d', 'Ticket hecho lejos del negocio', '✕'] };
   const VENDS = { 1: 'Alejandro Martínez', 2: 'Ismael Duarte', 3: 'Gregorio Virgen', 4: 'Itzel Sánchez', 5: 'Vicente Elías', 6: 'Ángel Alexis Ojeda', 7: 'Félix Panamá', 13: 'Manuel Yépez' };
   const vendDe = (r) => (VENDS[r] ? 'Ruta ' + r + ' · ' + VENDS[r] : '');
-  const ORDEN = ['ok', 'cerca', 'otra', 'pasó', 'ubic', 'lote', 'no', 'sd'];
+  const ORDEN = ['ok', 'tok', 'cerca', 'tcerca', 'otra', 'pasó', 'ubic', 'lote', 'no', 'tlejos', 'sd'];
   // (Willy, 29-nov) clientes que tocaban sin visita: amarillo si el camión sí paró ahí; rojo si pasó sin bajarse o ni pasó
   const FAL = { paro: ['#E9B949', 'el camión paró pero no hay pedido'], nopar: ['#ff2d2d', 'pasó y no se bajaron'], nopaso: ['#ff2d2d', 'el camión ni pasó'], sd: ['#8b949e', 'sin GPS para confirmar'] };
   const fcol = (f) => (FAL[f.est] || FAL.sd)[0];
@@ -57,7 +60,7 @@
       if (D.res.conclusion) box.append(el('p', 'rc-int-con ' + ((D.res.mal || []).length ? 'mal' : 'bien'), D.res.conclusion));
       host.append(box);
     }
-    if (!D.gps) host.append(el('p', 'note', 'Esta ruta no manda GPS del camión ese día: solo se ven los negocios visitados y los que faltaron, sin confirmar si el camión paró.'));
+    if (!D.gps) host.append(el('p', 'note', 'Esta ruta no manda GPS del camión: cada visita se revisa con el GPS del teléfono del vendedor al hacer el ticket (punto morado) contra la ubicación del cliente.'));
 
     // --- mapa + lista
     const cuerpo = el('div', 'rc-body'); const izq = el('div', 'rc-izq'); const der = el('div', 'rc-der');

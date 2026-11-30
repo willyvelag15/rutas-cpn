@@ -44,15 +44,15 @@
       g.style.maxHeight = h + 'px'; g.classList.add('pg-scroll');
     }
   }
-  function empaquetar(sec) {
-    const v = sec.getAttribute('data-vista-sec');
+  function empaquetar(lista) {
+    const sec = lista[0], v = sec.getAttribute('data-vista-sec');
     let bar = sec.querySelector(':scope > .pg-bar');
-    const { us } = unidades(sec);
+    const us = [].concat(...lista.map((x) => unidades(x).us));
     us.forEach((u) => { u.classList.remove('pg-off'); u.style.maxHeight = ''; u.classList.remove('pg-scroll'); });
     if (LIBRES.has(v) || !us.length) { if (bar) bar.hidden = true; return; }
     if (!bar) { bar = document.createElement('nav'); bar.className = 'pg-bar'; bar.setAttribute('aria-label', 'Subtemas'); sec.prepend(bar); }
     bar.hidden = true;
-    const H = alto(), top0 = () => sec.getBoundingClientRect().height;
+    const H = alto(), top0 = () => lista.reduce((a, x) => a + x.getBoundingClientRect().height, 0) + (lista.length - 1) * 16;
     // Empaca en orden: agrega unidades a la página mientras la sección quepa en la pantalla
     const paginas = []; let act = [];
     const mostrar = (vis) => us.forEach((u) => u.classList.toggle('pg-off', !vis.includes(u)));
@@ -85,8 +85,8 @@
 
   let tmr = null;
   function actual() {
-    const sec = root.querySelector('section[data-vista-sec]:not([hidden])');
-    if (sec) { try { empaquetar(sec); } catch (e) { console.warn('subtemas', e); } }
+    const lista = [...root.querySelectorAll('section[data-vista-sec]:not([hidden])')];
+    if (lista.length) { try { empaquetar(lista); } catch (e) { console.warn('subtemas', e); } }
   }
   const luego = (ms) => { clearTimeout(tmr); tmr = setTimeout(actual, ms); };
   let vistaAnt = null;

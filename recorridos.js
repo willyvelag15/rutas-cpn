@@ -12,6 +12,8 @@
     otra: ['#E9B949', 'Fue a una hora y capturó a otra', '⏱'], 'pasó': ['#F28C38', 'Solo pasó, sin detenerse', '⚠'],
     ubic: ['#B678F0', 'Revisar ubicación del cliente', '?'], lote: ['#e5484d', 'Tickets capturados en bola', '✕'],
     no: ['#e5484d', 'El camión no fue', '✕'], sd: ['#8b949e', 'Sin GPS para confirmar', ''] };
+  const VENDS = { 1: 'Alejandro Martínez', 2: 'Ismael Duarte', 3: 'Gregorio Virgen', 4: 'Itzel Sánchez', 5: 'Vicente Elías', 6: 'Ángel Alexis Ojeda', 7: 'Félix Panamá', 13: 'Manuel Yépez' };
+  const vendDe = (r) => (VENDS[r] ? 'Ruta ' + r + ' · ' + VENDS[r] : '');
   const ORDEN = ['ok', 'cerca', 'otra', 'pasó', 'ubic', 'lote', 'no', 'sd'];
   // (Willy, 29-nov) clientes que tocaban sin visita: amarillo si el camión sí paró ahí; rojo si pasó sin bajarse o ni pasó
   const FAL = { paro: ['#E9B949', 'el camión paró pero no hay pedido'], nopar: ['#ff2d2d', 'pasó y no se bajaron'], nopaso: ['#ff2d2d', 'el camión ni pasó'], sd: ['#8b949e', 'sin GPS para confirmar'] };
@@ -46,6 +48,15 @@
     chip('#ddd', 'visitas', V.length); ORDEN.forEach((e) => { if (cnt(e)) chip(EST[e][0], EST[e][1].toLowerCase(), cnt(e)); });
     ['paro', 'nopar', 'nopaso', 'sd'].forEach((e) => { const n = (D.faltan || []).filter((f) => (f.est || 'sd') === e).length; if (n) chip(FAL[e][0], 'le tocaban · ' + FAL[e][1], n); });
     host.append(res);
+    // (Willy, 29-nov-2026) interpretación del recorrido en texto: qué hizo bien, qué hizo mal, distancias y conclusión
+    if (D.res && (D.res.datos || []).length) {
+      const box = el('div', 'rc-int'); box.append(el('h4', null, 'Interpretación del día · ' + (vendDe(D.ruta) || 'Ruta ' + D.ruta)));
+      const ul = el('ul', 'rc-int-d'); D.res.datos.forEach((t) => ul.append(el('li', null, t))); box.append(ul);
+      const col = (cls, tit, L) => { if (!L || !L.length) return; const d = el('div', 'rc-int-c ' + cls); d.append(el('b', null, tit)); const u = el('ul'); L.forEach((t) => u.append(el('li', null, t))); d.append(u); box.append(d); };
+      col('bien', '✓ Lo que hizo bien', D.res.bien); col('mal', '✕ Lo que hizo mal', D.res.mal);
+      if (D.res.conclusion) box.append(el('p', 'rc-int-con ' + ((D.res.mal || []).length ? 'mal' : 'bien'), D.res.conclusion));
+      host.append(box);
+    }
     if (!D.gps) host.append(el('p', 'note', 'Esta ruta no manda GPS del camión ese día: solo se ven los negocios visitados y los que faltaron, sin confirmar si el camión paró.'));
 
     // --- mapa + lista

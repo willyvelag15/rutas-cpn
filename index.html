@@ -861,13 +861,12 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
       </div>
       <div class="card wide">
         <h3>Qué hacer hoy</h3>
-        <p class="note">Acciones ordenadas por lo que más dinero mueve. Salen de la venta de ayer, la meta del mes, el bono y los clientes de la megabase.</p>
+        <p class="note">Lo que hay que resolver hoy de los hallazgos de ayer y antier: lo urgente primero y lo de más dinero arriba. Cada uno dice qué hacer.</p>
         <ol class="acciones" data-draw="hoyAcciones"></ol>
-        <ol class="acciones hoy-dir" data-draw="hoyAlertasDir"></ol>
       </div>
       <div class="card wide hal-card">
         <h3>Hallazgos · análisis de la IA</h3>
-        <p class="note">Todo lo que encontró el análisis en un solo lugar: ventas y tickets dudosos, venta capturada lejos del negocio o a otra hora que el camión, alertas de las cámaras Motum, paradas sin cliente, clientes y saturación, y ventas sin liquidar. Filtra por día, semana o mes, ruta, categoría, tipo y gravedad.</p>
+        <p class="note">Todo lo que encontró el análisis en un solo lugar: ventas y tickets dudosos, venta capturada lejos del negocio o a otra hora que el camión, alertas de las cámaras Motum, clientes y saturación, y ventas sin liquidar. Filtra por día, semana o mes, ruta, categoría, tipo y gravedad.</p>
         <div data-draw="hallazgosResumen"></div>
         <div data-draw="hallazgosLista"></div>
         <h4 class="hal-sub">Liquidación día por día</h4>
@@ -1505,11 +1504,6 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
         <p class="note">Ventas que Power Sales registró cuando Motum ya tenía el camión de vuelta en la bodega. Es la señal más clara de un ticket que no se entregó en ese momento. Escoge la ruta para ver el acumulado del mes, el desglose por día con sus clientes y venta por venta.</p>
         <div data-draw="motRegreso"></div>
       </div>
-      <div class="card wide">
-        <h3>Paradas sin cliente</h3>
-        <p class="note">Paradas de 10 minutos o más donde no hay ningún cliente cerca (a más de 150 m) ni visita registrada. Pueden ser comida o tráfico, pero también venta por fuera.</p>
-        <div data-draw="motParadas"></div>
-      </div>
     </div>
   </section>
 
@@ -2069,10 +2063,10 @@ dash.calc('alertas', {
 <button type="button" id="btn-mas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Más</span></button></nav>
 <div id="veil" hidden></div>
 </main>
-<script src="modulos.js"></script>
+<script src="modulos.js?v=109"></script>
 <script src="modulos2.js?v=94"></script>
 <script src="hallazgos.js"></script>
-<script src="halcentro.js?v=107"></script>
+<script src="halcentro.js?v=109"></script>
 <script src="envase-filtro.js"></script>
 <script src="pronostico.js?v=90"></script>
 <script src="invrep.js?v=91"></script>
@@ -2097,8 +2091,8 @@ dash.calc('alertas', {
 <script src="equipo.js?v=87"></script>
 <script src="almacen.js?v=88"></script>
 <script src="mapa-real.js"></script>
-<script src="recorridos.js?v=106"></script>
-<script src="persona.js?v=96"></script>
+<script src="recorridos.js?v=109"></script>
+<script src="persona.js?v=109"></script>
 <script src="app.js?v=89"></script>
 </body>
 </html>

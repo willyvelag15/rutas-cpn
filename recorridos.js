@@ -2,7 +2,7 @@
    Filtro por ruta y día; avanzar visita por visita (1 → 2 → 3…). En cada visita: si el camión de verdad paró en el negocio.
    Punto ROJO: clientes que le tocaban ese día y no tienen visita. Datos: recorridos_dia.json (analizar_recorridos.py). */
 (function () {
-  if (!window.dash || !window.L) return;
+  if (!window.L) return;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const n0 = (v) => Math.round(v || 0).toLocaleString('es-MX');
   const fd = (s) => new Date(s + 'T12:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -16,18 +16,18 @@
   // (Willy, 29-nov) clientes que tocaban sin visita: amarillo si el camión sí paró ahí; rojo si pasó sin bajarse o ni pasó
   const FAL = { paro: ['#E9B949', 'el camión paró pero no hay pedido'], nopar: ['#ff2d2d', 'pasó y no se bajaron'], nopaso: ['#ff2d2d', 'el camión ni pasó'], sd: ['#8b949e', 'sin GPS para confirmar'] };
   const fcol = (f) => (FAL[f.est] || FAL.sd)[0];
-  const st = { ruta: null, fecha: null, i: 0 };
-  const rows = () => { const d = dash.data('recorridos_dia'); return d && d.status === 'ok' ? d.data : []; };
-
-  dash.draw('recorridos', (host) => {
-    const R = rows(); host.replaceChildren();
+  const rows = () => { const d = window.dash && dash.data('recorridos_dia'); return d && d.status === 'ok' ? d.data : []; };
+  // (29-nov) también para la página de Berenice: CPN_REC.render(host, filas, { dinero, estado })
+  function render(host, R, o) {
+    o = o || {}; const st = o.estado || (host._st || (host._st = { ruta: null, fecha: null, i: 0 })); const dinero = o.dinero !== false;
+    host.replaceChildren();
     if (!R.length) { host.append(el('p', 'note', 'Todavía no hay recorridos. Se arman cada noche con Power Sales y Motum.')); return; }
     const rutas = [...new Set(R.map((x) => x.ruta))].sort((a, b) => a - b);
     if (st.ruta == null || !rutas.includes(st.ruta)) st.ruta = (R.filter((x) => x.gps).slice(-1)[0] || R.slice(-1)[0]).ruta;
     const deRuta = R.filter((x) => x.ruta === st.ruta).sort((a, b) => a.fecha.localeCompare(b.fecha));
     if (!st.fecha || !deRuta.some((x) => x.fecha === st.fecha)) { st.fecha = deRuta[deRuta.length - 1].fecha; st.i = 0; }
     const D = deRuta.find((x) => x.fecha === st.fecha); const V = D.v || [];
-    const redraw = () => dash.draw('recorridos');
+    const redraw = () => render(host, R, o);
 
     // --- barra: ruta, día con flechas
     const bar = el('div', 'rc-bar');
@@ -78,7 +78,7 @@
     const ficha = el('div', 'rc-ficha'); const lista = el('ol', 'rc-lista');
     der.append(ctl, ficha, lista);
     V.forEach((x, j) => { const li = el('li'); li.dataset.i = j; const i = el('i'); i.style.background = EST[x.est][0]; i.textContent = x.n;
-      li.append(i, el('span', null, x.h + ' · ' + tit(x.cli)), el('small', null, x.venta ? '$' + n0(x.venta) : 'sin venta'));
+      li.append(i, el('span', null, x.h + ' · ' + tit(x.cli)), el('small', null, x.venta ? (dinero ? '$' + n0(x.venta) : n0(x.cajas) + ' cajas') : 'sin venta'));
       li.addEventListener('click', () => { st.i = j; pinta(); }); lista.append(li); });
     if ((D.faltan || []).length) { const h = el('h4', 'rc-falt-h', 'Le tocaban y no se visitaron (' + D.faltan.length + ')'); const ul = el('ul', 'rc-falt');
       D.faltan.forEach((f) => { const li = el('li'); const ic = el('i'); ic.style.background = fcol(f); li.append(ic, el('span', null, '#' + f.id + ' · ' + tit(f.cli)), el('small', null, f.txt || (f.ll ? '' : 'sin ubicación')));
@@ -102,7 +102,7 @@
       const top = el('div', 'rc-f-top'); const n = el('span', 'rc-f-n', String(x.n)); n.style.background = col; top.append(n, el('b', null, '#' + x.id + ' · ' + tit(x.cli)));
       const e = el('p', 'rc-f-est'); e.style.color = col; e.append(el('b', null, (EST[x.est][2] ? EST[x.est][2] + ' ' : '') + tx)); if (x.txt) e.append(el('span', 'rc-f-txt', x.txt));
       ficha.append(top, el('p', 'rc-f-m', 'Llegó ' + x.h + (x.hs ? ', salió ' + x.hs : '') + ' · ' + (x.min >= 1 ? n0(x.min) + ' min' : Math.round(x.min * 60) + ' s') + (x.prog ? ' · programada' : ' · fuera de programa')),
-        el('p', 'rc-f-m', x.venta ? 'Vendió $' + n0(x.venta) + ' (' + n0(x.cajas) + ' cajas)' : 'Sin venta' + (x.motivo ? ': ' + x.motivo.toLowerCase() : '')), e);
+        el('p', 'rc-f-m', x.venta ? (dinero ? 'Vendió $' + n0(x.venta) + ' (' + n0(x.cajas) + ' cajas)' : 'Vendió ' + n0(x.cajas) + ' cajas') : 'Sin venta' + (x.motivo ? ': ' + x.motivo.toLowerCase() : '')), e);
       if (!x.ll) ficha.append(el('p', 'note', 'El cliente no tiene ubicación: no se puede ver en el mapa.'));
       [...lista.children].forEach((li) => li.classList.toggle('act', Number(li.dataset.i) === st.i));
       const act = lista.children[st.i]; if (act) act.scrollIntoView({ block: 'nearest' });
@@ -110,7 +110,9 @@
     pinta();
     host.onkeydown = (ev) => { if (ev.key === 'ArrowRight') bSig.click(); if (ev.key === 'ArrowLeft') bAnt.click(); };
     host.tabIndex = 0;
-  });
+  }
+  window.CPN_REC = { render };
+  if (window.dash && window.dash.draw) dash.draw('recorridos', (host) => render(host, rows()));
   document.querySelectorAll('[data-vista="recorridos"]').forEach((b) => b.addEventListener('click', () => {
     const a = document.getElementById('top-tit'), s = document.getElementById('top-sub'); if (a) a.textContent = 'Recorridos'; if (s) s.textContent = 'Visita por visita, por ruta y día';
     setTimeout(() => dash.draw('recorridos'), 30);

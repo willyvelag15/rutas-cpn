@@ -55,10 +55,7 @@
         extra: veces[x.clienteId] > 1 && x.estado !== 'Cerca' ? veces[x.clienteId] + ' tickets de este cliente este mes con el camión lejos' : '' }); });
     g('motum_alertas').forEach((a) => it.push({ cat: 'motum', tipo: a.tipo, grav: a.gravedad === 'alta' || a.gravedad === 'Alta' ? 'alta' : a.gravedad === 'baja' || a.gravedad === 'Baja' ? 'baja' : 'media', fecha: a.fecha, hora: a.hora, ruta: rn(a.ruta),
       cliente: 'Unidad ' + (a.unidad || ''), detalle: [a.calle, a.velocidad != null ? a.velocidad + ' km/h' : ''].filter(Boolean).join(' · '), lat: a.lat, lng: a.lng, imgs: a.imgs || [] }));
-    g('paradas').forEach((p) => it.push({ cat: 'motum', tipo: 'Parada sin cliente', grav: 'media', fecha: p.fecha, hora: p.inicio, ruta: rn(p.rutaNum || p.ruta), vendedor: p.vendedor,
-      cliente: 'Parada de ' + n0(p.minutos) + ' min', detalle: 'De ' + p.inicio + ' a ' + p.fin + '. Lo más cercano: ' + (p.clienteCerca || '—') + (p.dCliente != null ? ' a ' + n0(p.dCliente) + ' m' : '') + '.', lat: p.lat, lng: p.lng }));
-    g('liquidacion_cruce').forEach((l) => { if (!((l.pendiente || 0) > 50)) return; it.push({ cat: 'liq', tipo: 'Venta sin liquidar', grav: 'alta', fecha: l.fecha, ruta: rn(l.ruta), cliente: 'Ruta ' + rn(l.ruta),
-      monto: l.pendiente, detalle: 'Vendió ' + $(l.venta) + ' y se liquidaron ' + $(l.liquidado) + '.', accion: 'Pedir la liquidación pendiente.' }); });
+    // (Willy, 29-nov-2026) paradas sin cliente eliminadas de todos lados
     // (29-nov) hallazgos de bodega: envase, fondeo, liquidación, carga e inventario (analizar_bodega.py)
     g('bodega').forEach((x) => { if (/liquid|faltante/i.test(x.tipo)) return;   // ya salen arriba en Liquidaciones
       it.push({ cat: catDe(x.tipo), tipo: x.tipo, grav: x.gravedad || 'media', fecha: x.fecha, ruta: rn(x.rutaNum || x.ruta), cliente: x.titulo, detalle: x.detalle }); });

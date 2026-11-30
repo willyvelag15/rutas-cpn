@@ -271,6 +271,14 @@
       window.CPN_CLI.render(box, { filas: s.cli.filas, det: s.cli.det, okRuta: ok, estado: st.cli, dinero: P.dinero !== false, sinMargen: !!s.cli.sinMargen, ficha });
       return;
     }
+    if (s.id === 'recorridos' && s.rec && window.CPN_REC) {   // (Willy, 29-nov-2026) recorridos para Berenice
+      if (s.nota) c.append(el('p', 'pp-mia', s.nota));
+      const box = el('div', 'rc-host'); c.append(box); main.append(c);
+      { const root = document.querySelector('#persona .pp'); if (root) root.classList.add('pp-ancho'); }
+      st.rec = st.rec || { ruta: null, fecha: null, i: 0 };
+      setTimeout(() => window.CPN_REC.render(box, s.rec.filter((o) => ok('Ruta ' + o.ruta)), { dinero: P.dinero !== false, estado: st.rec }), 30);
+      return;
+    }
     if (s.id === 'envase' && s.mov && window.CPN_ENV) {
       if (s.nota) c.append(el('p', 'pp-mia', s.nota));
       const box = el('div', 'envf'); c.append(box); main.append(c);

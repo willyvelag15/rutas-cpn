@@ -224,7 +224,9 @@ section[data-vista-sec]:not([hidden]) .card,section[data-vista-sec]:not([hidden]
 
 /* ---------- Ruta por ruta en una sola pantalla (computadora) ---------- */
 @media (min-width:1100px) and (min-height:560px){
-  html.v2 #v-ruta:not([hidden]){display:flex;flex-direction:column;gap:10px;height:calc(100vh - var(--hdr,170px) - 14px);overflow:hidden}
+  html.v2 #v-ruta:not([hidden]){display:flex;flex-direction:column;gap:10px;height:calc(100vh - var(--hdr,170px) - 12px);overflow:hidden}
+  html.v2 #app:has(#v-ruta:not([hidden])){padding-bottom:0!important}
+  html.v2 #dash-root:has(#v-ruta:not([hidden])){padding-bottom:0!important;padding-top:0!important}
   html.v2 #v-ruta > .seg{flex:none}
   html.v2 #v-ruta > .grid{flex:1;min-height:0;margin-top:0!important;display:grid!important;gap:10px!important;
     grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}
@@ -239,7 +241,7 @@ section[data-vista-sec]:not([hidden]) .card,section[data-vista-sec]:not([hidden]
   html.v2 #v-ruta .vend .av{width:40px;height:40px;font-size:13px}
   html.v2 #v-ruta .vend h3{font-size:16px!important}
   html.v2 #v-ruta .vend p{font-size:11.5px;max-width:260px}
-  html.v2 #v-ruta .kv{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:4px 12px;overflow:visible!important}
+  html.v2 #v-ruta .grid > .card:nth-child(1) > .kv{flex:1;display:grid;grid-template-columns:repeat(5,max-content);justify-content:end;gap:4px 26px;overflow:visible!important}
   html.v2 #v-ruta .kv span{font-size:11px}
   html.v2 #v-ruta .kv b{font-size:17px!important;white-space:nowrap}
   /* acomodo */

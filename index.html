@@ -648,7 +648,7 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 .gvbars .bar.thin{height:6px}
 .gvv{text-align:right}.gvv b{display:block;font-variant-numeric:tabular-nums}.gvv small{font-size:11px;color:var(--color-fg-muted)}
 </style>
-<link rel="stylesheet" href="tema-v2.css?v=6">
+<link rel="stylesheet" href="tema-v2.css?v=7">
 </head>
 <body>
 <section id="login" hidden>
@@ -1768,7 +1768,7 @@ dash.calc('alertas', {
 
   dash.draw('tablaRutas', (tb) => {
     const g = get('resumenDia'); tb.replaceChildren(); if (g.status !== 'ok') return;
-    g.data.filter((r) => r.ruta !== 'TOTAL' || el.dataset.total).forEach((r) => {
+    g.data.filter((r) => r.ruta !== 'TOTAL' || tb.dataset.total).forEach((r) => {
       const tr = document.createElement('tr');
       const td = (v, cls) => { const c = document.createElement('td'); c.textContent = v; if (cls) c.className = cls; tr.append(c); return c; };
       const k = td(r.ruta); k.style.fontWeight = '600'; k.style.color = window.CPN.routeColor[r.ruta];
@@ -1846,7 +1846,7 @@ dash.calc('alertas', {
   });
   dash.draw('avanceRutas', (el) => {
     const g = get('mesRuta'); el.replaceChildren(); if (g.status !== 'ok') return;
-    g.data.filter((r) => r.ruta !== 'TOTAL' || el.dataset.total).forEach((r) => {
+    g.data.filter((r) => r.ruta !== 'TOTAL' || tb.dataset.total).forEach((r) => {
       const row = document.createElement('div'); row.className = 'brandrow';
       const n = document.createElement('span'); n.className = 'chip'; const sw = document.createElement('i'); sw.style.background = window.CPN.routeColor[r.ruta]; const t = document.createElement('span'); t.textContent = r.ruta === 'TOTAL' ? 'Total' : r.ruta; if (r.ruta === 'TOTAL') { t.style.fontWeight = '700'; sw.style.background = 'transparent'; } n.append(sw, t);
       const bar = document.createElement('div'); bar.className = 'gauge'; bar.style.height = '12px'; const f = document.createElement('i'); f.style.width = Math.min(100, r.avance * 100) + '%'; const e = document.createElement('em'); e.style.left = Math.min(100, r.esperado * 100) + '%'; bar.append(f, e);
@@ -1983,7 +1983,7 @@ dash.calc('alertas', {
   put('semDias', () => { const t = tot('semana'); return t ? String(t.dias) : null; });
   dash.draw('tablaSemana', (tb) => {
     const g = get('semana'); tb.replaceChildren(); if (g.status !== 'ok') return;
-    g.data.filter((r) => r.ruta !== 'TOTAL' || el.dataset.total).forEach((r) => {
+    g.data.filter((r) => r.ruta !== 'TOTAL' || tb.dataset.total).forEach((r) => {
       const tr = document.createElement('tr'); const td = (v, cls) => { const c = document.createElement('td'); c.textContent = v; if (cls) c.className = cls; tr.append(c); return c; };
       td(String(r.lugar)); const k = td(r.ruta); k.style.fontWeight = '600'; k.style.color = window.CPN.routeColor[r.ruta]; td(r.vendedor, 'hide-sm'); td(F.hl(r.hl), 'num'); td(F.hl(r.metaSemana), 'num hide-sm');
       const esperado = r.dias / 6; td(F.pct(r.avance), 'num ' + (r.avance >= esperado ? 'ok' : r.avance >= esperado * 0.85 ? 'warn' : 'bad'));
@@ -2100,6 +2100,6 @@ dash.calc('alertas', {
 <script src="persona.js?v=109"></script>
 <script src="app.js?v=89"></script>
 <script src="nav2.js?v=2"></script>
-<script src="marcas.js?v=3"></script>
+<script src="marcas.js?v=4"></script>
 </body>
 </html>

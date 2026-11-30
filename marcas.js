@@ -33,7 +33,7 @@
     const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
         const p = n.parentElement;
-        if (!p || SALTAR.has(p.tagName) || p.closest('svg,.mk,.leaflet-container,[contenteditable]')) return NodeFilter.FILTER_REJECT;
+        if (!p || SALTAR.has(p.tagName) || p.closest('svg,.mk,.leaflet-container,[contenteditable],button,nav,.pp-menu,.g2-secs,h1,h2,h3,h4,label,summary')) return NodeFilter.FILTER_REJECT;
         return RX.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       }
     });
@@ -64,14 +64,14 @@
   ];
   const emojiDe = (t) => { const e = EMO.find((x) => x[0].test(t)); return e ? e[1] : ''; };
   function emojis() {
-    document.querySelectorAll('.card > h3, .card > h4, .g2-bh h2, .g2-s, #persona .pp-t h3, #persona .pp-l h3, #persona .pp-menu button span').forEach((h) => {
+    document.querySelectorAll('.g2-bh h2, #dash-root .card > h3').forEach((h) => {
       if (h.dataset.emo) return;
       const e = emojiDe(h.textContent.trim()); h.dataset.emo = '1'; if (!e) return;
       const s = document.createElement('span'); s.className = 'emo'; s.setAttribute('aria-hidden', 'true'); s.textContent = e;
       h.prepend(s);
     });
     const tt = document.getElementById('top-tit');
-    if (tt) { const e = emojiDe(tt.textContent.replace(/^\S+\s/, '')); tt.dataset.e = e; }
+    
   }
 
   // Números grandes que "cuentan" al aparecer

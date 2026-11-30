@@ -1,0 +1,141 @@
+/* Diseño v2 (29-nov-2026). Para regresar: quitar este archivo y nav2.js de index.html. */
+@font-face{font-family:"Inter CPN";src:url(fuentes/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter CPN";src:url(fuentes/inter-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Inter CPN";src:url(fuentes/inter-600.woff2) format("woff2");font-weight:600 800;font-display:swap}
+
+:root{color-scheme:light; --gc:#111827;
+  --v2-bg:#EEF0F3; --v2-card:#FFFFFF; --v2-line:#E3E6EB; --v2-ink:#111827; --v2-mut:#6B7280; --v2-soft:#F6F7F9;
+  --color-fg:#111827!important; --color-fg-muted:#6B7280!important; --color-bg:#EEF0F3!important;
+  --color-panel:#FFFFFF!important; --color-border-line:#E3E6EB!important;
+  --color-ok:#0F9F5A!important; --color-warn:#D97706!important; --color-bad:#E5484D!important;
+  --cds-radius:14px!important; --cds-font-weight-medium:600!important;
+  --cds-chart-grid:#ECEEF2!important; --cds-chart-muted:#C3C8D0!important; --cds-surface-popover:#fff!important; --cds-border:#E3E6EB!important;
+  --cds-shadow-popover:0 10px 30px rgba(16,24,40,.14)!important;
+  --font-anthropic-sans:"Inter CPN",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  --font-anthropic-serif:"Inter CPN",system-ui,-apple-system,sans-serif!important;
+}
+.cpn,:root[data-theme] .cpn{--g:var(--gc)!important;--g2:var(--gc)!important;--gold:var(--gc)!important;
+  --hero-bg:#FFFFFF!important;--hero-fg:#111827!important;--hero-mut:#4B5563!important;
+  --chip-bg:color-mix(in srgb,var(--gc) 10%,#fff)!important;--chip-fg:var(--gc)!important;--bar-bg:#ECEEF2!important}
+html,body{background:#EEF0F3!important;color:#111827;font-family:"Inter CPN",system-ui,sans-serif!important;-webkit-font-smoothing:antialiased}
+
+/* ---------- Estructura: sin menú lateral ---------- */
+html.v2 .side{display:none!important}
+html.v2 .menu-btn,html.v2 .veil,html.v2 #veil{display:none!important}
+html.v2 .shell{display:block!important}
+html.v2 .main{margin:0!important;width:100%!important;max-width:none!important}
+html.v2 .topbar{position:sticky;top:0;z-index:30;background:#fff!important;backdrop-filter:none!important;border-bottom:1px solid #E3E6EB;padding:12px clamp(14px,3vw,28px)!important;gap:14px}
+html.v2 .topbar::before{content:"";flex:0 0 38px;height:38px;border-radius:50%;background:#111 url(logo-cpn.png) center/cover}
+html.v2 .topbar h1{font-size:18px!important;font-weight:700!important;letter-spacing:-.01em;font-family:inherit!important}
+html.v2 .topbar p{font-size:12px!important;color:#6B7280!important}
+html.v2 .topbar .chipf{display:none!important}
+html.v2 .topbar input,html.v2 .bu input{background:#F3F4F6!important;border:1px solid transparent!important;border-radius:12px!important;color:#111827!important}
+html.v2 .topbar input:focus,html.v2 .bu input:focus{background:#fff!important;border-color:var(--gc)!important;outline:0}
+.g2-foot{margin-left:auto;display:flex!important;flex-direction:row!important;align-items:center;gap:10px;border:0!important;padding:0!important;font-size:11.5px;color:#6B7280}
+.g2-foot .salir{font:inherit;font-size:12.5px;font-weight:600;background:#F3F4F6;color:#111827;border:0;border-radius:10px;padding:8px 12px;cursor:pointer}
+@media (max-width:899px){.g2-foot span{display:none}}
+
+/* Grupos (escritorio) */
+.g2-grupos{position:sticky;top:63px;z-index:29;display:flex;gap:4px;padding:6px clamp(10px,3vw,24px) 0;background:#fff;border-bottom:1px solid #E3E6EB;overflow-x:auto;scrollbar-width:none}
+.g2-grupos::-webkit-scrollbar{display:none}
+.g2-g{position:relative;display:flex;align-items:center;gap:8px;font:inherit;font-size:14px;font-weight:600;color:#6B7280;background:transparent;border:0;border-radius:12px 12px 0 0;padding:11px 16px 13px;cursor:pointer;white-space:nowrap}
+.g2-g svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.g2-g:hover{color:#111827;background:#F6F7F9}
+.g2-g[aria-pressed="true"]{color:var(--c)}
+.g2-grupos .g2-g[aria-pressed="true"]::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--c)}
+/* Secciones del grupo */
+.g2-secs{display:flex;gap:6px;padding:12px clamp(14px,3vw,28px);overflow-x:auto;scrollbar-width:none;max-width:1336px;margin:0 auto}
+.g2-secs::-webkit-scrollbar{display:none}
+.g2-s{flex:none;font:inherit;font-size:13.5px;font-weight:500;color:#374151;background:#fff;border:1px solid #E3E6EB;border-radius:999px;padding:8px 15px;cursor:pointer}
+.g2-s:hover{border-color:#C9CED6}
+.g2-s[aria-selected="true"]{background:var(--gc);border-color:var(--gc);color:#fff;font-weight:600}
+/* Barra inferior (celular) */
+.g2-tab{display:none}
+@media (max-width:899px){
+  .g2-grupos{display:none}
+  .g2-secs{position:sticky;top:62px;z-index:28;background:#EEF0F3;padding:10px 14px}
+  .g2-tab{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid #E3E6EB;padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
+  .g2-tab .g2-g{flex-direction:column;gap:3px;font-size:10.5px;padding:6px 0;border-radius:12px;justify-content:center}
+  .g2-tab .g2-g[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 10%,#fff)}
+  html.v2 #app{padding-bottom:calc(env(safe-area-inset-bottom) + 84px)!important}
+}
+
+/* ---------- Contenido ---------- */
+html.v2 #dash-root{padding:6px clamp(14px,3vw,28px) 40px!important}
+.cpn{max-width:1280px!important}
+.card,.hal-tile,.hal-ruta,.pp-pronto,.pp-coment,.rc-int,.hc-grupo,#persona .pp-kpi,#persona .pp-cuadro,#persona .pp-menu{background:#fff!important;border:1px solid #E3E6EB!important;border-radius:16px!important;box-shadow:0 1px 2px rgba(16,24,40,.04)!important}
+.card{padding:18px 20px!important;gap:12px!important}
+.card h3{font-size:15.5px!important;font-weight:700!important;letter-spacing:-.01em;color:#111827}
+.card .note,.note{font-size:12.5px!important;color:#6B7280!important;line-height:1.5}
+.acciones li,.alerts li,.hc-card{background:#F6F7F9!important;border:1px solid #EDEFF2!important;border-radius:12px!important}
+.dec-link:hover{border-color:var(--gc)!important;background:#fff!important}
+h3,h4{font-family:inherit!important}
+
+/* Encabezado del día: tarjeta blanca con el número protagonista */
+.cpn-hero{background:#fff!important;color:#111827!important;border:1px solid #E3E6EB!important;border-radius:20px!important;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.cpn-hero::after{display:none!important}
+.cpn-hero .eyebrow{color:var(--gc)!important;font-weight:700;letter-spacing:.08em!important}
+.cpn-hero h2{font-family:inherit!important;font-weight:800!important;letter-spacing:-.03em;font-size:clamp(26px,3.6vw,40px)!important;line-height:1.08!important}
+.cpn-hero .take{color:#4B5563!important;font-size:14.5px!important}
+.ht{background:#F6F7F9!important;border:0!important;border-radius:14px!important;padding:14px 16px!important}
+.ht span{color:#6B7280!important;font-weight:500}
+.ht b,.kv b,.hal-tile b,#persona .pp-kpi b{font-family:inherit!important;font-weight:750!important;letter-spacing:-.02em;color:#111827!important}
+.ht small{color:var(--gc)!important;font-weight:600}
+html.v2 #v-hoy .ht small{color:#0F9F5A!important}
+
+/* Bloques de Hoy */
+.g2-hoy{display:flex;flex-direction:column;gap:26px;margin-top:22px}
+.g2-bh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 2px 10px}
+.g2-bh i{width:10px;height:10px;border-radius:3px;background:var(--c);align-self:center}
+.g2-bh h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
+.g2-bh p{margin:0;font-size:12.5px;color:#6B7280}
+.g2-bg{display:grid;gap:14px;grid-template-columns:1fr}
+@media (min-width:1100px){.g2-dos .g2-bg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.g2-bloque .card{border-top:3px solid var(--c)!important}
+
+/* Botones dentro de las secciones */
+.cpn-nav button,.cpn-rutas button,#persona .pp-rutas button,.barra button,.hal-ruta{border-radius:10px!important;background:#fff!important;border:1px solid #E3E6EB!important;color:#374151!important;font-weight:500}
+.cpn-nav button[aria-pressed="true"],.cpn-rutas button[aria-pressed="true"],#persona .pp-rutas button[aria-pressed="true"],.hal-ruta[aria-pressed="true"]{background:#111827!important;border-color:#111827!important;color:#fff!important;outline:0!important}
+#persona .pp-menu button{border-radius:10px!important}
+#persona .pp-menu button[aria-pressed="true"]{background:#111827!important;color:#fff!important}
+#persona .pp-kpi svg{color:var(--gc)!important}
+.pp-btn,.pp-tel,.caja button{background:#111827!important;color:#fff!important;border-radius:12px!important}
+select,input,textarea{border-radius:10px!important}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gc)!important;outline-offset:2px}
+
+/* Tablas */
+.cpn-t th{font-size:11.5px!important;text-transform:uppercase;letter-spacing:.05em;color:#6B7280!important;font-weight:600!important;background:#F9FAFB;border-bottom:1px solid #E3E6EB!important}
+.cpn-t td{border-bottom:1px solid #F0F2F5!important}
+.cpn-t tbody tr:hover td{background:#F9FAFB}
+
+/* Semáforo */
+.pill{border-radius:8px!important;font-weight:600!important}
+.pill.bad{background:#FDECEC!important;color:#C62828!important}
+.pill.warn{background:#FEF3E2!important;color:#B45309!important}
+.pill.ok{background:#E7F6EE!important;color:#0B7A45!important}
+.gauge,.brandrow .bar{background:#ECEEF2!important}
+.gauge i{background:var(--gc)!important}
+.gauge em{background:#111827!important}
+.cpn-badge,.vend .av{background:#111827!important;color:#fff!important;box-shadow:none!important}
+
+/* Inicio de sesión y páginas del equipo */
+#login{background:#EEF0F3!important;color:#111827!important}
+.caja{background:#fff;border:1px solid #E3E6EB;border-radius:22px;padding:28px 24px;box-shadow:0 10px 30px rgba(16,24,40,.08)}
+.caja h1{font-family:inherit!important;font-weight:800!important;letter-spacing:-.02em}
+.caja p,.caja label{color:#6B7280!important}
+.caja input[type=email],.caja input[type=password]{background:#F3F4F6!important;border:1px solid transparent!important;color:#111827!important;border-radius:12px!important}
+.caja input:focus{border-color:#111827!important;background:#fff!important}
+.logo{background:#111 url(logo-cpn.png) center/cover!important;box-shadow:none!important;color:transparent!important}
+.pp-caja{background:#111827!important;border-radius:20px!important}
+
+/* Recorridos (estaba pensado para fondo oscuro) */
+.rc-int-c.bien b{color:#0B7A45!important}.rc-int-c.mal b{color:#C62828!important}
+.rc-int-con.mal{background:#FDECEC!important;color:#C62828!important}
+.rc-int-con.bien{background:#E7F6EE!important;color:#0B7A45!important}
+.rc-falt-h{color:#C62828!important}
+.mx-dt{color:#B45309!important}
+.rc-chip,.hc-gn{background:#F3F4F6!important}
+.hc-grupo{background:#F9FAFB!important}
+.hc-mx-t td{border-top:1px solid #EDEFF2!important}
+.hc-mx-t tbody tr:hover{background:#F9FAFB!important}
+.leaflet-container{border-radius:14px}

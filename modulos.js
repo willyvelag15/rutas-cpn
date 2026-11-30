@@ -103,7 +103,8 @@
     H.filter((x) => !fuera(x) && (x.grav === 'alta' || x.grav === 'media') && String(x.fecha || '').slice(0, 10) >= desde).forEach((x) => {
       const que = x.accion ? x.accion.replace(/^(URGENTE|Revisar):\s*/i, '') : '';
       acc.push({ p: (x.grav === 'alta' ? 100 : 60) + Math.min(30, (x.monto || 0) / 1000), tag: x.ruta ? 'Ruta ' + x.ruta : (x.cat === 'envase' ? 'Envase' : 'Bodega'),
-        txt: (x.cliente ? x.cliente + ' — ' : '') + x.tipo + (x.fecha ? ' (' + F.dia(String(x.fecha).slice(0, 10)) + (x.hora ? ' ' + x.hora : '') + ')' : '') + (x.monto ? ' · ' + money(x.monto) : '') + '.',
+        k: x.clienteId ? x.ruta + '|' + x.clienteId + '|' + String(x.fecha).slice(0, 10) : null, cab: x.cliente ? x.cliente + ' — ' : '', tipos: [x.tipo],
+        cola: (x.fecha ? ' (' + F.dia(String(x.fecha).slice(0, 10)) + (x.hora && !x.clienteId ? ' ' + x.hora : '') + ')' : '') + (x.monto ? ' · ' + money(x.monto) : '') + '.',
         que: que || (x.detalle || '') });
     });
     // Recorridos del último día: visitas registradas sin ir y clientes que le tocaban y el camión ni pasó
@@ -117,7 +118,12 @@
       if (rojas.length) acc.push({ p: 75, tag: ru, txt: rojas.length + ' cliente' + (rojas.length > 1 ? 's' : '') + ' que le tocaba' + (rojas.length > 1 ? 'n' : '') + ' y el camión ni se bajó: ' + rojas.slice(0, 4).map((f) => f.cli).join(', ') + (rojas.length > 4 ? '…' : '') + '.',
         que: 'Que ' + (ve || 'el vendedor') + ' los visite hoy.' });
     });
-    acc.sort((a, b) => b.p - a.p).slice(0, 12).forEach((a) => {
+    // un renglón por cliente y día aunque tenga varios hallazgos
+    const uno = new Map();
+    acc.forEach((a) => { const k = a.k || Math.random(); const u = uno.get(k); if (!u) { uno.set(k, a); return; }
+      u.p = Math.max(u.p, a.p); u.tipos.push(...a.tipos); u.monto = Math.max(u.monto || 0, a.monto || 0); });
+    const lista = [...uno.values()].map((a) => (a.tipos ? Object.assign(a, { txt: a.cab + [...new Set(a.tipos)].join(' + ') + a.cola }) : a));
+    lista.sort((a, b) => b.p - a.p).slice(0, 12).forEach((a) => {
       const li = el('li'); const p = el('span', 'pill ' + (a.p >= 90 ? 'bad' : 'warn'), a.tag); if (a.tag.startsWith('Ruta')) { p.style.color = rutaColor(a.tag); }
       const t = el('span'); t.append(document.createTextNode(a.txt)); if (a.que) { t.append(el('br')); const q = el('b', null, 'Qué hacer: '); t.append(q, document.createTextNode(a.que)); }
       li.append(p, t); ol.append(li);

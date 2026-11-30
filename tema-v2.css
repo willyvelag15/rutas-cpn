@@ -282,3 +282,20 @@ html.v2 section[data-vista-sec] > .cpn-hero{margin-top:0}
   .pg-bar button{padding:12px 12px 11px;font-size:14px;border-radius:0}
   .pg-bar button[aria-selected="true"]{background:transparent}
 }
+
+/* ---------- 29-nov 21:53: menú del lado izquierdo en computadora ---------- */
+@media (min-width:900px){
+  html.v2 .side{display:flex!important;background:#0F172A!important;color:#E2E8F0!important;border-right:0;width:236px;flex:0 0 236px;padding:16px 10px}
+  html.v2 .shell{display:flex!important}
+  html.v2 .main{flex:1;min-width:0}
+  .g2-grupos,.g2-secs{display:none!important}
+  html.v2 .topbar::before{display:none}
+  .side-brand{border-bottom:1px solid #1E293B!important}
+  .side-brand b{font-family:inherit!important;font-weight:700!important;color:#fff!important}
+  .side-brand small{color:#94A3B8!important}
+  .side-g p{color:var(--c,#94A3B8)!important;font-weight:700;font-size:11px!important;letter-spacing:.1em!important}
+  .side button{color:#CBD5E1!important;border-radius:10px!important;font-size:14px!important;padding:8px 10px!important}
+  .side button:hover{background:#1E293B!important;color:#fff!important}
+  .side button[aria-pressed="true"]{background:var(--c,#3B82F6)!important;color:#fff!important;font-weight:600!important}
+
+}

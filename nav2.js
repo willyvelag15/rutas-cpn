@@ -27,6 +27,7 @@
     grupos[n] = (grupos[n] || []).concat(items);
   });
   const lista = ORDEN.filter((n) => grupos[n] && grupos[n].length);
+  side.querySelectorAll('.side-g').forEach((g) => { const p = g.querySelector('p'); const n = MAPA[(p && p.textContent.trim()) || '']; if (n) { g.style.setProperty('--c', n === 'Inicio' ? '#3B82F6' : COLOR[n]); if (p) p.textContent = n; } });
   const grupoDe = (v) => lista.find((n) => grupos[n].some((i) => i.v === v));
   const ultimo = {};
 
@@ -83,7 +84,7 @@
     if (h) h.style.marginBottom = '16px';
   });
   // La barra de grupos se pega justo debajo de la barra de arriba, mida lo que mida
-  const ajustar = () => { if (top) { const a = top.getBoundingClientRect().height; barra.style.top = a + 'px'; secs.style.setProperty('--top', a + 'px'); const b = secs.getBoundingClientRect().bottom + window.scrollY; document.documentElement.style.setProperty('--hdr', Math.round(b) + 'px'); } };
+  const ajustar = () => { if (top) { const a = top.getBoundingClientRect().height; barra.style.top = a + 'px'; secs.style.setProperty('--top', a + 'px'); const b = Math.max(...[top, barra, secs].filter((e) => e && e.offsetParent && !e.hidden).map((e) => e.getBoundingClientRect().bottom)) + window.scrollY; document.documentElement.style.setProperty('--hdr', Math.round(b) + 'px'); } };
   ajustar(); addEventListener('resize', ajustar); setTimeout(ajustar, 1500);
 
   // Hoy acomodado por bloques: cada información en su grupo

@@ -13,6 +13,9 @@
     ubic: ['#B678F0', 'Revisar ubicación del cliente', '?'], lote: ['#e5484d', 'Tickets capturados en bola', '✕'],
     no: ['#e5484d', 'El camión no fue', '✕'], sd: ['#8b949e', 'Sin GPS para confirmar', ''] };
   const ORDEN = ['ok', 'cerca', 'otra', 'pasó', 'ubic', 'lote', 'no', 'sd'];
+  // (Willy, 29-nov) clientes que tocaban sin visita: amarillo si el camión sí paró ahí; rojo si pasó sin bajarse o ni pasó
+  const FAL = { paro: ['#E9B949', 'el camión paró pero no hay pedido'], nopar: ['#ff2d2d', 'pasó y no se bajaron'], nopaso: ['#ff2d2d', 'el camión ni pasó'], sd: ['#8b949e', 'sin GPS para confirmar'] };
+  const fcol = (f) => (FAL[f.est] || FAL.sd)[0];
   const st = { ruta: null, fecha: null, i: 0 };
   const rows = () => { const d = dash.data('recorridos_dia'); return d && d.status === 'ok' ? d.data : []; };
 
@@ -41,7 +44,7 @@
     const res = el('div', 'rc-res');
     const chip = (c, t, n) => { const s = el('span', 'rc-chip'); const i = el('i'); i.style.background = c; s.append(i, el('b', null, n0(n)), document.createTextNode(' ' + t)); res.append(s); };
     chip('#ddd', 'visitas', V.length); ORDEN.forEach((e) => { if (cnt(e)) chip(EST[e][0], EST[e][1].toLowerCase(), cnt(e)); });
-    chip('#ff2d2d', 'le tocaban y no se visitaron', (D.faltan || []).length);
+    ['paro', 'nopar', 'nopaso', 'sd'].forEach((e) => { const n = (D.faltan || []).filter((f) => (f.est || 'sd') === e).length; if (n) chip(FAL[e][0], 'le tocaban · ' + FAL[e][1], n); });
     host.append(res);
     if (!D.gps) host.append(el('p', 'note', 'Esta ruta no manda GPS del camión ese día: solo se ven los negocios visitados y los que faltaron, sin confirmar si el camión paró.'));
 
@@ -55,8 +58,8 @@
     const lineaHecha = L.polyline([], { color: '#4C8DF6', weight: 4, opacity: 0.9 }).addTo(m);
     if (tr.length > 1) L.polyline(tr.map((p) => [p[0], p[1]]), { color: '#4C8DF6', weight: 3, opacity: 0.18 }).addTo(m);
     (D.faltan || []).forEach((f) => { if (!f.ll) return; pts.push(f.ll);
-      L.circleMarker(f.ll, { radius: 8, color: '#fff', weight: 2, fillColor: '#ff2d2d', fillOpacity: 1 }).addTo(m)
-        .bindTooltip('<b>No se visitó</b><br>#' + f.id + ' · ' + tit(f.cli) + '<br>Le toca este día (visitado ' + f.veces + ' semanas)' + (f.txt ? '<br>' + f.txt : ''), { direction: 'top' }); });
+      L.circleMarker(f.ll, { radius: 8, color: '#fff', weight: 2, fillColor: fcol(f), fillOpacity: 1 }).addTo(m)
+        .bindTooltip('<b>' + (f.est === 'paro' ? 'El camión paró, sin pedido' : 'No se visitó') + '</b><br>#' + f.id + ' · ' + tit(f.cli) + '<br>Le toca este día (visitado ' + f.veces + ' semanas)' + (f.txt ? '<br>' + f.txt : ''), { direction: 'top' }); });
     const marks = V.map((x, j) => { if (!x.ll) return null; pts.push(x.ll);
       const ic = L.divIcon({ className: 'rc-pin', html: '<span style="background:' + EST[x.est][0] + '">' + x.n + '</span>', iconSize: [26, 26], iconAnchor: [13, 13] });
       const mk = L.marker(x.ll, { icon: ic }).addTo(m); mk.on('click', () => { st.i = j; pinta(); }); return mk; });
@@ -78,7 +81,7 @@
       li.append(i, el('span', null, x.h + ' · ' + tit(x.cli)), el('small', null, x.venta ? '$' + n0(x.venta) : 'sin venta'));
       li.addEventListener('click', () => { st.i = j; pinta(); }); lista.append(li); });
     if ((D.faltan || []).length) { const h = el('h4', 'rc-falt-h', 'Le tocaban y no se visitaron (' + D.faltan.length + ')'); const ul = el('ul', 'rc-falt');
-      D.faltan.forEach((f) => { const li = el('li'); li.append(el('i'), el('span', null, '#' + f.id + ' · ' + tit(f.cli)), el('small', null, f.txt || (f.ll ? '' : 'sin ubicación')));
+      D.faltan.forEach((f) => { const li = el('li'); const ic = el('i'); ic.style.background = fcol(f); li.append(ic, el('span', null, '#' + f.id + ' · ' + tit(f.cli)), el('small', null, f.txt || (f.ll ? '' : 'sin ubicación')));
         if (f.ll) li.addEventListener('click', () => m.setView(f.ll, 17)); ul.append(li); }); der.append(h, ul); }
 
     function pinta() {

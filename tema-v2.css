@@ -53,7 +53,7 @@ html.v2 .topbar input:focus,html.v2 .bu input:focus{background:#fff!important;bo
 .g2-tab{display:none}
 @media (max-width:899px){
   .g2-grupos{display:none}
-  .g2-secs{position:sticky;top:62px;z-index:28;background:#EEF0F3;padding:10px 14px}
+  .g2-secs{position:sticky;top:var(--top,62px);z-index:28;background:#EEF0F3;padding:10px 14px}
   .g2-tab{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid #E3E6EB;padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
   .g2-tab .g2-g{flex-direction:column;gap:3px;font-size:10.5px;padding:6px 0;border-radius:12px;justify-content:center}
   .g2-tab .g2-g[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 10%,#fff)}

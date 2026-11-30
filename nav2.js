@@ -76,6 +76,16 @@
   new MutationObserver(pintar).observe(side, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
   pintar();
 
+
+  // El resumen (tarjeta oscura) siempre va primero en cada sección
+  document.querySelectorAll('section[data-vista-sec]').forEach((sec) => {
+    const h = sec.querySelector(':scope > .cpn-hero'); if (h && sec.firstElementChild !== h) sec.prepend(h);
+    if (h) h.style.marginBottom = '16px';
+  });
+  // La barra de grupos se pega justo debajo de la barra de arriba, mida lo que mida
+  const ajustar = () => { if (top) { const a = top.getBoundingClientRect().height; barra.style.top = a + 'px'; secs.style.setProperty('--top', a + 'px'); } };
+  ajustar(); addEventListener('resize', ajustar); setTimeout(ajustar, 1500);
+
   // Hoy acomodado por bloques: cada información en su grupo
   const hoy = document.querySelector('#v-hoy > .grid');
   if (hoy) {

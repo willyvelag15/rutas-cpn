@@ -73,7 +73,7 @@
     secs.hidden = grupos[n].length < 2;
     const sel = secs.querySelector('[aria-selected="true"]'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
-  new MutationObserver(pintar).observe(side, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+  new MutationObserver(() => { pintar(); setTimeout(() => { try { ajustar(); } catch (e) {} }, 50); }).observe(side, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
   pintar();
 
 
@@ -83,7 +83,7 @@
     if (h) h.style.marginBottom = '16px';
   });
   // La barra de grupos se pega justo debajo de la barra de arriba, mida lo que mida
-  const ajustar = () => { if (top) { const a = top.getBoundingClientRect().height; barra.style.top = a + 'px'; secs.style.setProperty('--top', a + 'px'); } };
+  const ajustar = () => { if (top) { const a = top.getBoundingClientRect().height; barra.style.top = a + 'px'; secs.style.setProperty('--top', a + 'px'); const b = secs.getBoundingClientRect().bottom + window.scrollY; document.documentElement.style.setProperty('--hdr', Math.round(b) + 'px'); } };
   ajustar(); addEventListener('resize', ajustar); setTimeout(ajustar, 1500);
 
   // Hoy acomodado por bloques: cada información en su grupo

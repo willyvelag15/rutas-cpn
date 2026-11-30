@@ -648,7 +648,7 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 .gvbars .bar.thin{height:6px}
 .gvv{text-align:right}.gvv b{display:block;font-variant-numeric:tabular-nums}.gvv small{font-size:11px;color:var(--color-fg-muted)}
 </style>
-<link rel="stylesheet" href="tema-v2.css?v=7">
+<link rel="stylesheet" href="tema-v2.css?v=8">
 </head>
 <body>
 <section id="login" hidden>
@@ -1893,6 +1893,22 @@ dash.calc('alertas', {
     rows.forEach((q) => { const row = document.createElement('div'); row.className = 'brandrow'; const n = document.createElement('span'); n.textContent = q.nombre; const bar = document.createElement('div'); bar.className = 'bar'; const f = document.createElement('i'); f.style.width = (q.hl / max * 100) + '%'; f.style.background = window.CPN.brandColor[q.marca] || 'var(--gold)'; bar.append(f); const c = document.createElement('span'); c.style.textAlign = 'right'; c.style.whiteSpace = 'nowrap'; c.textContent = F.int(q.cajas) + ' cj · ' + q.clientes + ' cl.'; row.append(n, bar, c); el.append(row); });
   };
 
+  // (29-nov) Pastel de marcas de la ruta: dona con el total al centro y la lista con su porcentaje
+  const pastelMarcas = (el, rows) => {
+    el.replaceChildren(); rows = rows.filter((r) => r.hl > 0); if (!rows.length) { nota(el, 'Sin venta este mes.'); return; }
+    const tot = d3.sum(rows, (r) => r.hl), col = (m) => window.CPN.brandColor[m] || '#9AA3AE';
+    const w = document.createElement('div'); w.className = 'pm';
+    const S = 150, svg = d3.select(w).append('svg').attr('class', 'pm-dona').attr('viewBox', `0 0 ${S} ${S}`).attr('role', 'img').attr('aria-label', 'Hectolitros por marca');
+    const g = svg.append('g').attr('transform', `translate(${S / 2},${S / 2})`);
+    const arc = d3.arc().innerRadius(S * 0.3).outerRadius(S * 0.48).cornerRadius(2).padAngle(0.012);
+    g.selectAll('path').data(d3.pie().sort(null).value((r) => r.hl)(rows)).join('path').attr('d', arc).attr('fill', (d) => col(d.data.marca))
+      .append('title').text((d) => d.data.marca + ': ' + F.hl(d.data.hl) + ' Hl (' + F.pct(d.data.hl / tot) + ')');
+    g.append('text').attr('text-anchor', 'middle').attr('y', 2).attr('font-size', 22).attr('font-weight', 700).attr('fill', 'var(--color-fg)').text(F.hl(tot));
+    g.append('text').attr('text-anchor', 'middle').attr('y', 20).attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text('Hl del mes');
+    const ul = document.createElement('ul'); ul.className = 'pm-l';
+    rows.forEach((r) => { const li = document.createElement('li'); const i = document.createElement('i'); i.style.background = col(r.marca); const n = document.createElement('span'); n.textContent = r.marca; const p = document.createElement('b'); p.textContent = F.pct(r.hl / tot); const h = document.createElement('small'); h.textContent = F.hl(r.hl) + ' Hl'; li.append(i, n, h, p); ul.append(li); });
+    w.append(ul); el.append(w);
+  };
   dash.draw('rVend', (el) => {
     const m = one('metas', sel()); el.replaceChildren(); if (!m) { el.textContent = '—'; return; }
     const av = document.createElement('div'); av.className = 'av'; av.style.background = window.CPN.routeColor[m.ruta]; av.style.color = '#fff'; av.textContent = m.ruta.replace('Ruta ', 'R');
@@ -1929,7 +1945,8 @@ dash.calc('alertas', {
   dash.draw('rMotivos', (el) => {
     const g = get('motivos'); el.replaceChildren(); if (g.status !== 'ok') return;
     const x5 = R5(); titulo(el, x5 && 'Productos del mes', x5 && 'Cajas y número de clientes de cada producto (megabase).'); if (x5) { window.CPN.r5Productos(el, x5); return; }
-    const by = {}; g.data.filter((r) => r.ruta === sel()).forEach((r) => { by[r.motivo] = (by[r.motivo] || 0) + r.visitas; });
+    const by = {}; const grupo = (m) => { const k = String(m || 'Sin motivo').split('-')[0].trim().toLowerCase(); return k.charAt(0).toUpperCase() + k.slice(1); };
+    g.data.filter((r) => r.ruta === sel()).forEach((r) => { const k = grupo(r.motivo); by[k] = (by[k] || 0) + r.visitas; });
     const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
     if (!rows.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Sin visitas sin pedido registradas este mes.'; el.append(p); return; }
     const max = rows[0][1];
@@ -1937,10 +1954,10 @@ dash.calc('alertas', {
   });
 
   dash.draw('rMarcas', (el) => {
-    const x5 = R5(); if (x5) { window.CPN.brandList(el, x5.marcas || []); nota(el, 'Megabase al ' + F.dia(x5.corte) + '.'); return; }
+    const x5 = R5(); if (x5) { pastelMarcas(el, (x5.marcas || []).slice().sort((a, b) => b.hl - a.hl)); nota(el, 'Megabase al ' + F.dia(x5.corte) + '.'); return; }
     const g = get('marcas'); if (g.status !== 'ok') { el.replaceChildren(); return; }
     const by = {}; g.data.filter((r) => r.ruta === sel()).forEach((r) => { by[r.marca] = (by[r.marca] || 0) + r.hl; });
-    window.CPN.brandList(el, Object.entries(by).map(([marca, hl]) => ({ marca, hl })).sort((a, b) => b.hl - a.hl));
+    pastelMarcas(el, Object.entries(by).map(([marca, hl]) => ({ marca, hl })).sort((a, b) => b.hl - a.hl));
   });
 
   dash.draw('rHist', (el) => {
@@ -2099,7 +2116,7 @@ dash.calc('alertas', {
 <script src="recorridos.js?v=112"></script>
 <script src="persona.js?v=109"></script>
 <script src="app.js?v=89"></script>
-<script src="nav2.js?v=2"></script>
+<script src="nav2.js?v=3"></script>
 <script src="marcas.js?v=4"></script>
 </body>
 </html>

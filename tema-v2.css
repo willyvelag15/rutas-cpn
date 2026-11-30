@@ -224,7 +224,7 @@ section[data-vista-sec]:not([hidden]) .card,section[data-vista-sec]:not([hidden]
 
 /* ---------- Ruta por ruta en una sola pantalla (computadora) ---------- */
 @media (min-width:1100px) and (min-height:560px){
-  html.v2 #v-ruta:not([hidden]){display:flex;flex-direction:column;gap:10px;height:calc(100vh - var(--hdr,170px) - 12px);overflow:hidden}
+  html.v2 #v-ruta:not([hidden]){display:flex;flex-direction:column;gap:10px;height:calc(100vh - var(--hdr,170px) - 36px);overflow:hidden}
   html.v2 #app:has(#v-ruta:not([hidden])){padding-bottom:0!important}
   html.v2 #dash-root:has(#v-ruta:not([hidden])){padding-bottom:0!important;padding-top:0!important}
   html.v2 #v-ruta > .seg{flex:none}

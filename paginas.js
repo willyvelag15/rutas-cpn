@@ -1,0 +1,89 @@
+/* Subtemas (29-nov-2026): cada sección cabe en una pantalla; si no cabe, se parte en pestañas ("subtemas").
+   Excepciones que sí se deslizan: listas largas (tickets, clientes, rendimiento de clientes) y Ruta por ruta (tiene su propio acomodo).
+   Para quitarlo: borrar la línea de paginas.js en index.html. */
+(function () {
+  const root = document.getElementById('dash-root'); const side = document.getElementById('side');
+  if (!root || !side) return;
+  const LIBRES = new Set(['tickets', 'clientes', 'rendcli', 'ruta']);
+  const elegido = {}; // pestaña elegida por sección
+  const esCelular = () => innerWidth < 900;
+
+  const etiqueta = (u) => {
+    if (u.classList.contains('cpn-hero')) return 'Resumen';
+    const h = u.querySelector('.g2-bh h2, h3, h4, .eyebrow');
+    let t = h ? h.textContent.replace(/[\u{1F000}-\u{1FFFF}☀-➿️‍]/gu, '').trim() : 'Más';
+    return t.length > 28 ? t.slice(0, 26) + '…' : t;
+  };
+  const esFijo = (e) => !(e.classList.contains('card') || e.classList.contains('cpn-hero') || e.classList.contains('g2-bloque') || e.classList.contains('grid') || e.classList.contains('g2-hoy')) && e.getBoundingClientRect().height < 90;
+
+  function unidades(sec) {
+    const fijos = [], us = [];
+    [...sec.children].forEach((c) => {
+      if (/^(STYLE|SCRIPT)$/.test(c.tagName) || c.classList.contains('pg-bar')) return;
+      if (c.classList.contains('grid') || c.classList.contains('g2-hoy')) { [...c.children].forEach((k) => { if (!/^(STYLE|SCRIPT)$/.test(k.tagName)) us.push(k); }); return; }
+      if (c.hidden) return;
+      if (esFijo(c)) fijos.push(c); else us.push(c);
+    });
+    return { fijos, us };
+  }
+  function alto() {
+    const hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr')) || 170;
+    return innerHeight - hdr - (esCelular() ? 84 : 26);
+  }
+
+  function empaquetar(sec) {
+    const v = sec.getAttribute('data-vista-sec');
+    let bar = sec.querySelector(':scope > .pg-bar');
+    const { us } = unidades(sec);
+    us.forEach((u) => { u.classList.remove('pg-off'); u.style.maxHeight = ''; u.classList.remove('pg-scroll'); });
+    if (LIBRES.has(v) || !us.length) { if (bar) bar.hidden = true; return; }
+    if (!bar) { bar = document.createElement('nav'); bar.className = 'pg-bar'; bar.setAttribute('aria-label', 'Subtemas'); sec.prepend(bar); }
+    bar.hidden = true;
+    const H = alto(), top0 = () => sec.getBoundingClientRect().height;
+    // Empaca en orden: agrega unidades a la página mientras la sección quepa en la pantalla
+    const paginas = []; let act = [];
+    const mostrar = (vis) => us.forEach((u) => u.classList.toggle('pg-off', !vis.includes(u)));
+    us.forEach((u) => {
+      const prueba = act.concat(u); mostrar(prueba);
+      if (!act.length || top0() + 46 <= H) act = prueba;
+      else { paginas.push(act); act = [u]; }
+    });
+    if (act.length) paginas.push(act);
+    if (paginas.length < 2) { mostrar(us); return; }
+    // Pestañas
+    bar.replaceChildren(); bar.hidden = false;
+    const nombres = paginas.map((p) => etiqueta(p[0]));
+    let k = Math.min(elegido[v] || 0, paginas.length - 1);
+    const ir = (i) => {
+      k = i; elegido[v] = i; mostrar(paginas[i]);
+      bar.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-selected', String(j === i)));
+      if (!esCelular()) paginas[i].forEach((u) => { u.style.maxHeight = ''; if (u.getBoundingClientRect().height > H - 46) { u.style.maxHeight = (H - 46) + 'px'; u.classList.add('pg-scroll'); } });
+      const b = bar.children[i]; if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' });
+      window.scrollTo({ top: 0 });
+      document.dispatchEvent(new Event('cpn:subtema'));
+    };
+    nombres.forEach((n, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab');
+      b.innerHTML = '<span class="pg-n">' + (i + 1) + '</span>'; b.append(document.createTextNode(n));
+      b.addEventListener('click', () => ir(i)); bar.append(b);
+    });
+    ir(k);
+    window.dispatchEvent(new Event('resize')); // que las gráficas y mapas se acomoden
+  }
+
+  let tmr = null;
+  function actual() {
+    const sec = root.querySelector('section[data-vista-sec]:not([hidden])');
+    if (sec) { try { empaquetar(sec); } catch (e) { console.warn('subtemas', e); } }
+  }
+  const luego = (ms) => { clearTimeout(tmr); tmr = setTimeout(actual, ms); };
+  let vistaAnt = null;
+  new MutationObserver(() => {
+    const b = side.querySelector('button[data-vista][aria-pressed="true"]'); const v = b && b.getAttribute('data-vista');
+    if (v !== vistaAnt) { vistaAnt = v; luego(120); }
+  }).observe(side, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+  let w0 = innerWidth, h0 = innerHeight;
+  addEventListener('resize', () => { if (Math.abs(innerWidth - w0) > 40 || Math.abs(innerHeight - h0) > 80) { w0 = innerWidth; h0 = innerHeight; luego(300); } });
+  // cuando llegan los datos, los cuadros cambian de tamaño: volver a empacar la sección abierta
+  [1500, 4000, 9000].forEach((ms) => setTimeout(actual, ms));
+})();

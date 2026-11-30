@@ -265,3 +265,20 @@ section[data-vista-sec]:not([hidden]) .card,section[data-vista-sec]:not([hidden]
   html.v2 #v-ruta .pm{flex-direction:column;align-items:stretch;gap:10px}
   html.v2 #v-ruta .pm-dona{align-self:center;width:min(170px,100%);height:auto}
 }
+
+/* ---------- Subtemas: pestañas dentro de cada sección ---------- */
+.pg-off{display:none!important}
+.pg-scroll{overflow:auto!important}
+.pg-bar{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;border-bottom:2px solid #CBD3DE}
+.pg-bar::-webkit-scrollbar{display:none}
+.pg-bar button{flex:none;display:flex;align-items:center;gap:8px;font:inherit;font-size:13.5px;font-weight:600;color:#475569;background:transparent;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:9px 14px 10px;cursor:pointer;border-radius:10px 10px 0 0}
+.pg-bar button:hover{color:#0F172A;background:rgba(255,255,255,.55)}
+.pg-bar button[aria-selected="true"]{color:var(--gc);border-bottom-color:var(--gc);background:#fff}
+.pg-n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#CBD3DE;color:#fff;font-size:11px;font-weight:700}
+.pg-bar button[aria-selected="true"] .pg-n{background:var(--gc)}
+html.v2 section[data-vista-sec] > .cpn-hero{margin-top:0}
+@media (max-width:899px){
+  .pg-bar{margin:0 -14px 12px;padding:0 10px;background:#fff;border-bottom:1px solid #D3DAE3}
+  .pg-bar button{padding:12px 12px 11px;font-size:14px;border-radius:0}
+  .pg-bar button[aria-selected="true"]{background:transparent}
+}

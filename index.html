@@ -694,6 +694,7 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 <div class="side-brand"><div class="cpn-badge" aria-hidden="true"><img src="logo-cpn.png" alt="" width="44" height="44"></div><div><b>Rutas CPN</b><small>Comercializadora de Piedras Negras</small></div></div>
 <div class="side-g"><p>Resumen</p>
 <button type="button" data-vista="hoy" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Hoy</span></button>
+<button type="button" data-vista="hallazgos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Hallazgos</span></button>
 <button type="button" data-vista="empresa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg><span>Empresa</span></button>
 <button type="button" data-vista="global" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Rutas</span></button>
 <button type="button" data-vista="pronostico" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-8"/><circle cx="19" cy="6" r="1.6"/></svg><span>Pronóstico</span></button>
@@ -875,16 +876,6 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
         <p class="note">Lo que hay que resolver hoy de los hallazgos de ayer y antier: lo urgente primero y lo de más dinero arriba. Cada uno dice qué hacer.</p>
         <ol class="acciones" data-draw="hoyAcciones"></ol>
       </div>
-      <div class="card wide hal-card">
-        <h3>Hallazgos · análisis de la IA</h3>
-        <p class="note">Todo lo que encontró el análisis en un solo lugar: ventas y tickets dudosos, venta capturada lejos del negocio o a otra hora que el camión, alertas de las cámaras Motum, clientes y saturación, y ventas sin liquidar. Filtra por día, semana o mes, ruta, categoría, tipo y gravedad.</p>
-        <div data-draw="hallazgosResumen"></div>
-        <div data-draw="hallazgosLista"></div>
-        <h4 class="hal-sub">Liquidación día por día</h4>
-        <p class="note">Cada día de venta (Scorecard de Power Sales) contra las liquidaciones de Power Sales que lo cubren. Se empatan por importe exacto y por la hora real en que se capturó la liquidación, no por la fecha que pone Power Sales (a veces pone el día siguiente aunque se liquidó esa misma noche). "Sin liquidación" solo sale si ningún pago lo cubre.</p>
-        <div data-draw="liqCruce"></div>
-        <div data-draw="hallazgosGps"></div>
-      </div>
       <div class="card">
         <h3>Hectolitros por día</h3>
         <p class="note">Las 7 rutas. La línea punteada es lo que hay que vender por día para la meta.</p>
@@ -908,6 +899,21 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
     </div>
   </section>
 
+
+  <section id="v-hallazgos" data-vista-sec="hallazgos" hidden>
+    <div class="grid">
+      <div class="card wide hal-card">
+        <h3>Hallazgos · análisis de la IA</h3>
+        <p class="note">Todo lo que encontró el análisis en un solo lugar: ventas y tickets dudosos, venta capturada lejos del negocio o a otra hora que el camión, alertas de las cámaras Motum, clientes y saturación, y ventas sin liquidar. Filtra por día, semana o mes, ruta, categoría, tipo y gravedad.</p>
+        <div data-draw="hallazgosResumen"></div>
+        <div data-draw="hallazgosLista"></div>
+        <h4 class="hal-sub">Liquidación día por día</h4>
+        <p class="note">Cada día de venta (Scorecard de Power Sales) contra las liquidaciones de Power Sales que lo cubren. Se empatan por importe exacto y por la hora real en que se capturó la liquidación, no por la fecha que pone Power Sales (a veces pone el día siguiente aunque se liquidó esa misma noche). "Sin liquidación" solo sale si ningún pago lo cubre.</p>
+        <div data-draw="liqCruce"></div>
+        <div data-draw="hallazgosGps"></div>
+      </div>
+    </div>
+  </section>
 
   <section id="v-pronostico" data-vista-sec="pronostico" hidden>
     <div class="grid">
@@ -2092,8 +2098,8 @@ dash.calc('alertas', {
 <div id="veil" hidden></div>
 </main>
 <script src="modulos.js?v=110"></script>
-<script src="modulos2.js?v=94"></script>
-<script src="hallazgos.js"></script>
+<script src="modulos2.js?v=95"></script>
+<script src="hallazgos.js?v=2"></script>
 <script src="halcentro.js?v=109"></script>
 <script src="envase-filtro.js"></script>
 <script src="pronostico.js?v=90"></script>
@@ -2103,7 +2109,7 @@ dash.calc('alertas', {
 <script src="envase.js"></script>
 <script src="presentacion.js"></script>
 <script src="programa.js"></script>
-<script src="motum.js?v=86"></script>
+<script src="motum.js?v=87"></script>
 <script src="abasto.js?v=88"></script>
 <script src="crec.js"></script>
 <script src="clidet.js?v=85"></script>

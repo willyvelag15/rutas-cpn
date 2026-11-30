@@ -10,6 +10,7 @@
 
   /* Ir a otra pantalla ya filtrada por ruta (desde Decisiones de hoy). Cada módulo escucha 'cpn-ir'. */
   window.CPN.ir = (vista, ruta, ancla) => {
+    { const t0 = ancla && document.querySelector('[data-draw="' + ancla + '"]'); const sc = t0 && t0.closest('[data-vista-sec]'); if (sc) vista = sc.getAttribute('data-vista-sec'); }
     window.dispatchEvent(new CustomEvent('cpn-ir', { detail: { vista, ruta } }));
     const b = document.querySelector('[data-vista="' + vista + '"]'); if (b && window.CPN.vista !== vista) b.click();
     setTimeout(() => {

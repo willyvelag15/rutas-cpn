@@ -11,7 +11,7 @@
   // (Willy, 24-nov-2026) filtro por día, semana o mes
   const enPer = (f) => !window.CPN_FILTRO || window.CPN_FILTRO.pasa({ per: st.per, dia: st.dia, sem: st.sem }, f, null);
   const redib = () => { st.todos = false; st.gpsTodos = false; ['hallazgosResumen', 'hallazgosLista', 'hallazgosGps'].forEach((n) => dash.draw(n)); };
-  window.addEventListener('cpn-ir', (ev) => { const r = ev.detail.ruta; if (!r || ev.detail.vista !== 'hoy') return; st.ruta = r; st.todos = false; st.gpsTodos = false; st.grav = 'importantes'; ['hallazgosResumen', 'hallazgosLista', 'hallazgosGps'].forEach((n) => dash.draw(n)); });
+  window.addEventListener('cpn-ir', (ev) => { const r = ev.detail.ruta; if (!r || (ev.detail.vista !== 'hoy' && ev.detail.vista !== 'hallazgos')) return; st.ruta = r; st.todos = false; st.gpsTodos = false; st.grav = 'importantes'; ['hallazgosResumen', 'hallazgosLista', 'hallazgosGps'].forEach((n) => dash.draw(n)); });
 
   function lista() {
     return rows('hallazgos').filter((h) => enPer(h.fecha)).sort((a, b) => ORD[a.gravedad] - ORD[b.gravedad] || (b.fecha > a.fecha ? 1 : b.fecha < a.fecha ? -1 : 0) || b.monto - a.monto);

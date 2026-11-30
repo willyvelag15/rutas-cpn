@@ -45,7 +45,7 @@
         const ini = m.index + m[1].length, txt = m[2];
         const marca = nodo.splitText(ini);
         const resto = marca.splitText(txt.length);
-        const prev = marca.previousSibling;
+        let prev = marca.previousSibling; while (prev && prev.nodeType === 3 && !prev.nodeValue.trim()) prev = prev.previousSibling;
         if (!(prev && prev.classList && prev.classList.contains('mk'))) marca.parentNode.insertBefore(insignia(DE.get(txt)), marca);
         nodo = resto;
       }

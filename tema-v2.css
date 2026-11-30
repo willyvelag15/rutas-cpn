@@ -194,3 +194,19 @@ html.v2 .topbar input::placeholder{color:#94A3B8}
 #persona .pp-menu button[aria-pressed="true"]{background:#2D5BFF!important;color:#fff!important}
 #persona .pp-rutas button[aria-pressed="true"]{background:#2D5BFF!important;border-color:#2D5BFF!important}
 #persona .pp-kpi svg{color:#2D5BFF!important}
+
+/* Insignias de marca, emojis y movimiento */
+.mk{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:800 10px/1 "Inter CPN",system-ui,sans-serif;letter-spacing:-.3px;margin:0 5px 0 1px;vertical-align:-3px;box-shadow:0 0 0 1px rgba(15,23,42,.18);flex:none}
+.mk.mk2{font-size:8.5px}
+.cpn-t .mk{width:17px;height:17px}
+.emo{margin-right:7px;font-size:1.05em;filter:saturate(1.1)}
+.g2-s .emo{margin-right:5px}
+html.v2 .topbar h1[data-e]:not([data-e=""])::before{content:attr(data-e) " ";}
+.card,.hal-tile,#persona .pp-cuadro,#persona .pp-kpi,.ht{transition:transform .18s ease,box-shadow .18s ease}
+.card:hover,#persona .pp-cuadro:hover,#persona .pp-kpi:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(15,23,42,.10)!important}
+.ht:hover{transform:translateY(-2px)}
+.g2-s,.g2-g,.cpn-rutas button,.pp-btn,.hal-ruta{transition:transform .12s ease,background .15s ease,color .15s ease}
+.g2-s:active,.g2-g:active,.cpn-rutas button:active,.pp-btn:active,.hal-ruta:active{transform:scale(.96)}
+@keyframes g2-entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+section[data-vista-sec]:not([hidden]) .card,section[data-vista-sec]:not([hidden]) .g2-bloque{animation:g2-entra .35s ease both}
+@media (prefers-reduced-motion:reduce){.card,section[data-vista-sec] .card,.g2-bloque{animation:none!important;transition:none!important}}

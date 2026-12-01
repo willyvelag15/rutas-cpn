@@ -45,7 +45,7 @@
     const e = emp(); if (!e.length) return null;
     const con = e.filter((r) => r.real != null && r.meta && !r.parcial);
     const real = con.reduce((a, r) => a + r.real, 0), meta = con.reduce((a, r) => a + r.meta, 0);
-    const c25 = e.filter((r) => r.real != null && r.y2025);
+    const c25 = con.filter((r) => r.y2025);   // (1-dic) contra 2025 con los mismos meses del texto (cerrados), sin el mes en curso a medias
     const r25 = c25.reduce((a, r) => a + r.y2025, 0), rr = c25.reduce((a, r) => a + r.real, 0);
     const metaAnual = e.reduce((a, r) => a + (r.meta || 0), 0);
     const ult = con[con.length - 1];

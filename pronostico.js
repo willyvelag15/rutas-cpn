@@ -26,16 +26,9 @@
   // Cada SKU recibe solo lo que le falta para cerrar la S+2 con los días objetivo; si los Hl no alcanzan, se nivela
   // (el que tiene menos días recibe primero). Ya no se reparte "lo que sobra" de los Hl: eso era lo que nos sobreinventariaba.
   // Para completar viajes de 16/18 se agrega una tarima al que cierra con MENOS días, y se quita al que cierra con MÁS.
-  // ----- Reglas de días de Willy (29-nov-2026) -----
-  // XX Lager: siempre arriba de 15 días y máximo 20 · cuartos de XX Lager: 25 días · saturación: máximo 20 días;
-  // ningún producto que ya esté arriba de su tope se pronostica (los de saturación se piden hasta que bajen de 20).
-  const tipo = (p) => { const n = String(p.producto || p.desc || '').toUpperCase(); if (n.indexOf('XX LAGER') >= 0 || p.sku === XX) return (n.indexOf('190') >= 0 || p.sku === XX) ? 'cuarto' : 'lager'; return 'sat'; };
-  const tope = (p) => (tipo(p) === 'cuarto' ? 25 : 20);
-  const objDe = (p, d) => (tipo(p) === 'cuarto' ? 25 : tipo(p) === 'lager' ? Math.min(Math.max(d, 15), 20) : Math.min(d, 20));
-  const bloqueado = (p) => p.diasFinS1 != null && Number(p.diasFinS1) > tope(p);
-  const rotan = (P) => (P.productos || []).filter((p) => p.hlTarima > 0 && p.cxt > 0 && p.ventaDia > 0 && p.hlDia > 0 && !bloqueado(p));
+  const rotan = (P) => (P.productos || []).filter((p) => p.hlTarima > 0 && p.cxt > 0 && p.ventaDia > 0 && p.hlDia > 0);
   // aj = % de ajuste que pone Rubí/Willy sobre lo que hace falta (+15 = 15% más, -15 = 15% menos)
-  const needT = (p, d, aj) => Math.max(0, ((objDe(p, d) + DIAS_S2) * p.ventaDia - inicio(p)) / p.cxt) * (1 + (aj || 0) / 100);
+  const needT = (p, d, aj) => Math.max(0, ((d + DIAS_S2) * p.ventaDia - inicio(p)) / p.cxt) * (1 + (aj || 0) / 100);
   function hlNecesario(P, dias, aj) { return rotan(P).reduce((a, p) => a + redondeaT(needT(p, dias, aj)) * p.hlTarima, 0); }
   function sugerir(P, dias, hl, nViajes, aj) {
     const items = rotan(P);
@@ -43,7 +36,7 @@
     let lo = 0, hi = dias;
     if (!(hl > 0) || hlCon(hi) <= hl) lo = hi; else { for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (hlCon(m) <= hl) lo = m; else hi = m; } }
     const T = {};
-    items.forEach((p) => { let t = redondeaT(needT(p, lo, aj)); while (t > 0 && diasDe(p, t * p.cxt) > tope(p)) t--; if (t > 0) T[p.sku] = t; });
+    items.forEach((p) => { const t = redondeaT(needT(p, lo, aj)); if (t > 0) T[p.sku] = t; });
     let tot = Object.values(T).reduce((a, b) => a + b, 0);
     const N = nViajes || Math.min(P.semanaFuerte ? 5 : 4, Math.max(1, Math.round(tot / 17)));
     const objetivo = Math.min(18 * N, Math.max(16 * N, tot)); let meta = objetivo % 2 ? objetivo + (objetivo + 1 <= 18 * N ? 1 : -1) : objetivo;
@@ -51,14 +44,10 @@
     const kx = Math.min(N, Math.round((T[XX] || 0) / 18 - 0.2)); if (kx > (meta - 16 * N) / 2) meta = 16 * N + 2 * kx;
     const P_ = prodIndex(P);
     const diasCon = (s) => { const p = P_.get(+s); return p ? diasDe(p, (T[s] || 0) * p.cxt) : 1e9; };
-    let N2 = N;
     while (tot < meta) {
       let mejor = null, md = 1e9;
-      // nadie pasa su tope de días por llenar viajes
-      items.forEach((p) => { const d1 = diasDe(p, ((T[p.sku] || 0) + 1) * p.cxt); if (d1 > tope(p)) return; const d = diasCon(p.sku) - tope(p); if (d < md) { md = d; mejor = p.sku; } });
-      if (mejor == null) { // con los topes no se llenan los viajes: van menos viajes
-        N2 = Math.max(1, Math.floor(tot / 16)); meta = Math.min(tot, 18 * N2); if (meta % 2) meta--; break;
-      }
+      items.forEach((p) => { const d = diasCon(p.sku); if (d < md) { md = d; mejor = p.sku; } });
+      if (mejor == null) mejor = XX;
       T[mejor] = (T[mejor] || 0) + 1; tot++;
     }
     while (tot > meta) {
@@ -66,7 +55,7 @@
       Object.keys(T).forEach((k) => { if (T[k] <= 0) return; const d = diasCon(k); if (d > pd) { pd = d; peor = k; } });
       if (!peor) break; T[peor]--; tot--; if (!T[peor]) delete T[peor];
     }
-    const n18 = Math.max(0, Math.min(N2, (meta - 16 * N2) / 2)); const caps = Array.from({ length: N2 }, (_, i) => (i < n18 ? 18 : 16));
+    const n18 = (meta - 16 * N) / 2; const caps = Array.from({ length: N }, (_, i) => (i < n18 ? 18 : 16));
     return armarViajes(T, caps);
   }
 
@@ -149,10 +138,11 @@
   function render(cont, P0, opts) {
     opts = opts || {};
     cont.replaceChildren();
-    const CI = opts.sinLS ? { P: P0, fuente: { archivo: P0 && P0.inventarioArchivo, cuando: opts.cuando || null, nuevo: false } } : conInventarioNuevo(P0 || {}); const P = P0 ? CI.P : P0;
+    const CI = conInventarioNuevo(P0 || {}); const P = P0 ? CI.P : P0;
     if (!P || !(P.productos || []).length) { cont.append(el('p', 'pp-mia', 'El pronóstico se arma con el inventario que subes. Sube el inventario y en la noche aparece aquí.')); return; }
-    const KEY = 'cpn-pron3-' + P.S2;
-    if (opts.nuevo) { LS.del(KEY); opts.nuevo = false; }   // (29-nov-2026) Calcular en el admin: siempre desde cero con el inventario elegido
+    // Willy (1-dic-2026): si existe el pronóstico mensual, la semana viene PRECARGADA con sus viajes exactos.
+    const MENS = P.mensual && String(P.sugeridoFuente || '').indexOf('Pronóstico mensual') === 0 && (P.sugerido || []).length;
+    const KEY = 'cpn-pron3-' + P.S2 + (MENS ? '-m' + P.mensual.fecha : '');
     let st = LS.get(KEY);
     if (st && st.aj == null) st.aj = AJ0;
     // "Crear" (Willy, 24-nov-2026): con los días y el % que ponga Rubí, la app saca los Hl y los viajes que hacen falta
@@ -162,7 +152,13 @@
       st.viajes = sugerir(P, st.dias, hlNecesario(P, st.dias, st.aj), N, st.aj); st.nViajes = N;
       st.hl = Math.round(st.viajes.reduce((a, v) => a + v.lineas.reduce((b, l) => b + l.tarimas * ((prodIndex(P).get(l.sku) || {}).hlTarima || 0), 0), 0));
     };
-    if (!st || !st.viajes) { st = { dias: P.diasObjetivo || DIAS0, aj: AJ0, hl: 0, nViajes: null, viajes: [] }; crear(); }
+    const precarga = () => {
+      const MI = prodIndex(P);
+      st.viajes = P.sugerido.map((v) => { const L = v.map((z) => ({ sku: Number(z.sku), tarimas: Number(z.tarimas) })); return { cap: L.reduce((a, z) => a + z.tarimas, 0), lineas: L }; });
+      st.nViajes = st.viajes.length;
+      st.hl = Math.round(st.viajes.reduce((a, v) => a + v.lineas.reduce((b, l) => b + l.tarimas * ((MI.get(l.sku) || {}).hlTarima || 0), 0), 0));
+    };
+    if (!st || !st.viajes) { st = { dias: P.diasObjetivo || DIAS0, aj: AJ0, hl: 0, nViajes: null, viajes: [] }; if (MENS) precarga(); else crear(); }
     const M = prodIndex(P);
     const guarda = () => LS.set(KEY, st);
     const opcionesSku = (P.productos || []).slice().sort((a, b) => a.rotacion - b.rotacion);
@@ -202,7 +198,32 @@
     colP.append(el('h4', 'pr-h', 'Ya pedido en el Programa de Franquicias · ' + pend.length + ' pedidos, ' + n0(totP) + ' tarimas'),
       el('p', 'pp-mia', pend.length ? 'Estos pedidos ya están hechos (aunque estén detenidos por crédito). La sugerencia ya los cuenta, para no volver a pedir lo que viene en camino.' : 'No hay pedidos pendientes en el Programa.'));
     ['esta', 'S1', 'S2'].forEach((k) => { const L = pend.filter((x) => x.semana === k); if (!L.length) return; const g = el('div', 'pr-viajes'); L.forEach((x) => g.append(tarjetaPedido(x))); colP.append(el('div', 'pg-sub', etiq[k]), g); });
-    if (opts.compacto) wrap.append(bar, msg, tiles, colV, colS); else wrap.append(bar, msg, tiles, colP, colV, colS, colI);
+    // Pronóstico mensual: las 4 semanas, con filtro por semana (Willy, 1-dic-2026)
+    let colMes = null;
+    if (P.mensual && (P.mensual.semanas || []).length) {
+      const PM = P.mensual; colMes = el('section', 'pr-col');
+      colMes.append(el('h4', 'pr-h', 'Pronóstico mensual del ' + fCorta(PM.fecha) + ' · meta ' + n0(PM.meta) + ' Hl · ' + PM.semanas.length + ' semanas'),
+        el('p', 'pp-mia', (MENS ? 'Esta semana viene precargada con este pronóstico; muévele lo que quieras. ' : '') + 'Llegadas proyectadas en ' + String(PM.mes || '').toLowerCase() + ': ' + n0(PM.llegadasMesHl) + ' Hl (ya pedido ' + n0((PM.programaPendienteHl || 0) + (PM.semanaS1Hl || 0)) + ' Hl). ' + (PM.reglas || '')));
+      const chips = el('div', 'pr-acc'); const caja = el('div', 'pr-viajes');
+      const verSem = (w) => {
+        caja.replaceChildren();
+        (w ? [w] : PM.semanas).forEach((sm) => {
+          const c = el('div', 'pr-viaje pg-card'); const h = el('div', 'pr-vcab');
+          h.append(el('b', null, String(sm.hoja || '').replace('SEMANA DEL ', 'Sem. ').toLowerCase()), el('span', 'pr-vtot', (sm.viajes || []).length + ' viajes · ' + n0(sm.tarimas) + ' tar · ' + n0(sm.hl) + ' Hl'));
+          c.append(h);
+          (sm.viajes || []).forEach((v, i) => { const r = el('div', 'pg-lin'); r.append(el('span', null, 'Viaje ' + (i + 1) + ': ' + v.map((z) => String(z.producto || z.sku).replace(/^\d+-/, '') + ' ' + z.tarimas).join(' · ')), el('b', null, v.reduce((a, z) => a + z.tarimas, 0) + ' tar')); c.append(r); });
+          if (sm.conViajeMeta) c.append(el('small', 'pg-num', 'Incluye viaje(s) para llegar a la meta'));
+          caja.append(c);
+        });
+      };
+      const bT = el('button', 'pp-btn pr-sec', 'Todas'); bT.type = 'button'; bT.addEventListener('click', () => verSem(null)); chips.append(bT);
+      PM.semanas.forEach((sm) => { const b = el('button', 'pp-btn pr-sec', fCorta(sm.lunes)); b.type = 'button'; b.addEventListener('click', () => verSem(sm)); chips.append(b); });
+      verSem(PM.semanas.find((sm) => sm.lunes === P.S2) || null);
+      colMes.append(chips, caja);
+    }
+    wrap.append(bar, msg, tiles);
+    if (colMes) wrap.append(colMes);
+    wrap.append(colP, colV, colS, colI);
     cont.append(wrap);
 
     const bX = el('button', 'pp-btn pr-sec', 'Descargar Excel'); bX.type = 'button';
@@ -227,8 +248,8 @@
       const hlNec = hlNecesario(P, st.dias, st.aj || 0);
       t('Pronóstico S+2', n1(R.tot.hl) + ' Hl', 'meta de la semana ' + n0(P.metaSemanaHl) + ' Hl', '');
       t('Para ' + st.dias + ' días' + (st.aj ? ' ' + (st.aj > 0 ? '+' : '') + st.aj + '%' : ''), n1(hlNec) + ' Hl', st.aj ? 'lo que hace falta con tu ajuste' : 'lo que de verdad hace falta', R.tot.hl > hlNec + 40 ? 'warn' : '');
-      const sobran = R.filas.filter((f) => { const d = diasDe(f.p, f.cajas); return d != null && d > tope(f.p); });   // (29-nov) contra el tope de cada SKU
-      if (sobran.length) t('Sobreinventario', String(sobran.length) + ' SKU', 'pasan su tope de días (20; cuartos XX 25): ' + sobran.slice(0, 3).map((f) => (f.p.desc || '').replace(/^\d+-/, '')).join(', '), 'bad');
+      const sobran = R.filas.filter((f) => { const d = diasDe(f.p, f.cajas); return d != null && d > st.dias + 7; });
+      if (sobran.length) t('Sobreinventario', String(sobran.length) + ' SKU', 'cerrarían con más de ' + (st.dias + 7) + ' días: ' + sobran.slice(0, 3).map((f) => (f.p.desc || '').replace(/^\d+-/, '')).join(', '), 'bad');
       t('Tarimas', n0(R.tot.tarimas), st.viajes.length + ' viajes (' + n18 + ' de 18' + (n16 ? ', ' + n16 + ' de 16' : '') + ')', malos ? 'warn' : '');
       t('Cajas', n0(R.tot.cajas), R.filas.length + ' SKU');
       t('Costo', money(R.tot.costo), 'a costo de compra');

@@ -72,18 +72,18 @@
       [],
       ['Total', null, cajas, null, total],
       [],
-      ['Clave', 'Producto', 'Cajas en almacén', 'Costo caja', 'Costo total', '% del total', 'Nota'],
+      ['Clave', 'Producto', 'Cajas en almacén', 'Costo caja', 'Costo total', '% del total'],
     ];
     const r0 = aoa.length;
-    con.forEach((x) => aoa.push([Number(x.k), x.prod, x.q, x.p.costo, x.q * x.p.costo, total ? x.q * x.p.costo / total : 0, x.p.estimado ? x.p.nota : (x.p.nota || '')]));
+    con.forEach((x) => aoa.push([Number(x.k), x.prod, x.q, x.p.costo, x.q * x.p.costo, total ? x.q * x.p.costo / total : 0]));
     if (sinP.length) { aoa.push([]); aoa.push(['Sin precio en la nota (no suman al total):']); sinP.forEach((x) => aoa.push([Number(x.k), x.prod, x.q])); }
     const w2 = X.utils.aoa_to_sheet(aoa);
     w2.A1.s = { font: { bold: true, name: 'Arial', sz: 13 } };
     w2.A4.s = B; w2.C4.s = B; w2.C4.z = '#,##0'; w2.E4.s = { font: { bold: true, name: 'Arial', sz: 12 } }; w2.E4.z = MON0;
-    for (let c = 0; c < 7; c++) { const a = A(r0 - 1, c); if (w2[a]) w2[a].s = HDR; }
+    for (let c = 0; c < 6; c++) { const a = A(r0 - 1, c); if (w2[a]) w2[a].s = HDR; }
     con.forEach((x, i) => { const r = r0 + i; w2[A(r, 2)].z = '#,##0'; w2[A(r, 3)].z = MON; w2[A(r, 4)].z = MON; w2[A(r, 4)].f = 'C' + (r + 1) + '*D' + (r + 1); w2[A(r, 5)].z = '0.0%'; });
     if (con.length) { w2.C4.f = 'SUM(C' + (r0 + 1) + ':C' + (r0 + con.length) + ')'; w2.E4.f = 'SUM(E' + (r0 + 1) + ':E' + (r0 + con.length) + ')'; }
-    w2['!cols'] = [{ wch: 8 }, { wch: 38 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 10 }, { wch: 48 }];
+    w2['!cols'] = [{ wch: 8 }, { wch: 38 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 10 }];
     X.utils.book_append_sheet(wb, w2, 'COSTO INVENTARIO');
     wb.SheetNames = ['COSTO INVENTARIO', ...wb.SheetNames.filter((s) => s !== 'COSTO INVENTARIO')];
 

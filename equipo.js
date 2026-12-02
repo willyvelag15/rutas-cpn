@@ -89,9 +89,11 @@
     if (bt) bt.disabled = true;
     try {
       const f = await rpc('admin_inventario', { p_id: x.id });
-      const bin = atob(f.contenido); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      const nom = (f.almacen || x.almacen || '').replace(/ /g, '_') + ' ' + String(f.subido_en || x.subido_en).slice(0, 10) + ' ' + (f.nombre || x.nombre);
-      const tipo = f.tipo || 'application/octet-stream';
+      const bin = atob(f.contenido); let u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      let nom = (f.almacen || x.almacen || '').replace(/ /g, '_') + ' ' + String(f.subido_en || x.subido_en).slice(0, 10) + ' ' + (f.nombre || x.nombre);
+      let tipo = f.tipo || 'application/octet-stream';
+      // (1-dic-2026, Willy) el Excel sale con el costo de cada SKU y el dinero parado (nota de precios del mes)
+      if (window.CPN_COSTEAR) { try { const c = await window.CPN_COSTEAR(u, nom); if (c) { u = c.u; nom = c.nombre; tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; } } catch (e) { console.warn('costos inventario', e); } }
       const file = (typeof File === 'function') ? new File([u], nom, { type: tipo }) : null;
       const movil = /iPhone|iPad|Android/i.test(navigator.userAgent || '');
       if (movil && file && navigator.canShare && navigator.canShare({ files: [file] })) {

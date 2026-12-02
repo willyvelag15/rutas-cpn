@@ -30,8 +30,11 @@
   // XX Lager: siempre arriba de 15 días y máximo 20 · cuartos de XX Lager: 25 días · saturación: máximo 20 días;
   // ningún producto que ya esté arriba de su tope se pronostica (los de saturación se piden hasta que bajen de 20).
   const tipo = (p) => { const n = String(p.producto || p.desc || '').toUpperCase(); if (n.indexOf('XX LAGER') >= 0 || p.sku === XX) return (n.indexOf('190') >= 0 || p.sku === XX) ? 'cuarto' : 'lager'; return 'sat'; };
-  const tope = (p) => (tipo(p) === 'cuarto' ? 25 : 20);
-  const objDe = (p, d) => (tipo(p) === 'cuarto' ? 25 : tipo(p) === 'lager' ? Math.min(Math.max(d, 15), 20) : Math.min(d, 20));
+  // ----- Reglas nuevas de Willy (1-dic-2026), mandan sobre las de arriba -----
+  // TODOS los SKU a los días objetivo (15); lo que ya está arriba no se pide. Para completar viajes / el mínimo / la meta
+  // solo se agrega cuarto XX Lager (731), que sí puede pasar de 15 días ("de ese, si nos atascamos, podemos saturar").
+  const tope = (p) => (tipo(p) === 'cuarto' ? Infinity : 15);
+  const objDe = (p, d) => d;
   const bloqueado = (p) => p.diasFinS1 != null && Number(p.diasFinS1) > tope(p);
   const rotan = (P) => (P.productos || []).filter((p) => p.hlTarima > 0 && p.cxt > 0 && p.ventaDia > 0 && p.hlDia > 0 && !bloqueado(p));
   // aj = % de ajuste que pone Rubí/Willy sobre lo que hace falta (+15 = 15% más, -15 = 15% menos)
@@ -55,7 +58,8 @@
     while (tot < meta) {
       let mejor = null, md = 1e9;
       // nadie pasa su tope de días por llenar viajes
-      items.forEach((p) => { const d1 = diasDe(p, ((T[p.sku] || 0) + 1) * p.cxt); if (d1 > tope(p)) return; const d = diasCon(p.sku) - tope(p); if (d < md) { md = d; mejor = p.sku; } });
+      items.forEach((p) => { const d1 = diasDe(p, ((T[p.sku] || 0) + 1) * p.cxt); if (d1 > tope(p)) return; const d = diasCon(p.sku) - (isFinite(tope(p)) ? tope(p) : 0); if (d < md) { md = d; mejor = p.sku; } });
+      if (mejor != null && mejor !== XX && T[XX] != null) mejor = XX;   // (1-dic) para completar viajes va el cuarto
       if (mejor == null) { // con los topes no se llenan los viajes: van menos viajes
         N2 = Math.max(1, Math.floor(tot / 16)); meta = Math.min(tot, 18 * N2); if (meta % 2) meta--; break;
       }
@@ -182,7 +186,7 @@
     info.append(el('b', null, P.hojaS2.charAt(0) + P.hojaS2.slice(1).toLowerCase()),
       el('span', 'pr-fuente', 'Inventario que se usó: ' + (CI.fuente.archivo || '—') + ' · ' + (CI.fuente.nuevo ? 'subido ' : 'datos de ') + fechaHora(CI.fuente.cuando) + (CI.fuente.nuevo ? ' (el más nuevo que subiste)' : '')),
       el('span', null, 'S+2 · se manda el martes en Hl · venta diaria del mes en Power Sales · lo que llega del Programa de Franquicias'),
-      el('span', null, 'Meta ' + n0(P.metaSemanaHl) + ' Hl por semana · S+1 (' + dia(P.S1) + ') fija: ' + n0(sumProg(P)) + ' tarimas · ' + (P.semanaFuerte ? 'semana de quincena: hasta 5 viajes' : 'semana normal: 4 viajes')));
+      el('span', null, 'Meta del mes ' + n0(P.metaMes) + ' Hl · S+1 (' + dia(P.S1) + ') fija: ' + n0(sumProg(P)) + ' tarimas · mínimo 3 viajes por semana' + (P.semanaFuerte ? ', hasta 5 (quincena)' : ', hasta 4')));
     const prm = el('div', 'pr-prm');
     const campo = (lab, val, min, max, step, on) => { const l = el('label', 'pr-campo'); l.append(el('span', null, lab)); const i = el('input'); if (lab === 'Hl a pedir') i.className = 'pr-hlin'; if (lab === 'Viajes') i.className = 'pr-vjin'; i.type = 'number'; i.min = min; i.max = max; i.step = step; i.value = val; i.addEventListener('change', () => on(Number(i.value))); l.append(i); return l; };
     const pon = (cls, v) => { const i = prm.querySelector('.' + cls); if (i) i.value = v; };
@@ -263,10 +267,10 @@
       const n18 = st.viajes.filter((v) => v.cap === 18).length, n16 = st.viajes.length - n18;
       const malos = st.viajes.filter((v) => sumT(v) !== v.cap).length;
       const hlNec = hlNecesario(P, st.dias, st.aj || 0);
-      t('Pronóstico S+2', n1(R.tot.hl) + ' Hl', 'meta de la semana ' + n0(P.metaSemanaHl) + ' Hl', '');
+      t('Pronóstico S+2', n1(R.tot.hl) + ' Hl', st.viajes.length + ' viajes · meta del mes ' + n0(P.metaMes) + ' Hl', st.viajes.length < 3 ? 'warn' : '');
       t('Para ' + st.dias + ' días' + (st.aj ? ' ' + (st.aj > 0 ? '+' : '') + st.aj + '%' : ''), n1(hlNec) + ' Hl', st.aj ? 'lo que hace falta con tu ajuste' : 'lo que de verdad hace falta', R.tot.hl > hlNec + 40 ? 'warn' : '');
-      const sobran = R.filas.filter((f) => { const d = diasDe(f.p, f.cajas); return d != null && d > tope(f.p); });   // (29-nov) contra el tope de cada SKU
-      if (sobran.length) t('Sobreinventario', String(sobran.length) + ' SKU', 'pasan su tope de días (20; cuartos XX 25): ' + sobran.slice(0, 3).map((f) => (f.p.desc || '').replace(/^\d+-/, '')).join(', '), 'bad');
+      const sobran = R.filas.filter((f) => { const d = diasDe(f.p, f.cajas); return d != null && d > Math.max(st.dias, 15) + 3 && tipo(f.p) !== 'cuarto'; });   // (1-dic) todos a 15 días; el cuarto puede pasar
+      if (sobran.length) t('Sobreinventario', String(sobran.length) + ' SKU', 'cerrarían arriba de ' + (Math.max(st.dias, 15) + 3) + ' días (el cuarto sí puede pasar): ' + sobran.slice(0, 3).map((f) => (f.p.desc || '').replace(/^\d+-/, '')).join(', '), 'bad');
       t('Tarimas', n0(R.tot.tarimas), st.viajes.length + ' viajes (' + n18 + ' de 18' + (n16 ? ', ' + n16 + ' de 16' : '') + ')', malos ? 'warn' : '');
       t('Cajas', n0(R.tot.cajas), R.filas.length + ' SKU');
       t('Costo', money(R.tot.costo), 'a costo de compra');

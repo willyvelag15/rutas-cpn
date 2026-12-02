@@ -100,7 +100,7 @@
         s.addEventListener('change', () => { st.prog[k] = s.value; }); l.append(s); return l; };
       const bC = el('button', 'pp-btn', 'Calcular'); bC.type = 'button'; bC.addEventListener('click', () => pintaProg(true));
       bar.append(sel('Inventario Piedras Negras', 'Piedras Negras', 'pn', false), sel('Inventario Mixtequilla', 'Mixtequilla', 'mix', true), bC);
-      e.append(bar, el('p', 'al-nota', 'Reglas de días: XX Lager entre 15 y 20 · cuartos XX Lager 25 · saturación máximo 20 (si ya tiene más, no se pide). Viajes de 16 o 18 tarimas.'));
+      e.append(bar, el('p', 'al-nota', 'Reglas: todos los SKU a 15 días (si ya tiene más, no se pide) · mínimo 3 viajes por semana · lo que falte para el mínimo o la meta se completa con cuarto XX Lager (731) · viajes de 16, 17 o 18 tarimas.'));
       box = el('div', 'al-prog'); e.append(box);
       if (!calcular) { box.append(el('p', 'note', 'Elige los inventarios y dale Calcular.')); return; }
     }

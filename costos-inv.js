@@ -1,6 +1,6 @@
-/* Inventario con costos (Willy, 1-dic-2026: "saber cuánto dinero tengo parado").
+/* Inventario con costos (Willy, 1-dic-2026: costo de cada SKU del inventario).
    Al descargar el inventario que suben Rubí o Joselin, el Excel sale con dos columnas más en la hoja original
-   (Costo por caja y Dinero parado = cajas en almacén × costo) y una hoja "DINERO PARADO" ordenada de más a menos.
+   (Costo caja y Costo total = cajas en almacén × costo) y una hoja "COSTO INVENTARIO" ordenada de más a menos.
    El costo es PR.FACT.C/IMP. de la nota de precios de Heineken del mes (con IEPS e IVA), que arma cada noche
    precios_inventario.py en el dataset "precios". Solo lo ve el admin (los datos van cifrados con su contraseña).
    window.CPN_COSTEAR(Uint8Array, nombre) -> Promise<{ u, nombre, total } | null> */
@@ -38,7 +38,7 @@
     const A = (r, c) => X.utils.encode_cell({ r, c });
     const colQ = X.utils.encode_col(ca), colC = X.utils.encode_col(cC);
     ws[A(h, cC)] = { t: 's', v: 'Costo caja (nota ' + P.vigencia + ')', s: HDR };
-    ws[A(h, cV)] = { t: 's', v: 'Dinero parado', s: HDR };
+    ws[A(h, cV)] = { t: 's', v: 'Costo total', s: HDR };
     const det = []; let ultima = h; let total = 0;
     for (let r = h + 1; r < rows.length; r++) {
       const fila = rows[r]; if (!fila || fila[ci] == null || !/^\d+$/.test(String(fila[ci]).trim())) continue;
@@ -67,12 +67,12 @@
     const sinP = det.filter((x) => x.q && !x.p);
     const cajas = con.reduce((s, x) => s + x.q, 0);
     const aoa = [
-      ['DINERO PARADO EN ALMACÉN · ' + nombre.replace(/\.xls[xm]?$/i, '')],
+      ['COSTO DEL INVENTARIO EN ALMACÉN · ' + nombre.replace(/\.xls[xm]?$/i, '')],
       ['Costo por caja = ' + (P.costoEs || 'nota de precios de Heineken') + ' · ' + P.fuente + ' (vigencia ' + P.vigencia + ')'],
       [],
       ['Total', null, cajas, null, total],
       [],
-      ['Clave', 'Producto', 'Cajas en almacén', 'Costo caja', 'Dinero parado', '% del total', 'Nota'],
+      ['Clave', 'Producto', 'Cajas en almacén', 'Costo caja', 'Costo total', '% del total', 'Nota'],
     ];
     const r0 = aoa.length;
     con.forEach((x) => aoa.push([Number(x.k), x.prod, x.q, x.p.costo, x.q * x.p.costo, total ? x.q * x.p.costo / total : 0, x.p.estimado ? x.p.nota : (x.p.nota || '')]));
@@ -84,8 +84,8 @@
     con.forEach((x, i) => { const r = r0 + i; w2[A(r, 2)].z = '#,##0'; w2[A(r, 3)].z = MON; w2[A(r, 4)].z = MON; w2[A(r, 4)].f = 'C' + (r + 1) + '*D' + (r + 1); w2[A(r, 5)].z = '0.0%'; });
     if (con.length) { w2.C4.f = 'SUM(C' + (r0 + 1) + ':C' + (r0 + con.length) + ')'; w2.E4.f = 'SUM(E' + (r0 + 1) + ':E' + (r0 + con.length) + ')'; }
     w2['!cols'] = [{ wch: 8 }, { wch: 38 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 10 }, { wch: 48 }];
-    X.utils.book_append_sheet(wb, w2, 'DINERO PARADO');
-    wb.SheetNames = ['DINERO PARADO', ...wb.SheetNames.filter((s) => s !== 'DINERO PARADO')];
+    X.utils.book_append_sheet(wb, w2, 'COSTO INVENTARIO');
+    wb.SheetNames = ['COSTO INVENTARIO', ...wb.SheetNames.filter((s) => s !== 'COSTO INVENTARIO')];
 
     const out = X.write(wb, { bookType: 'xlsx', type: 'array', cellStyles: true });
     return { u: new Uint8Array(out), nombre: nombre.replace(/\.xls[xm]?$/i, '') + ' CON COSTOS.xlsx', total };

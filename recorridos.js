@@ -38,10 +38,17 @@
     const bar = el('div', 'rc-bar');
     const sr = el('select', 'vc-sel'); sr.setAttribute('aria-label', 'Ruta');
     rutas.forEach((r) => { const o = el('option', null, 'Ruta ' + r + (R.some((x) => x.ruta === r && x.gps) ? '' : ' (sin GPS)')); o.value = r; o.selected = r === st.ruta; sr.append(o); });
-    sr.addEventListener('change', () => { st.ruta = Number(sr.value); st.fecha = null; redraw(); });
+    // (1-dic-2026, Willy) al cambiar de ruta se queda en el mismo día si esa ruta lo tiene
+    sr.addEventListener('change', () => { st.ruta = Number(sr.value); st.i = 0; redraw(); });
     const k = deRuta.indexOf(D); const nav = el('div', 'hc-nav');
     const fl = (t, lab, to) => { const b = el('button', 'hc-fl', t); b.type = 'button'; b.setAttribute('aria-label', lab); b.disabled = to < 0 || to >= deRuta.length; b.addEventListener('click', () => { st.fecha = deRuta[to].fecha; st.i = 0; redraw(); }); return b; };
-    nav.append(fl('‹', 'Día anterior', k - 1), el('b', 'hc-hoy', fd(st.fecha)), fl('›', 'Día siguiente', k + 1));
+    // (1-dic-2026, Willy) filtrar por día: lista con todos los días de la ruta (además de las flechas)
+    const DSEM = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+    const sd = el('select', 'vc-sel rc-dia'); sd.setAttribute('aria-label', 'Día');
+    deRuta.slice().reverse().forEach((x) => { const dw = DSEM[new Date(x.fecha + 'T12:00:00').getDay()];
+      const op = el('option', null, dw + ' ' + fd(x.fecha) + ' · ' + ((x.v || []).length) + ' visitas' + (x.gps ? '' : ' (sin GPS)')); op.value = x.fecha; op.selected = x.fecha === st.fecha; sd.append(op); });
+    sd.addEventListener('change', () => { st.fecha = sd.value; st.i = 0; redraw(); });
+    nav.append(fl('‹', 'Día anterior', k - 1), sd, fl('›', 'Día siguiente', k + 1));
     bar.append(sr, nav); host.append(bar);
 
     // --- resumen del día

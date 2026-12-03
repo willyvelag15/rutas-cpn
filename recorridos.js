@@ -15,7 +15,7 @@
     // (29-nov) rutas sin GPS en el camión: GPS del teléfono contra la ubicación del cliente
     tok: ['#3fb950', 'Ticket hecho en el negocio (teléfono)', '✓'], tcerca: ['#9be3a9', 'Ticket a la vuelta (teléfono)', '✓'],
     tlejos: ['#e5484d', 'Ticket hecho lejos del negocio', '✕'] };
-  const VENDS = { 1: 'Alejandro Martínez', 2: 'Ismael Duarte', 3: 'Gregorio Virgen', 4: 'Itzel Sánchez', 5: 'Vicente Elías', 6: 'Ángel Alexis Ojeda', 7: 'Félix Panamá', 13: 'Manuel Yépez' };
+  const VENDS = { 1: 'Alejandro Martínez', 2: 'Ismael Duarte', 3: 'Gregorio Virgen', 4: 'Itzel Sánchez', 5: 'Vicente Elías', 6: 'Miguel Ángel Fernández', 7: 'Félix Panamá', 13: 'Manuel Yépez' };
   const vendDe = (r) => (VENDS[r] ? 'Ruta ' + r + ' · ' + VENDS[r] : '');
   const ORDEN = ['ok', 'tok', 'cerca', 'tcerca', 'otra', 'pasó', 'ubic', 'lote', 'no', 'tlejos', 'sd'];
   // (Willy, 29-nov) clientes que tocaban sin visita: amarillo si el camión sí paró ahí; rojo si pasó sin bajarse o ni pasó

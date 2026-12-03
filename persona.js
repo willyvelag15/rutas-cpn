@@ -76,6 +76,9 @@
     inicio: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
     cierre: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
     abasto: 'M3 20h18M5 20V10h6v10M13 20V6h6v14',
+    diasInvPN: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+    diasInvMIX: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+    bonosTodas: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 21h8M9 17h6',
     programa: 'M2 16V6h11v10M13 9h4.5l3.5 4v3h-8M6 18.5a2 2 0 1 0 0-.01M17 18.5a2 2 0 1 0 0-.01',
     inventario: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
     carga: 'M3 17h4l3-8h7l4 8M7 17v2M17 17v2M9 13h8',
@@ -104,7 +107,7 @@
   };
   ['metaVend:avance', 'topVend:clientesMes', 'caidaVend:riesgo', 'satVend:saturacion', 'productosVend:productos', 'hoy:sinCompra', 'productividad:bonos'].forEach((x) => { const [k, v] = x.split(':'); if (!IC[k]) IC[k] = IC[v] || IC.ventas; });
   const icono = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', IC[k] || IC.ventas); s.append(p); return s; };
-  const CORTO = { avance: 'Avance', ventas: 'Ventas', productos: 'Productos', liquidaciones: 'Liquidaciones', envase: 'Envase', scorecard: 'Scorecard', sinCompra: 'Sin compra', trasRegreso: 'Ventas en CEDIS', paradas: 'Paradas', bonos: 'Bonos', productividad: 'Productividad', abasto: 'Abasto', programa: 'Programa Heineken', inventario: 'Inventario camiones', carga: 'Carga', bonificacion: 'Bonificación', gastovar: 'Gasto variable', margen: 'Margen', cierre: 'Cierre del día', slides: 'Presentación', inv: 'Subir inventario', pron: 'Pronóstico S+2', clientesMes: 'Clientes del mes', riesgo: 'Clientes en riesgo', saturacion: 'Saturación semanal', calidad: 'Calidad de datos', hoy: 'Tu lista de hoy', tickets: 'Tickets', ventasCli: 'Ventas por cliente', crecimiento: 'Crecen y caen', metaVend: 'Tu meta', topVend: 'Mejores clientes', caidaVend: 'Clientes en caída', satVend: 'Saturación', productosVend: 'Tus productos' };
+  const CORTO = { diasInvPN: 'Días de inventario PN', diasInvMIX: 'Días de inventario Mixtequilla', bonosTodas: 'Bonos de todas las rutas', avance: 'Avance', ventas: 'Ventas', productos: 'Productos', liquidaciones: 'Liquidaciones', envase: 'Envase', scorecard: 'Scorecard', sinCompra: 'Sin compra', trasRegreso: 'Ventas en CEDIS', paradas: 'Paradas', bonos: 'Bonos', productividad: 'Productividad', abasto: 'Abasto', programa: 'Programa Heineken', inventario: 'Inventario camiones', carga: 'Carga', bonificacion: 'Bonificación', gastovar: 'Gasto variable', margen: 'Margen', cierre: 'Cierre del día', slides: 'Presentación', inv: 'Subir inventario', pron: 'Pronóstico S+2', clientesMes: 'Clientes del mes', riesgo: 'Clientes en riesgo', saturacion: 'Saturación semanal', calidad: 'Calidad de datos', hoy: 'Tu lista de hoy', tickets: 'Tickets', ventasCli: 'Ventas por cliente', crecimiento: 'Crecen y caen', metaVend: 'Tu meta', topVend: 'Mejores clientes', caidaVend: 'Clientes en caída', satVend: 'Saturación', productosVend: 'Tus productos' };
 
   function tilesDe(s) { const t = el('div', 'hal-tiles'); (s.tiles || []).forEach((x) => { const d = el('div', 'hal-tile' + (x.tono ? ' ' + x.tono : '')); d.append(el('span', null, x.k), el('b', null, x.v)); if (x.s) d.append(el('small', null, x.s)); t.append(d); }); return t; }
   function tablaDe(cols, filas, ok) {
@@ -129,8 +132,8 @@
     // Con una ruta elegida, cada sección usa sus números de esa ruta (porRuta) y no los de todas
     const S = (P.secciones || []).map((s) => (st.ruta && s.porRuta && s.porRuta[st.ruta]) ? Object.assign({}, s, s.porRuta[st.ruta]) : s);
     const items = [];
-    if (st.yo.rol === 'almacen_pn') items.push({ id: 'inv' }, { id: 'pron' });
-    if (st.yo.rol === 'almacen_mix') items.push({ id: 'inv' });
+    if (st.yo.rol === 'almacen_pn') items.push({ id: 'inv' });   // (Willy, 29-nov-2026) el pronóstico lo hace Willy: a Rubí solo le queda inventario
+    if (st.yo.rol === 'almacen_mix') items.push({ id: 'inv' });   // (25-nov-2026) con el mismo reporte de días de inventario que Rubí
     if ((P.slides || []).length && window.CPN_PZ && !esVend) items.push({ id: 'slides' });
     if (esVend && P.hoy && (P.hoy.clientes || []).length) items.push({ id: 'hoy' });
     // (Willy, 24-nov-2026) mismas pantallas que el admin: si el panel trae los datos del admin (ds), esas secciones se ven igual
@@ -208,25 +211,27 @@
     if (it.id === 'inv') {
       // (Willy, 24-nov-2026) a la derecha, el reporte de días de inventario listo para imprimir
       const pr = P.pron; const der = el('div', 'ir-der');
+      // (Willy, 25-nov-2026) Joselin tiene el mismo reporte con el inventario de Mixtequilla y la venta de las rutas 4 y 6
+      const ALM = st.yo.rol === 'almacen_mix' ? 'Mixtequilla' : 'Piedras Negras'; const LSK = st.yo.rol === 'almacen_mix' ? 'cpn-inv-ult-mix' : 'cpn-inv-ult';
       const pinta = (src) => { try { if (window.CPN_INVREP) window.CPN_INVREP.render(der, pr, src); } catch (e) { der.replaceChildren(el('p', 'pp-err', 'No se pudo armar el reporte: ' + e.message)); } };
-      const ultimo = () => { try { const u = JSON.parse(localStorage.getItem('cpn-inv-ult')); if (u && pr && u.ts > Date.parse((pr.generado || '') + 'Z')) return { archivo: u.nombre, cuando: u.ts, porClave: u.porClave, nombres: u.nombres }; } catch (e) { /* */ } return pr ? { archivo: pr.inventarioArchivo, cuando: Date.parse((pr.fecha || '') + 'T12:00') || Date.now() } : null; };
+      const ultimo = () => { try { const u = JSON.parse(localStorage.getItem(LSK)); if (u && pr && u.ts > Date.parse((pr.generado || '') + 'Z')) return { archivo: u.nombre, cuando: u.ts, porClave: u.porClave, nombres: u.nombres }; } catch (e) { /* */ } return pr ? { archivo: pr.inventarioArchivo, cuando: Date.parse((pr.fecha || '') + 'T12:00') || Date.now() } : null; };
       const izq = await cajaInventario(true, null, async (file, almacen) => {
-        if (!pr || almacen !== 'Piedras Negras' || !/\.xls[xm]?$/i.test(file.name) || !window.CPN_INVREP) return;
-        try { const L = await window.CPN_INVREP.leer(file); const u = { nombre: file.name, ts: Date.now(), porClave: L.porClave, nombres: L.nombres }; try { localStorage.setItem('cpn-inv-ult', JSON.stringify(u)); } catch (e) { /* */ } pinta({ archivo: u.nombre, cuando: u.ts, porClave: u.porClave, nombres: u.nombres }); }
+        if (!pr || almacen !== ALM || !/\.xls[xm]?$/i.test(file.name) || !window.CPN_INVREP) return;
+        try { const L = await window.CPN_INVREP.leer(file); const u = { nombre: file.name, ts: Date.now(), porClave: L.porClave, nombres: L.nombres }; try { localStorage.setItem(LSK, JSON.stringify(u)); } catch (e) { /* */ } pinta({ archivo: u.nombre, cuando: u.ts, porClave: u.porClave, nombres: u.nombres }); }
         catch (e) { der.replaceChildren(el('p', 'pp-err', 'Se subió, pero no pude leer el Excel para el reporte: ' + e.message)); }
       });
       if (pr) {
         const g = el('div', 'ir-grid'); g.append(izq, der); c.append(g); const u0 = ultimo(); pinta(u0);
         // (Willy, 24-nov-2026) el último inventario de Piedras Negras que se subió, aunque se haya subido desde otra computadora
         (async () => { try {
-          const L = (await rpc('mis_inventarios', { p_clave: clave() })).filter((x) => x.almacen === 'Piedras Negras' && /\.xls[xm]?$/i.test(x.nombre || ''));
+          const L = (await rpc('mis_inventarios', { p_clave: clave() })).filter((x) => x.almacen === ALM && /\.xls[xm]?$/i.test(x.nombre || ''));
           const u = L[0]; if (!u || !(Date.parse(u.subido_en) > Date.parse((pr.generado || '') + 'Z')) || (u0 && u0.cuando >= Date.parse(u.subido_en) - 60000 && u0.porClave)) return;
           const f = await rpc('mi_inventario', { p_clave: clave(), p_id: u.id }); if (!f || !f.contenido) return;
           const bin = atob(f.contenido); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
           const R = await window.CPN_INVREP.leer(new Blob([a]));
           pinta({ archivo: u.nombre, cuando: Date.parse(u.subido_en), porClave: R.porClave, nombres: R.nombres });
         } catch (e) { /* sin la función en Supabase se queda con el de la noche */ } })();
-      } else c.append(izq);
+      } else { c.append(izq); c.append(el('p', 'pp-mia', 'El reporte de días de inventario aparece aquí en cuanto tu página reciba la venta del mes (se actualiza cada noche).')); }
       main.append(c); return;
     }
     if (it.id === 'pron') {
@@ -264,6 +269,14 @@
       const fx = s.cli.fichas; const crS = (P.secciones || []).find((q) => q.id === 'crecimiento');
       const ficha = fx && window.CPN_CLIDET ? (id) => window.CPN_CLIDET.abrir(id, { clientes: fx.clientes || [], crecimiento: crS && crS.crec ? [crS.crec] : [], clientes_mes: s.cli.filas, clientes_mes_det: s.cli.det, dinero: P.dinero !== false, sinMargen: !!s.cli.sinMargen }) : null;
       window.CPN_CLI.render(box, { filas: s.cli.filas, det: s.cli.det, okRuta: ok, estado: st.cli, dinero: P.dinero !== false, sinMargen: !!s.cli.sinMargen, ficha });
+      return;
+    }
+    if (s.id === 'recorridos' && s.rec && window.CPN_REC) {   // (Willy, 29-nov-2026) recorridos para Berenice
+      if (s.nota) c.append(el('p', 'pp-mia', s.nota));
+      const box = el('div', 'rc-host'); c.append(box); main.append(c);
+      { const root = document.querySelector('#persona .pp'); if (root) root.classList.add('pp-ancho'); }
+      st.rec = st.rec || { ruta: null, fecha: null, i: 0 };
+      setTimeout(() => window.CPN_REC.render(box, s.rec.filter((o) => ok('Ruta ' + o.ruta)), { dinero: P.dinero !== false, estado: st.rec }), 30);
       return;
     }
     if (s.id === 'envase' && s.mov && window.CPN_ENV) {
@@ -388,9 +401,9 @@
     const COL = ['#1F7A45', '#E0A526', '#3B82C4', '#C2410C', '#8B5CF6', '#0EA5A4', '#DB2777', '#65A30D', '#94A3B8'];
     const w = el('section', 'card pp-mix');
     const h = el('div', 'pp-mix-cab'); h.append(el('h3', null, 'Tu cartera por marca')); w.append(h);
-    const ok = sat >= 0.10;
+    const ok = sat >= 0.13;
     const res = el('div', 'hal-tiles');
-    [['Saturación', Math.round(sat * 100) + '%', 'meta: 10% o más', ok ? 'ok' : 'bad'], ['XX Lager', Math.round((1 - sat) * 100) + '%', 'máximo 90%', ok ? 'ok' : 'bad']].forEach(([k, v, s0, tono]) => { const d = el('div', 'hal-tile ' + tono); d.append(el('span', null, k), el('b', null, v), el('small', null, s0)); res.append(d); });
+    [['Saturación', Math.round(sat * 100) + '%', 'meta: 13% o más', ok ? 'ok' : 'bad'], ['XX Lager', Math.round((1 - sat) * 100) + '%', 'máximo 87%', ok ? 'ok' : 'bad']].forEach(([k, v, s0, tono]) => { const d = el('div', 'hal-tile ' + tono); d.append(el('span', null, k), el('b', null, v), el('small', null, s0)); res.append(d); });
     w.append(res);
     const cuerpo = el('div', 'pp-mix-cuerpo');
     const NS = 'http://www.w3.org/2000/svg';
@@ -409,7 +422,7 @@
     const ley = el('ul', 'pp-ley');
     top.forEach(([n, v], i) => { const li = el('li'); const sw = el('i'); sw.style.background = COL[i % COL.length]; li.append(sw, el('span', null, n), el('b', null, Math.round(v / tot * 100) + '%'), el('small', null, (Math.round(v * 10) / 10).toLocaleString('es-MX') + ' Hl')); ley.append(li); });
     cuerpo.append(svg, ley); w.append(cuerpo);
-    w.append(el('p', 'pp-mia', ok ? 'Vas bien: traes ' + Math.round(sat * 100) + '% de saturación. Mantenlo arriba de 10%.' : 'Te falta saturación: vendes ' + Math.round((1 - sat) * 100) + '% de XX Lager. Ofrece otras marcas para llegar al 10%: unos ' + (Math.round(Math.max(0, (0.10 * tot - (tot - xx)) / 0.9) * 10) / 10) + ' Hl más de otras marcas.'));
+    w.append(el('p', 'pp-mia', ok ? 'Vas bien: traes ' + Math.round(sat * 100) + '% de saturación. Mantenlo arriba de 13%.' : 'Te falta saturación: vendes ' + Math.round((1 - sat) * 100) + '% de XX Lager. Ofrece otras marcas para llegar al 13%: unos ' + (Math.round(Math.max(0, (0.13 * tot - (tot - xx)) / 0.87) * 10) / 10) + ' Hl más de otras marcas.'));
     w.append(el('p', 'pp-mia', 'Hectolitros del mes. Saturación = todo lo que no es XX Lager.'));
     return w;
   }
@@ -511,11 +524,12 @@
   /* ---------- Hallazgos (solo lo que se encontró; sin recomendaciones) ---------- */
   const GRAV = { alta: ['Importante', 'bad'], media: ['Revisar', 'warn'], baja: ['Para saber', 'ok'] };
   async function pintarHallazgos(v) {
-    const H0 = await rpc('mis_hallazgos', { p_clave: clave() });
+    // (Willy, 29-nov-2026) el aviso de Abasto (programado y pronosticado vs. venta) ya no le sale a nadie del equipo; el pronóstico lo hace Willy
+    const H0 = ((await rpc('mis_hallazgos', { p_clave: clave() })) || []).filter((h) => !/^abasto$/i.test(h.tipo || h.tipo_hallazgo || '') && !/programado y pronosticado/i.test(h.titulo || ''));
     v.replaceChildren();
     // (Willy, 24-nov-2026) el mismo centro de hallazgos del admin: periodo, ruta, categoría, tipo, gravedad, búsqueda y orden
     if (window.CPN_HAL) {
-      v.append(el('p', 'pp-mia', 'Lo que encontró el análisis de la noche en tu área. Filtra por día, semana o mes, ruta, categoría y gravedad.'));
+      v.append(el('p', 'pp-mia', 'Lo que encontró el análisis de la noche en tu área. Rojo: atender hoy · Amarillo: revisar · Verde: para saber. Usa las flechas para cambiar de día.'));
       const box = st.halBox || (st.halBox = el('div')); v.append(box);
       window.CPN_HAL.centro(box, window.CPN_HAL.dePersona(H0), {});
       return;
@@ -527,21 +541,33 @@
   const EST = { abierta: ['Pendiente', 'warn'], devuelta: ['Te la regresaron', 'bad'], respondida: ['Enviada · Willy la revisa', 'ok'], aprobada: ['Cerrada', 'ok'] };
   const DATO = { ruta: 'Ruta', fecha: 'Fecha', cliente: 'Cliente', hora: 'Hora', venta_fecha: 'Venta del', monto: 'Monto', cajas: 'Cajas', producto: 'Producto' };
   async function pintarTareas(v) {
-    const T = await rpc('mis_tareas', { p_clave: clave() });
+    // (Willy, 29-nov-2026) las tareas fijas de días que todavía no llegan no se muestran
+    const T = (await rpc('mis_tareas', { p_clave: clave() })).filter((t) => !(t.tipo === 'fija' && t.datos && t.datos.fecha > hoy()));
     v.replaceChildren();
     const abiertas = T.filter((t) => t.estado === 'abierta' || t.estado === 'devuelta');
     const res = el('p', 'pp-res'); res.textContent = abiertas.length ? (abiertas.length === 1 ? 'Tienes 1 tarea pendiente.' : 'Tienes ' + abiertas.length + ' tareas pendientes.') : 'No tienes tareas pendientes. Buen trabajo.';
     v.append(res);
     T.forEach((t) => {
       const c = el('article', 'card pp-t'); const cab = el('div', 'pp-cab');
-      const [et, cls] = EST[t.estado] || [t.estado, '']; cab.append(el('span', 'pill ' + cls, et));
+      const [et, cls] = t.tipo === 'fija' && t.estado === 'respondida' ? ['Hecha ✓', 'ok'] : (EST[t.estado] || [t.estado, '']); cab.append(el('span', 'pill ' + cls, et)); if (t.tipo === 'fija') cab.append(el('span', 'pill', 'Fija'));
       if (t.fecha_limite && (t.estado === 'abierta' || t.estado === 'devuelta')) { const venc = t.fecha_limite < hoy(); cab.append(el('span', 'pp-lim' + (venc ? ' bad' : ''), (venc ? 'Venció ' : 'Para el ') + dia(t.fecha_limite))); }
       c.append(cab, el('h3', null, t.titulo));
       if (t.detalle) c.append(el('p', 'pp-det', t.detalle));
       const d = t.datos || {}; const ks = Object.keys(DATO).filter((k) => d[k] != null && d[k] !== '' && (k !== 'monto' || st.yo.rol === 'sistemas'));
       if (ks.length) { const dl = el('dl', 'pp-datos'); ks.forEach((k) => { dl.append(el('dt', null, DATO[k]), el('dd', null, /fecha/.test(k) ? dia(d[k]) : k === 'monto' ? '$' + Number(d[k]).toLocaleString('es-MX', { maximumFractionDigits: 0 }) : String(d[k]))); }); c.append(dl); }
       if (t.estado === 'devuelta' && t.comentario_admin) c.append(el('p', 'pp-coment', 'Willy: ' + t.comentario_admin));
-      if (t.estado === 'abierta' || t.estado === 'devuelta') {
+      if (t.tipo === 'fija' && (t.estado === 'abierta' || t.estado === 'devuelta')) {
+        // Tarea fija: solo palomita y, si quiere, una anotación
+        const f = el('form', 'pp-resp'); const chk = el('label', 'pp-chk'); const cb = el('input'); cb.type = 'checkbox'; chk.append(cb, document.createTextNode(' Ya la hice'));
+        const lab = el('label', null, 'Anotaciones (opcional)'); const ta = el('textarea'); ta.rows = 2; ta.placeholder = 'Algo que Willy deba saber'; lab.append(ta);
+        const btn = el('button', 'pp-btn', 'Guardar'); btn.type = 'submit'; const err = el('p', 'pp-err'); err.hidden = true;
+        f.append(chk, lab, btn, err);
+        f.addEventListener('submit', async (ev) => { ev.preventDefault(); if (!cb.checked) { err.textContent = 'Marca la palomita cuando ya la hayas hecho.'; err.hidden = false; return; }
+          btn.disabled = true; btn.textContent = 'Guardando…'; err.hidden = true;
+          try { await rpc('responder_tarea', { p_clave: clave(), p_id: t.id, p_respuesta: '✔ Hecha' + (ta.value.trim() ? ' · ' + ta.value.trim() : '') }); await pintar(); }
+          catch (e) { err.textContent = e.message; err.hidden = false; btn.disabled = false; btn.textContent = 'Guardar'; } });
+        c.append(f);
+      } else if (t.estado === 'abierta' || t.estado === 'devuelta') {
         const f = el('form', 'pp-resp'); const lab = el('label', null, '¿Qué hiciste?'); const ta = el('textarea'); ta.rows = 3; ta.required = true; ta.placeholder = 'Escribe qué hiciste o qué encontraste'; if (t.respuesta) ta.value = t.respuesta; lab.append(ta);
         const btn = el('button', 'pp-btn', 'Enviar respuesta'); btn.type = 'submit'; const err = el('p', 'pp-err'); err.hidden = true;
         f.append(lab, btn, err);

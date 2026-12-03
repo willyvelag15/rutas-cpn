@@ -90,44 +90,45 @@
     tile(e, 'Ritmo para la meta', hl(x.m.faltaPorDia) + ' Hl', 'por día para llegar a ' + F.int(x.m.metaHl) + ' Hl');
   });
 
+  // (Willy, 29-nov-2026) "Qué hacer hoy" = qué resolver hoy de los hallazgos (nada general de efectividad, meta o atraso)
   dash.draw('hoyAcciones', (ol) => {
     ol.replaceChildren();
-    const x = datosHoy(); if (!x) return;
     const acc = [];
-    // 1. Rutas con problemas ayer
-    x.dia.forEach((r) => {
-      if (r.visHechas && r.efectividad < 0.5) acc.push({ p: 90 + (0.5 - r.efectividad) * 20, tag: r.ruta, txt: 'Hablar con ' + r.vendedor + ': ayer vendió en ' + r.conPedido + ' de ' + r.visHechas + ' visitas (' + pct(r.efectividad) + '). Revisar por qué no le compran.' });
-      if (r.visProg && r.cumplimiento < 0.7) acc.push({ p: 85, tag: r.ruta, txt: r.vendedor + ' hizo ' + r.progHechas + ' de ' + r.visProg + ' visitas programadas. Confirmar que hoy termine su ruta completa.' });
-      if (r.inicio && r.inicio > '10:00') acc.push({ p: 60, tag: r.ruta, txt: r.vendedor + ' salió a las ' + r.inicio + '. Pedir que salga antes de las 9:00.' });
+    const vend = {}; rows('diario').forEach((r) => { vend[r.ruta] = r.vendedor; });
+    const H = window.CPN_HAL ? window.CPN_HAL.deAdmin((n) => rows(n)) : [];
+    const fuera = (x) => /cintur/i.test(x.tipo) || (x.ruta === 5 && /dos tickets|duplicad/i.test(x.tipo)) || x.cat === 'clientes' || /^cerca$|dispositivo|no subió/i.test(x.tipo);
+    const fechas = H.map((x) => String(x.fecha || '').slice(0, 10)).filter(Boolean).sort();
+    const ult = fechas[fechas.length - 1];
+    const desde = ult ? new Date(new Date(ult + 'T12:00').getTime() - 86400000).toISOString().slice(0, 10) : '';
+    H.filter((x) => !fuera(x) && (x.grav === 'alta' || x.grav === 'media') && String(x.fecha || '').slice(0, 10) >= desde).forEach((x) => {
+      const que = x.accion ? x.accion.replace(/^(URGENTE|Revisar):\s*/i, '') : '';
+      acc.push({ p: (x.grav === 'alta' ? 100 : 60) + Math.min(30, (x.monto || 0) / 1000), tag: x.ruta ? 'Ruta ' + x.ruta : (x.cat === 'envase' ? 'Envase' : 'Bodega'),
+        k: x.clienteId ? x.ruta + '|' + x.clienteId + '|' + String(x.fecha).slice(0, 10) : null, cab: x.cliente ? x.cliente + ' — ' : '', tipos: [x.tipo],
+        cola: (x.fecha ? ' (' + F.dia(String(x.fecha).slice(0, 10)) + (x.hora && !x.clienteId ? ' ' + x.hora : '') + ')' : '') + (x.monto ? ' · ' + money(x.monto) : '') + '.',
+        que: que || (x.detalle || '') });
     });
-    // 2. Ruta más atrasada contra su meta
-    const mr = rows('mesRuta').filter((r) => r.ruta !== 'TOTAL');
-    if (mr.length) {
-      const peor = mr.slice().sort((a, b) => a.avance / a.esperado - b.avance / b.esperado)[0];
-      if (peor.avance < peor.esperado * 0.9) acc.push({ p: 80, tag: peor.ruta, txt: 'Es la ruta más atrasada: lleva ' + pct(peor.avance) + ' de su meta y debería ir en ' + pct(peor.esperado) + '. Necesita ' + hl(peor.faltaPorDia) + ' Hl por día para llegar.' });
-    }
-    // 3. Clientes en riesgo que más dinero dejan de dar
-    rows('clientes').filter((c) => c.estado === 'En riesgo' && RUTAS7.includes(c.ruta)).sort((a, b) => b.perdidaMes - a.perdidaMes).slice(0, 3).forEach((c) => {
-      acc.push({ p: 70 + Math.min(20, c.perdidaMes / 500), tag: c.ruta, txt: 'Visitar a ' + c.negocio + ': bajó de ' + hl(c.hlMesAntes) + ' a ' + hl(c.hlMes3) + ' Hl al mes: se dejan de vender ' + money(c.ventaPerdidaMes || 0) + ' al mes (' + money(c.perdidaMes) + ' de margen).' });
+    // Recorridos del último día: visitas registradas sin ir y clientes que le tocaban y el camión ni pasó
+    const R = rows('recorridos_dia'); const uR = R.map((o) => o.fecha).sort().slice(-1)[0];
+    R.filter((o) => o.fecha === uR).forEach((o) => {
+      const malas = (o.v || []).filter((x) => x.est === 'lote' || x.est === 'no');
+      const rojas = (o.faltan || []).filter((f) => f.est === 'nopar' || f.est === 'nopaso');
+      const ru = 'Ruta ' + o.ruta, ve = vend[ru] || '';
+      if (malas.length) acc.push({ p: 95 + malas.length, tag: ru, txt: malas.length + ' visita' + (malas.length > 1 ? 's' : '') + ' registrada' + (malas.length > 1 ? 's' : '') + ' sin que el camión fuera (' + F.dia(uR) + '): ' + malas.slice(0, 4).map((x) => x.cli).join(', ') + (malas.length > 4 ? '…' : '') + '.',
+        que: 'Preguntar a ' + (ve || 'el vendedor') + ' y llamar a esos clientes para confirmar si los visitó. Detalle en Operación › Recorridos.' });
+      if (rojas.length) acc.push({ p: 75, tag: ru, txt: rojas.length + ' cliente' + (rojas.length > 1 ? 's' : '') + ' que le tocaba' + (rojas.length > 1 ? 'n' : '') + ' y el camión ni se bajó: ' + rojas.slice(0, 4).map((f) => f.cli).join(', ') + (rojas.length > 4 ? '…' : '') + '.',
+        que: 'Que ' + (ve || 'el vendedor') + ' los visite hoy.' });
     });
-    // 4. Bono
-    const bcfg0 = rows('bono')[0]; const bono = bcfg0 ? rows('bonoRuta').filter((r) => r.id === bcfg0.id) : [];
-    if (bono.length && bcfg0) {
-      const lider = bono[0]; const lejos = bono.filter((r) => !r.llega).sort((a, b) => a.proyeccion - b.proyeccion)[0];
-      acc.push({ p: 55, tag: 'Bono', txt: 'Bono ' + bcfg0.producto + ': va ganando ' + lider.ruta + ' (' + lider.vendedor + ') con ' + F.hl(lider.cajas) + ' cajas.' + (lejos ? ' ' + lejos.ruta + ' no llegaría al mínimo de ' + bcfg0.minimo + ' cajas a este ritmo.' : '') });
-    }
-    // 5. Hueco de producto más grande
-    const act = rows('clientes').filter((c) => !['Inactivo', 'Perdido'].includes(c.estado) && RUTAS7.includes(c.ruta));
-    if (act.length) {
-      const cnt = {}; act.forEach((c) => c.huecosFoco.forEach((h) => { const k = c.ruta + '|' + h; cnt[k] = (cnt[k] || 0) + 1; }));
-      const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
-      if (best) { const [ru, prod] = best[0].split('|'); acc.push({ p: 50, tag: ru, txt: best[1] + ' clientes activos de ' + ru + ' no compran ' + prod + '. Darle al vendedor la lista (sección Productos) para ofrecerlo.' }); }
-    }
-    acc.sort((a, b) => b.p - a.p).slice(0, 7).forEach((a) => {
-      const li = el('li'); const p = el('span', 'pill ' + (a.p >= 80 ? 'bad' : a.p >= 60 ? 'warn' : 'ok'), a.tag); if (a.tag.startsWith('Ruta')) { p.style.color = rutaColor(a.tag); }
-      li.append(p, el('span', null, a.txt)); ol.append(li);
+    // un renglón por cliente y día aunque tenga varios hallazgos
+    const uno = new Map();
+    acc.forEach((a) => { const k = a.k || Math.random(); const u = uno.get(k); if (!u) { uno.set(k, a); return; }
+      u.p = Math.max(u.p, a.p); u.tipos.push(...a.tipos); u.monto = Math.max(u.monto || 0, a.monto || 0); });
+    const lista = [...uno.values()].map((a) => (a.tipos ? Object.assign(a, { txt: a.cab + [...new Set(a.tipos)].join(' + ') + a.cola }) : a));
+    lista.sort((a, b) => b.p - a.p).slice(0, 12).forEach((a) => {
+      const li = el('li'); const p = el('span', 'pill ' + (a.p >= 90 ? 'bad' : 'warn'), a.tag); if (a.tag.startsWith('Ruta')) { p.style.color = rutaColor(a.tag); }
+      const t = el('span'); t.append(document.createTextNode(a.txt)); if (a.que) { t.append(el('br')); const q = el('b', null, 'Qué hacer: '); t.append(q, document.createTextNode(a.que)); }
+      li.append(p, t); ol.append(li);
     });
-    if (!ol.children.length) ol.append(el('li', null, 'Todo en orden: ninguna ruta tuvo alertas ayer.'));
+    if (!ol.children.length) ol.append(el('li', null, 'Nada urgente que resolver hoy de los hallazgos.'));
   });
 
   dash.draw('hoySemana', (ul) => {

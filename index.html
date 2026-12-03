@@ -70,7 +70,14 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .pp-datos{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:13px}.pp-datos dt{color:var(--color-fg-muted)}.pp-datos dd{margin:0}
 .pp-coment{margin:0;padding:8px 10px;border-radius:10px;background:var(--bar-bg,#eee);font-size:13px}
 .pp-mia{margin:0;font-size:13px;color:var(--color-fg-muted)}
+.al-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin:6px 0 12px}
+.al-campo{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--color-fg-muted)}
+.al-campo select{min-width:260px}
+.al-acc{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.al-nota{font-size:13px;color:var(--color-fg-muted);margin:0 0 8px}
 .pp-resp,.eq-form{display:flex;flex-direction:column;gap:8px}
+.pp-resp label.pp-chk{flex-direction:row;align-items:center;gap:10px;font-size:17px;font-weight:600;color:var(--color-fg)}
+.pp-resp label.pp-chk input{width:26px;height:26px;padding:0;flex:none}
 .pp-resp label,.eq-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--color-fg-muted)}
 .pp-resp textarea,.pp-resp input,.eq-form input,.eq-form textarea,.eq-form select,.eq-sel,.eq-acc input{font:inherit;font-size:16px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
 .pp-btn{font:inherit;font-size:15px;font-weight:600;border:0;border-radius:12px;padding:12px 16px;background:var(--g,#0E5A33);color:#fff;cursor:pointer}
@@ -286,6 +293,8 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .rc-det-cab{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.rc-det-cab h4{margin:0;font-size:17px}.rc-det-cab small{color:var(--color-fg-muted)}
 .rc-x{font:inherit;font-size:13px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);border-radius:999px;padding:6px 12px;cursor:pointer}
 .rc-mix{display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:16px;align-items:start}@media (max-width:700px){.rc-mix{grid-template-columns:1fr}}
+svg.donut-svg,#persona svg.donut-svg{width:min(300px,100%);height:auto;flex:0 0 auto;stroke:none;margin:0 auto}
+.donut{justify-content:center}.donut .dlegend{flex:1 1 260px}
 svg.rc-dona{width:100%;height:auto;max-width:220px;margin:0 auto;display:block;stroke:none}
 .rc-dona-v{font-size:22px;font-weight:700;fill:var(--color-fg)}.rc-dona-k{font-size:11px;fill:var(--color-fg-muted)}
 .rc-sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
@@ -455,6 +464,65 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 .pr-add:hover{color:var(--color-fg)}
 .pr-addv{min-height:72px;font-size:14px}
 .pp-det summary{cursor:pointer;font-size:13px;color:var(--color-fg-muted);margin-top:8px}
+.iv-tabs{display:flex;flex-wrap:wrap;gap:6px}.iv-tab{border:1px solid var(--color-border,#444);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.iv-tab.on{background:#30a46c;border-color:#30a46c;color:#fff;font-weight:600}.iv-sem{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}.iv-r{background:#F4C7C3;color:#9C0006}.iv-a{background:#FFEB9C;color:#7F6000}.iv-v{background:#C6EFCE;color:#006100}
+
+/* (29-nov) logo nuevo de CPN, circular */
+.logo,.cpn-badge{background:#0d0d0d!important;box-shadow:none!important;overflow:hidden;padding:0}
+.logo img,.cpn-badge img{width:100%;height:100%;display:block;border-radius:50%}
+#persona .cpn-badge,#persona .pp-top .cpn-badge{width:56px;height:56px}
+
+.hc-mx{padding:0 12px 12px;display:grid;gap:8px}.hc-mx-sc{overflow:auto;max-height:520px;border-radius:10px;border:1px solid var(--color-border-line,#333)}
+.hc-mx-t{border-collapse:collapse;width:100%;font-size:13px}.hc-mx-t th{position:sticky;top:0;background:#1c1f1c;font-weight:600;padding:8px 6px;text-align:center;white-space:nowrap}.hc-mx-t th:first-child{text-align:left}
+.hc-mx-t td{padding:6px;border-top:1px solid rgba(255,255,255,.06);text-align:center;white-space:nowrap}.hc-mx-t td.hc-mx-n{text-align:left;white-space:normal;min-width:200px}
+.mx-no{color:#e5484d;font-weight:700}.mx-dt{color:#E9B949;font-size:12px}.mx-c{color:var(--color-fg-muted)}.hc-mx-t tbody tr:hover{background:rgba(255,255,255,.04)}
+.hc-click{cursor:pointer}.hc-click:hover{border-color:rgba(255,255,255,.25)}.hc-vermapa{background:#4C8DF6!important;color:#fff!important;border-color:transparent!important}
+.hc-modal{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
+.hc-modal-c{width:min(1000px,100%);height:min(86vh,760px);background:#161916;border-radius:16px;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;border:1px solid #333}
+.hc-modal-h{display:flex;align-items:center;gap:12px;padding:12px 16px}.hc-modal-h>div{flex:1;display:grid}.hc-modal-h small{color:var(--color-fg-muted)}
+.hc-modal-x{font:inherit;font-size:18px;width:38px;height:38px;border-radius:10px;border:1px solid #444;background:transparent;color:inherit;cursor:pointer}
+.hc-modal-m{min-height:300px}.hc-modal-l{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 16px;font-size:13px}.hc-modal-l span{display:inline-flex;align-items:center;gap:6px}.hc-modal-l i{width:12px;height:12px;border-radius:50%}
+.hc-tt{font-weight:700;font-size:12px}.hc-tt-d{background:#e5484d;color:#fff;border:0}.hc-tt-d::before{display:none}.hc-tt-k{background:#E9B949;color:#1a1a1a}
+.rc-int{border:1px solid #333;border-radius:12px;padding:12px 16px;margin-bottom:12px;display:grid;gap:8px}.rc-int h4{margin:0;font-size:15px}
+.rc-int ul{margin:0;padding-left:18px;display:grid;gap:3px;font-size:13.5px;line-height:1.45}.rc-int-d{color:var(--color-fg-muted)}
+.rc-int-c b{display:block;font-size:13.5px;margin-bottom:2px}.rc-int-c.bien b{color:#3fb950}.rc-int-c.mal b{color:#ff6b6b}
+.rc-int-con{margin:2px 0 0;font-weight:700;font-size:14px;padding:8px 10px;border-radius:8px}.rc-int-con.mal{background:rgba(229,72,77,.12);color:#ffb3b5}.rc-int-con.bien{background:rgba(63,185,80,.12);color:#9be3a9}
+/* (29-nov) recorridos */
+.rc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}.rc-bar .hc-hoy{min-width:220px;text-transform:capitalize}
+.rc-res{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.rc-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.05);font-size:13px}.rc-chip i{width:10px;height:10px;border-radius:50%}
+.rc-body{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px}.rc-map{height:min(72vh,640px);min-height:380px;border-radius:12px;overflow:hidden}
+.rc-der{display:grid;grid-template-rows:auto auto minmax(160px,1fr) auto auto;gap:8px;max-height:min(72vh,640px);min-height:380px}
+.rc-ctl{display:flex;align-items:center;gap:6px}.rc-ctl .rc-btn{padding:8px 10px;white-space:nowrap}.rc-btn{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #444;background:transparent;color:inherit;cursor:pointer}.rc-btn:disabled{opacity:.3;cursor:default}.rc-lab{margin:0 auto;font-size:14px}
+.rc-ficha{border:1px solid #333;border-radius:12px;padding:10px 12px;display:grid;gap:3px}.rc-f-top{display:flex;gap:8px;align-items:center}.rc-f-n{min-width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111}
+.rc-f-m{margin:0;font-size:13px;color:var(--color-fg-muted)}.rc-f-est{margin:4px 0 0;font-size:14px;display:grid;gap:2px}.rc-f-txt{color:var(--color-fg);font-weight:400;font-size:13px;line-height:1.4}
+.rc-lista,.rc-falt{list-style:none;margin:0;padding:0;overflow:auto;display:grid;gap:2px;align-content:start}
+.rc-lista li,.rc-falt li{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:13px}.rc-lista li:hover,.rc-falt li:hover{background:rgba(255,255,255,.05)}.rc-lista li.act{background:rgba(76,141,246,.18)}
+.rc-lista li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#111}.rc-lista small,.rc-falt small{color:var(--color-fg-muted);font-size:11.5px}
+.rc-falt li i{width:12px;height:12px;border-radius:50%;background:#ff2d2d;justify-self:center}.rc-falt-h{margin:6px 0 0;font-size:13px;color:#ff6b6b}.rc-falt{max-height:150px}
+.rc-pin span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #fff;font:800 11px/1 sans-serif;color:#111;box-shadow:0 1px 4px rgba(0,0,0,.4)}.rc-pin.rc-act span{transform:scale(1.35);box-shadow:0 0 0 4px rgba(76,141,246,.6)}
+@media(max-width:900px){.rc-body{grid-template-columns:1fr}.rc-der{max-height:none}.rc-map{height:55vh}}
+/* (29-nov) hallazgos: semáforo limpio */
+.hc2{gap:14px}
+.hc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hc-bar .hc-q{flex:1 1 220px;margin:0;min-width:180px}.hc-bar .vc-sel{min-height:38px}
+.hc-nav{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--color-border-line,#444);border-radius:12px;padding:2px 4px}
+.hc-hoy{min-width:118px;text-align:center;text-transform:capitalize;font-size:14px}
+.hc-fl{font:inherit;font-size:20px;line-height:1;width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:inherit;cursor:pointer}.hc-fl:hover:not(:disabled){background:rgba(255,255,255,.08)}.hc-fl:disabled{opacity:.25;cursor:default}
+.hc-sem{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hc-luz{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"i t n" "i s n";align-items:center;column-gap:12px;padding:14px 16px;border-radius:14px;border:1px solid var(--color-border-line,#333);text-decoration:none;color:inherit}
+.hc-luz i{grid-area:i;width:16px;height:16px;border-radius:50%}.hc-luz span{grid-area:t;font-weight:700}.hc-luz small{grid-area:s;color:var(--color-fg-muted);font-size:12px}.hc-luz b{grid-area:n;font-size:30px;font-family:var(--font-anthropic-serif);font-weight:400}
+.hc-luz.s-rojo i,.hc-sec.s-rojo>summary i{background:#e5484d;box-shadow:0 0 10px rgba(229,72,77,.6)}.hc-luz.s-amar i,.hc-sec.s-amar>summary i{background:#E9B949}.hc-luz.s-verde i,.hc-sec.s-verde>summary i{background:#3fb950}
+.hc-luz.s-rojo{background:rgba(229,72,77,.08)}
+.hc-sec{border-radius:14px;border:1px solid var(--color-border-line,#333);padding:4px 12px 10px}
+.hc-sec>summary{display:flex;align-items:center;gap:10px;padding:10px 2px;cursor:pointer;font-weight:700;font-size:16px;list-style:none}.hc-sec>summary::-webkit-details-marker{display:none}
+.hc-sec>summary i{width:12px;height:12px;border-radius:50%;flex:none}.hc-sec>summary b{margin-left:auto;font-weight:400;color:var(--color-fg-muted)}
+.hc-sec-2{opacity:.85}.hc-sec-2>summary{font-weight:500;font-size:14px;color:var(--color-fg-muted)}
+.hc-grupos{display:grid;gap:6px}
+.hc-grupo{border-radius:10px;background:rgba(255,255,255,.03)}
+.hc-grupo>summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none}.hc-grupo>summary::-webkit-details-marker{display:none}
+.hc-grupo>summary::before{content:'›';display:inline-block;width:10px;transition:transform .15s;color:var(--color-fg-muted)}.hc-grupo[open]>summary::before{transform:rotate(90deg)}
+.hc-gt{font-weight:600}.hc-gn{font-size:13px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.08)}.hc-gr{font-size:12px;color:var(--color-fg-muted)}.hc-gm{margin-left:auto;font-weight:700}
+.hc-grupo .hc-lista{padding:0 10px 10px}
+.hc2 .hc-card{padding:8px 12px;gap:2px}.hc2 .hc-cab{flex-wrap:nowrap}.hc2 .hc-tit{font-size:14.5px;margin:0}
+@media(max-width:640px){.hc-sem{gap:6px}.hc-luz{grid-template-columns:auto 1fr;grid-template-areas:"i t" "n n";padding:8px 10px;column-gap:6px}.hc-luz small{display:none}.hc-luz span{font-size:13px}.hc-luz b{font-size:24px}.hc-luz i{width:11px;height:11px}}
 </style>
 <link rel="stylesheet" href="leaflet.css">
 <script src="d3.min.js"></script>
@@ -580,11 +648,18 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 .gvbars .bar.thin{height:6px}
 .gvv{text-align:right}.gvv b{display:block;font-variant-numeric:tabular-nums}.gvv small{font-size:11px;color:var(--color-fg-muted)}
 </style>
+<style>
+.pm{display:flex;gap:14px;align-items:center}.pm-dona{width:150px;height:150px;flex:none}
+.pm-l{list-style:none;margin:0;padding:0;display:grid;gap:5px;flex:1;min-width:0;font-size:13px}
+.pm-l li{display:grid;grid-template-columns:10px minmax(0,1fr) auto 42px;align-items:center;gap:7px}
+.pm-l i{width:10px;height:10px;border-radius:3px}.pm-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-l small{color:var(--color-fg-muted);font-size:11.5px;white-space:nowrap}.pm-l b{text-align:right;font-variant-numeric:tabular-nums}
+</style>
 </head>
 <body>
 <section id="login" hidden>
   <form class="caja" id="form-login" autocomplete="on">
-    <div class="logo" aria-hidden="true">CPN</div>
+    <div class="logo" aria-hidden="true"><img src="logo-cpn.png" alt="" width="84" height="84"></div>
     <h1>Rutas CPN</h1>
     <p>Comercializadora de Piedras Negras</p>
     <label>Correo<input id="correo" type="email" autocomplete="username" required inputmode="email"></label>
@@ -596,7 +671,7 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 </section>
 <section id="persona" hidden>
 <div class="cpn pp">
-  <header class="pp-top"><div class="cpn-badge" aria-hidden="true">CPN</div><div><b id="pp-nombre">Rutas CPN</b><small id="pp-area">Comercializadora de Piedras Negras</small></div></header>
+  <header class="pp-top"><div class="cpn-badge" aria-hidden="true"><img src="logo-cpn.png" alt="" width="44" height="44"></div><div><b id="pp-nombre">Rutas CPN</b><small id="pp-area">Comercializadora de Piedras Negras</small></div></header>
   <form class="caja pp-caja" id="pp-form" hidden autocomplete="off">
     <h1>Código de acceso</h1>
     <p>Escribe el código que te dio Willy.</p>
@@ -616,9 +691,10 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 <main id="app" hidden>
 <div class="shell">
 <aside class="side" id="side" aria-label="Módulos">
-<div class="side-brand"><div class="cpn-badge" aria-hidden="true">CPN</div><div><b>Rutas CPN</b><small>Comercializadora de Piedras Negras</small></div></div>
+<div class="side-brand"><div class="cpn-badge" aria-hidden="true"><img src="logo-cpn.png" alt="" width="44" height="44"></div><div><b>Rutas CPN</b><small>Comercializadora de Piedras Negras</small></div></div>
 <div class="side-g"><p>Resumen</p>
 <button type="button" data-vista="hoy" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Hoy</span></button>
+<button type="button" data-vista="hallazgos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Hallazgos</span></button>
 <button type="button" data-vista="empresa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg><span>Empresa</span></button>
 <button type="button" data-vista="global" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Rutas</span></button>
 <button type="button" data-vista="pronostico" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-8"/><circle cx="19" cy="6" r="1.6"/></svg><span>Pronóstico</span></button>
@@ -633,6 +709,7 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 <button type="button" data-vista="semana" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Semana</span></button>
 <button type="button" data-vista="tickets" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4a2 2 0 0 0 0 4v6H4v-6a2 2 0 0 0 0-4z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg><span>Tickets</span></button>
 <button type="button" data-vista="mercado" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa de mercado</span></button>
+<button type="button" data-vista="inventarios" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V10h6v10M13 20V6h6v14"/></svg><span>Inventarios</span></button>
 <button type="button" data-vista="cierre" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4v5M8 14l3 3 5-6"/></svg><span>Cierre del mes</span></button>
 <button type="button" data-vista="temporada" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 4 8-9"/><path d="M14 6h6v6"/></svg><span>Temporada</span></button>
 <button type="button" data-vista="vendedores" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0M16 4l1.5 1.5L20 3"/></svg><span>Vendedores</span></button>
@@ -648,9 +725,10 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 <button type="button" data-vista="utilidad" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1.2-1.7-2-3-2-1.7 0-3 1-3 2.3 0 3 6 1.7 6 4.7 0 1.3-1.3 2.3-3 2.3-1.4 0-2.6-.8-3-2M12 6v1.5M12 16.5V18"/></svg><span>Margen</span></button>
 <button type="button" data-vista="bono" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 21h8M9 17h6"/></svg><span>Bono</span></button>
 <button type="button" data-vista="bonificacion" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5z"/></svg><span>Bonificación</span></button>
-<button type="button" data-vista="envase" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM3 8l2-4h14l2 4M8 8v12M16 8v12M12 8v12"/></svg><span>Envase</span></button>
+<button type="button" data-vista="envase" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM3 8l2-4h14l2 4M8 8v12M16 8v12M12 8v12"/></svg><span>Envase</span></button>
 </div>
 <div class="side-g"><p>Operación</p>
+<button type="button" data-vista="recorridos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h6a4 4 0 0 0 0-8h-2a4 4 0 0 1 0-8h6"/></svg><span>Recorridos</span></button>
 <button type="button" data-vista="mapa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Mapa de visitas</span></button>
 <button type="button" data-vista="flotilla" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16V6h11v10M13 9h4.5l3.5 4v3h-8"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></svg><span>Flotilla</span></button>
 <button type="button" data-vista="motum" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Reportes Motum</span></button>
@@ -795,19 +873,8 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
       </div>
       <div class="card wide">
         <h3>Qué hacer hoy</h3>
-        <p class="note">Acciones ordenadas por lo que más dinero mueve. Salen de la venta de ayer, la meta del mes, el bono y los clientes de la megabase.</p>
+        <p class="note">Lo que hay que resolver hoy de los hallazgos de ayer y antier: lo urgente primero y lo de más dinero arriba. Cada uno dice qué hacer.</p>
         <ol class="acciones" data-draw="hoyAcciones"></ol>
-        <ol class="acciones hoy-dir" data-draw="hoyAlertasDir"></ol>
-      </div>
-      <div class="card wide hal-card">
-        <h3>Hallazgos · análisis de la IA</h3>
-        <p class="note">Todo lo que encontró el análisis en un solo lugar: ventas y tickets dudosos, venta capturada lejos del negocio o a otra hora que el camión, alertas de las cámaras Motum, paradas sin cliente, clientes y saturación, y ventas sin liquidar. Filtra por día, semana o mes, ruta, categoría, tipo y gravedad.</p>
-        <div data-draw="hallazgosResumen"></div>
-        <div data-draw="hallazgosLista"></div>
-        <h4 class="hal-sub">Liquidación día por día</h4>
-        <p class="note">Cada día de venta (Scorecard de Power Sales) contra las liquidaciones de Power Sales que lo cubren. Se empatan por importe exacto y por la hora real en que se capturó la liquidación, no por la fecha que pone Power Sales (a veces pone el día siguiente aunque se liquidó esa misma noche). "Sin liquidación" solo sale si ningún pago lo cubre.</p>
-        <div data-draw="liqCruce"></div>
-        <div data-draw="hallazgosGps"></div>
       </div>
       <div class="card">
         <h3>Hectolitros por día</h3>
@@ -832,6 +899,21 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
     </div>
   </section>
 
+
+  <section id="v-hallazgos" data-vista-sec="hallazgos" hidden>
+    <div class="grid">
+      <div class="card wide hal-card">
+        <h3>Hallazgos · análisis de la IA</h3>
+        <p class="note">Todo lo que encontró el análisis en un solo lugar: ventas y tickets dudosos, venta capturada lejos del negocio o a otra hora que el camión, alertas de las cámaras Motum, clientes y saturación, y ventas sin liquidar. Filtra por día, semana o mes, ruta, categoría, tipo y gravedad.</p>
+        <div data-draw="hallazgosResumen"></div>
+        <div data-draw="hallazgosLista"></div>
+        <h4 class="hal-sub">Liquidación día por día</h4>
+        <p class="note">Cada día de venta (Scorecard de Power Sales) contra las liquidaciones de Power Sales que lo cubren. Se empatan por importe exacto y por la hora real en que se capturó la liquidación, no por la fecha que pone Power Sales (a veces pone el día siguiente aunque se liquidó esa misma noche). "Sin liquidación" solo sale si ningún pago lo cubre.</p>
+        <div data-draw="liqCruce"></div>
+        <div data-draw="hallazgosGps"></div>
+      </div>
+    </div>
+  </section>
 
   <section id="v-pronostico" data-vista-sec="pronostico" hidden>
     <div class="grid">
@@ -1006,6 +1088,7 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
           <button type="button" data-cartera="Ruta 2" aria-pressed="false">R2</button>
           <button type="button" data-cartera="Ruta 3" aria-pressed="false">R3</button>
           <button type="button" data-cartera="Ruta 4" aria-pressed="false">R4</button>
+          <button type="button" data-cartera="Ruta 5" aria-pressed="false">R5</button>
           <button type="button" data-cartera="Ruta 6" aria-pressed="false">R6</button>
           <button type="button" data-cartera="Ruta 7" aria-pressed="false">R7</button>
           <button type="button" data-cartera="Ruta 13" aria-pressed="false">R13</button>
@@ -1102,7 +1185,7 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
       <button type="button" data-bono="au24" aria-pressed="false">Lata 24 oz</button>
       <button type="button" data-bono="indio" aria-pressed="false">Indio cuarto</button>
     </div>
-    <div class="cpn-hero" style="margin-top: var(--cds-gap-md)">
+    <div class="cpn-hero" hidden style="margin-top: var(--cds-gap-md)">
       <p class="eyebrow">Bono del mes · <span data-draw="bonoProd">—</span></p>
       <h2 data-draw="bonoTitulo">—</h2>
       <p class="take" data-draw="bonoTake">—</p>
@@ -1272,6 +1355,15 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
       </div>
     </div>
   </section>
+  <section id="v-inventarios" data-vista-sec="inventarios" hidden>
+    <div class="grid">
+      <div class="card wide">
+        <h3>Inventarios</h3>
+        <p class="note">Los dos almacenes y los camiones de cada ruta: días de inventario, cuándo se acaba cada producto y qué trae cada camión.</p>
+        <div data-draw="inventariosTodo"></div>
+      </div>
+    </div>
+  </section>
   <section id="v-cierre" data-vista-sec="cierre" hidden>
     <div class="grid">
       <div class="card wide">
@@ -1315,6 +1407,13 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
     </div>
   </section>
 
+  <section id="v-recorridos" data-vista-sec="recorridos" hidden>
+    <div class="grid"><div class="card wide">
+      <h3>Recorrido del camión, visita por visita</h3>
+      <p class="note">Elige ruta y día. Avanza de una visita a la siguiente. Verde: el camión paró en el negocio o se estacionó a la vuelta. Amarillo: fue a una hora y capturó a otra. Naranja: solo pasó sin detenerse. Morado: revisar la ubicación del cliente. Rojo: el camión no fue o los tickets se capturaron en bola. Puntos sin número: clientes que le tocaban ese día y no tienen visita; amarillo si el camión sí paró ahí pero no hay pedido, rojo si pasó sin bajarse o ni siquiera pasó.</p>
+      <div data-draw="recorridos"></div>
+    </div></div>
+  </section>
   <section id="v-mapa" data-vista-sec="mapa" hidden>
     <div class="grid">
       <div class="card wide">
@@ -1372,13 +1471,18 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
         <p class="note">Primero las que ya respondieron y esperan tu revisión. Aprueba para cerrarla o devuélvela con un comentario.</p>
         <div data-draw="eqLista"></div>
       </div>
+      <div class="card wide">
+        <h3>Tareas fijas de Rubí y Joselin</h3>
+        <p class="note">Se programan solas. Diario (lunes a sábado): subir el inventario de inicio de día, imprimirlo y archivarlo (Rubí y Joselin) y actualizar en el pizarrón los viajes y el avance de la meta (Rubí). Cada lunes: agregar la frescura en el inventario (Rubí y Joselin) y mandar la programación S+1 a Bryan (Rubí). Los días 10: pedir el comodato de envase (Rubí). Ellas le dan palomita y pueden dejar anotaciones.</p>
+        <div data-draw="eqFijas"></div>
+      </div>
       <div class="card">
         <h3>Nueva tarea</h3>
         <p class="note">Las tareas solo las asignas tú. Le aparece a la persona en su página, con la fecha límite. Los hallazgos de su área los ve por separado, sin recomendaciones.</p>
         <div data-draw="eqNueva"></div>
       </div>
       <div class="card wide">
-        <h3>Inventarios de almacén que sube Rubí</h3>
+        <h3>Inventarios de almacén que suben Rubí y Joselin</h3>
         <p class="note">Piedras Negras y Mixtequilla. Con ellos se arman los días de inventario y el pedido de los lunes.</p>
         <div class="tblwrap" data-draw="eqInventarios"></div>
       </div>
@@ -1409,7 +1513,7 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
     <div class="grid">
       <div class="card wide">
         <h3>Alertas de Motum</h3>
-        <p class="note">Alertas de la cámara (celular, distracción, fatiga, cinturón) y del camión (vueltas bruscas, velocidad, pánico, desconexión del GPS). Cada alerta trae las fotos que tomó la cámara en ese momento: toca una foto para verla grande.</p>
+        <p class="note">Alertas de la cámara (celular, distracción, fatiga) y del camión (vueltas bruscas, velocidad, pánico, desconexión del GPS). Cada alerta trae las fotos que tomó la cámara en ese momento: toca una foto para verla grande.</p>
         <div data-draw="motResumen"></div>
         <div data-draw="motLista"></div>
       </div>
@@ -1422,11 +1526,6 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
         <h3>Ventas registradas después de regresar</h3>
         <p class="note">Ventas que Power Sales registró cuando Motum ya tenía el camión de vuelta en la bodega. Es la señal más clara de un ticket que no se entregó en ese momento. Escoge la ruta para ver el acumulado del mes, el desglose por día con sus clientes y venta por venta.</p>
         <div data-draw="motRegreso"></div>
-      </div>
-      <div class="card wide">
-        <h3>Paradas sin cliente</h3>
-        <p class="note">Paradas de 10 minutos o más donde no hay ningún cliente cerca (a más de 150 m) ni visita registrada. Pueden ser comida o tráfico, pero también venta por fuera.</p>
-        <div data-draw="motParadas"></div>
       </div>
     </div>
   </section>
@@ -1454,30 +1553,14 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
   <section id="v-abasto" data-vista-sec="abasto" hidden>
     <div class="grid">
       <div class="card wide">
-        <h3>Días de inventario</h3>
-        <p class="note">Con el último inventario de Piedras Negras que subió Rubí (almacén + camiones) y la venta diaria del mes. Es el mismo reporte que ella imprime.</p>
-        <div data-draw="almInv"></div>
-      </div>
-      <div class="card wide">
-        <h3>Lo que ya viene · Programa de Franquicias</h3>
-        <p class="note">Pedidos que todavía no llegan (en camino, preliberados, detenidos por crédito o creados). El pronóstico ya los cuenta para no volverlos a pedir.</p>
-        <div data-draw="almPrograma"></div>
-      </div>
-      <div class="card wide">
-        <h3>Pronóstico sugerido S+2</h3>
-        <p class="note">La S+1 ya no se cambia: se queda con lo que se pronosticó. Los ajustes van en el pronóstico de la S+2, que sigue a la meta del mes (meta ÷ 4 por semana, 4 a 5 viajes). "Por meta" = primero lo que le falta a cada producto para cerrar la S+2 con sus días objetivo (empezando por el que tiene menos), y lo que sobra de la meta se reparte según cómo se vende cada producto; en tarimas completas y viajes completos (no hay medios viajes: cada viaje es de 16 o de 18 tarimas).</p>
-        <div data-draw="abaResumen"></div>
-        <div data-draw="abaTabla"></div>
+        <h3>Almacén</h3>
+        <p class="note">Elige el CEDIS y el día del inventario. Desde aquí lo descargas o lo mandas a la programación.</p>
+        <div data-draw="almX"></div>
       </div>
       <div data-solo-admin class="card wide">
-        <h3>Pronósticos que confirmó Rubí</h3>
-        <p class="note">Cada vez que Rubí da "Confirmar y mandar" en su página queda aquí: semana, cuándo lo confirmó, Hl, tarimas, viajes y días objetivo. Toca "Ver" para el detalle por SKU y por viaje, o baja su Excel.</p>
-        <div data-draw="pronConfirmados"></div>
-      </div>
-      <div data-solo-admin class="card wide">
-        <h3>Pronóstico S+2 editable (el mismo que ve Rubí)</h3>
-        <p class="note">Sugerido con el último inventario que subió Rubí. Puedes mover los viajes, cambiar los días objetivo y los Hl, y descargar el Excel con el formato del PRONOSTICO GENERAL.</p>
-        <div data-draw="pronEditable"></div>
+        <h3>Programación S+2</h3>
+        <p class="note">Con el inventario de cada CEDIS, dale Calcular. Puedes mover los viajes y descargar el Excel con el formato del PRONOSTICO GENERAL.</p>
+        <div data-draw="progX"></div>
       </div>
     </div>
   </section>
@@ -1703,7 +1786,7 @@ dash.calc('alertas', {
 
   dash.draw('tablaRutas', (tb) => {
     const g = get('resumenDia'); tb.replaceChildren(); if (g.status !== 'ok') return;
-    g.data.filter((r) => r.ruta !== 'TOTAL' || el.dataset.total).forEach((r) => {
+    g.data.filter((r) => r.ruta !== 'TOTAL' || tb.dataset.total).forEach((r) => {
       const tr = document.createElement('tr');
       const td = (v, cls) => { const c = document.createElement('td'); c.textContent = v; if (cls) c.className = cls; tr.append(c); return c; };
       const k = td(r.ruta); k.style.fontWeight = '600'; k.style.color = window.CPN.routeColor[r.ruta];
@@ -1828,6 +1911,22 @@ dash.calc('alertas', {
     rows.forEach((q) => { const row = document.createElement('div'); row.className = 'brandrow'; const n = document.createElement('span'); n.textContent = q.nombre; const bar = document.createElement('div'); bar.className = 'bar'; const f = document.createElement('i'); f.style.width = (q.hl / max * 100) + '%'; f.style.background = window.CPN.brandColor[q.marca] || 'var(--gold)'; bar.append(f); const c = document.createElement('span'); c.style.textAlign = 'right'; c.style.whiteSpace = 'nowrap'; c.textContent = F.int(q.cajas) + ' cj · ' + q.clientes + ' cl.'; row.append(n, bar, c); el.append(row); });
   };
 
+  // (29-nov) Pastel de marcas de la ruta: dona con el total al centro y la lista con su porcentaje
+  const pastelMarcas = (el, rows) => {
+    el.replaceChildren(); rows = rows.filter((r) => r.hl > 0); if (!rows.length) { nota(el, 'Sin venta este mes.'); return; }
+    const tot = d3.sum(rows, (r) => r.hl), col = (m) => window.CPN.brandColor[m] || '#9AA3AE';
+    const w = document.createElement('div'); w.className = 'pm';
+    const S = 150, svg = d3.select(w).append('svg').attr('class', 'pm-dona').attr('viewBox', `0 0 ${S} ${S}`).attr('role', 'img').attr('aria-label', 'Hectolitros por marca');
+    const g = svg.append('g').attr('transform', `translate(${S / 2},${S / 2})`);
+    const arc = d3.arc().innerRadius(S * 0.3).outerRadius(S * 0.48).cornerRadius(2).padAngle(0.012);
+    g.selectAll('path').data(d3.pie().sort(null).value((r) => r.hl)(rows)).join('path').attr('d', arc).attr('fill', (d) => col(d.data.marca))
+      .append('title').text((d) => d.data.marca + ': ' + F.hl(d.data.hl) + ' Hl (' + F.pct(d.data.hl / tot) + ')');
+    g.append('text').attr('text-anchor', 'middle').attr('y', 2).attr('font-size', 22).attr('font-weight', 700).attr('fill', 'var(--color-fg)').text(F.hl(tot));
+    g.append('text').attr('text-anchor', 'middle').attr('y', 20).attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text('Hl del mes');
+    const ul = document.createElement('ul'); ul.className = 'pm-l';
+    rows.forEach((r) => { const li = document.createElement('li'); const i = document.createElement('i'); i.style.background = col(r.marca); const n = document.createElement('span'); n.textContent = r.marca; const p = document.createElement('b'); p.textContent = F.pct(r.hl / tot); const h = document.createElement('small'); h.textContent = F.hl(r.hl) + ' Hl'; li.append(i, n, h, p); ul.append(li); });
+    w.append(ul); el.append(w);
+  };
   dash.draw('rVend', (el) => {
     const m = one('metas', sel()); el.replaceChildren(); if (!m) { el.textContent = '—'; return; }
     const av = document.createElement('div'); av.className = 'av'; av.style.background = window.CPN.routeColor[m.ruta]; av.style.color = '#fff'; av.textContent = m.ruta.replace('Ruta ', 'R');
@@ -1864,7 +1963,8 @@ dash.calc('alertas', {
   dash.draw('rMotivos', (el) => {
     const g = get('motivos'); el.replaceChildren(); if (g.status !== 'ok') return;
     const x5 = R5(); titulo(el, x5 && 'Productos del mes', x5 && 'Cajas y número de clientes de cada producto (megabase).'); if (x5) { window.CPN.r5Productos(el, x5); return; }
-    const by = {}; g.data.filter((r) => r.ruta === sel()).forEach((r) => { by[r.motivo] = (by[r.motivo] || 0) + r.visitas; });
+    const by = {}; const grupo = (m) => { const k = String(m || 'Sin motivo').split('-')[0].trim().toLowerCase(); return k.charAt(0).toUpperCase() + k.slice(1); };
+    g.data.filter((r) => r.ruta === sel()).forEach((r) => { const k = grupo(r.motivo); by[k] = (by[k] || 0) + r.visitas; });
     const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
     if (!rows.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Sin visitas sin pedido registradas este mes.'; el.append(p); return; }
     const max = rows[0][1];
@@ -1872,10 +1972,10 @@ dash.calc('alertas', {
   });
 
   dash.draw('rMarcas', (el) => {
-    const x5 = R5(); if (x5) { window.CPN.brandList(el, x5.marcas || []); nota(el, 'Megabase al ' + F.dia(x5.corte) + '.'); return; }
+    const x5 = R5(); if (x5) { pastelMarcas(el, (x5.marcas || []).slice().sort((a, b) => b.hl - a.hl)); nota(el, 'Megabase al ' + F.dia(x5.corte) + '.'); return; }
     const g = get('marcas'); if (g.status !== 'ok') { el.replaceChildren(); return; }
     const by = {}; g.data.filter((r) => r.ruta === sel()).forEach((r) => { by[r.marca] = (by[r.marca] || 0) + r.hl; });
-    window.CPN.brandList(el, Object.entries(by).map(([marca, hl]) => ({ marca, hl })).sort((a, b) => b.hl - a.hl));
+    pastelMarcas(el, Object.entries(by).map(([marca, hl]) => ({ marca, hl })).sort((a, b) => b.hl - a.hl));
   });
 
   dash.draw('rHist', (el) => {
@@ -1918,7 +2018,7 @@ dash.calc('alertas', {
   put('semDias', () => { const t = tot('semana'); return t ? String(t.dias) : null; });
   dash.draw('tablaSemana', (tb) => {
     const g = get('semana'); tb.replaceChildren(); if (g.status !== 'ok') return;
-    g.data.filter((r) => r.ruta !== 'TOTAL' || el.dataset.total).forEach((r) => {
+    g.data.filter((r) => r.ruta !== 'TOTAL' || tb.dataset.total).forEach((r) => {
       const tr = document.createElement('tr'); const td = (v, cls) => { const c = document.createElement('td'); c.textContent = v; if (cls) c.className = cls; tr.append(c); return c; };
       td(String(r.lugar)); const k = td(r.ruta); k.style.fontWeight = '600'; k.style.color = window.CPN.routeColor[r.ruta]; td(r.vendedor, 'hide-sm'); td(F.hl(r.hl), 'num'); td(F.hl(r.metaSemana), 'num hide-sm');
       const esperado = r.dias / 6; td(F.pct(r.avance), 'num ' + (r.avance >= esperado ? 'ok' : r.avance >= esperado * 0.85 ? 'warn' : 'bad'));
@@ -2003,33 +2103,37 @@ dash.calc('alertas', {
 <button type="button" id="btn-mas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Más</span></button></nav>
 <div id="veil" hidden></div>
 </main>
-<script src="modulos.js"></script>
-<script src="modulos2.js"></script>
-<script src="hallazgos.js"></script>
-<script src="halcentro.js"></script>
+<script src="modulos.js?v=110"></script>
+<script src="modulos2.js?v=97"></script>
+<script src="hallazgos.js?v=2"></script>
+<script src="halcentro.js?v=109"></script>
 <script src="envase-filtro.js"></script>
-<script src="pronostico.js"></script>
-<script src="invrep.js?v=63"></script>
+<script src="pronostico.js?v=90"></script>
+<script src="invrep.js?v=91"></script>
 <script src="cedis.js"></script>
 <script src="clientes-mes.js"></script>
 <script src="envase.js"></script>
 <script src="presentacion.js"></script>
 <script src="programa.js"></script>
-<script src="motum.js"></script>
-<script src="abasto.js"></script>
+<script src="motum.js?v=87"></script>
+<script src="abasto.js?v=88"></script>
 <script src="crec.js"></script>
-<script src="clidet.js"></script>
+<script src="clidet.js?v=85"></script>
 <script src="bonret.js"></script>
-<script src="mercado.js"></script>
+<script src="mercado.js?v=85"></script>
 <script src="cierre.js"></script>
+<script src="inventarios.js?v=91"></script>
 <script src="buscador.js"></script>
 <script src="filtro.js"></script>
 <script src="ventascli.js"></script>
 <script src="tickets.js"></script>
 <script src="direccion.js"></script>
-<script src="equipo.js"></script>
+<script src="costos-inv.js?v=3"></script>
+<script src="equipo.js?v=88"></script>
+<script src="almacen.js?v=88"></script>
 <script src="mapa-real.js"></script>
-<script src="persona.js?v=79"></script>
-<script src="app.js"></script>
+<script src="recorridos.js?v=112"></script>
+<script src="persona.js?v=109"></script>
+<script src="app.js?v=89"></script>
 </body>
 </html>

@@ -19,7 +19,19 @@
   if (deUrl) ls.set(LT, deUrl);
   // (Willy, 24-nov-2026) sin ?p= en el link, el enlace guardado solo se usa en la app instalada en el celular;
   // en el navegador, el link normal abre la app del administrador (antes abría la última página por persona).
-  const instalada = (() => { try { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch (e) { return false; } })();
+  // (4-dic-2026) también cuenta como app instalada en fullscreen/minimal-ui o abierta desde el ícono en Android
+  const instalada = (() => { try { return ['standalone', 'fullscreen', 'minimal-ui'].some((m) => window.matchMedia('(display-mode: ' + m + ')').matches) || window.navigator.standalone === true || String(document.referrer || '').startsWith('android-app://'); } catch (e) { return false; } })();
+  // (4-dic-2026, Willy) al instalar la página de una persona en el celular, la app abre DIRECTO su enlace (?p=...):
+  // el manifiesto se arma con start_url = su enlace, así ya no depende de lo guardado en el teléfono.
+  if (deUrl) {
+    try {
+      const base = new URL('./', location.href).href;
+      const man = { name: 'Rutas CPN', short_name: 'Rutas CPN', lang: 'es-MX', start_url: base + '?p=' + encodeURIComponent(deUrl), scope: base, display: 'standalone', orientation: 'portrait',
+        background_color: '#0B3F25', theme_color: '#0B3F25', icons: [{ src: base + 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: base + 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] };
+      const lk = document.querySelector('link[rel="manifest"]');
+      if (lk) lk.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man));
+    } catch (e) { /* */ }
+  }
   const tok = deUrl || (instalada ? ls.get(LT) : null);
   // (Willy, 4-dic-2026) los vendedores abrían el link sin ?p= y les salía el acceso del administrador:
   // en esa pantalla se pone un botón a su página (si el teléfono ya la abrió antes) o el aviso de usar su enlace.

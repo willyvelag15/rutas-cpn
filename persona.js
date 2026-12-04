@@ -21,6 +21,25 @@
   // en el navegador, el link normal abre la app del administrador (antes abría la última página por persona).
   const instalada = (() => { try { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch (e) { return false; } })();
   const tok = deUrl || (instalada ? ls.get(LT) : null);
+  // (Willy, 4-dic-2026) los vendedores abrían el link sin ?p= y les salía el acceso del administrador:
+  // en esa pantalla se pone un botón a su página (si el teléfono ya la abrió antes) o el aviso de usar su enlace.
+  if (!tok) {
+    const _pon = () => {
+      const f = document.getElementById('form-login'); if (!f || f.querySelector('.pp-ir')) return;
+      const t = ls.get(LT); const box = document.createElement('div'); box.className = 'pp-ir';
+      box.style.cssText = 'margin-top:18px;padding:12px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;text-align:center;font-size:14px;line-height:1.4';
+      if (t) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Soy del equipo: entrar a mi página';
+        b.style.cssText = 'width:100%;padding:12px;border-radius:10px;border:2px solid #fff;background:transparent;color:#fff;font:inherit;font-weight:700';
+        b.addEventListener('click', () => { location.href = './?p=' + encodeURIComponent(t); });
+        box.append(b);
+      } else {
+        box.textContent = 'Esta pantalla es solo del administrador. Vendedores y equipo: abran el enlace que les mandó Willy por WhatsApp y pongan su código.';
+      }
+      f.append(box);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _pon); else _pon();
+  }
 
   const AREA = { almacen_pn: 'Almacén Piedras Negras', almacen_mix: 'Almacén Mixtequilla', recepcion: 'Recepción', sistemas: 'SIAD y Power Sales', encargada_mix: 'Encargada Mixtequilla', vendedor: 'Vendedor', admin: 'Administrador' };
   const PRONTO = {};

@@ -50,7 +50,7 @@
     document.body.classList.add('modo-cont'); window.CPN = window.CPN || {}; window.CPN.contadores = true;
     mostrarApp(paquete);
     const b = $('#btn-salir'); if (b) b.hidden = true;
-    const s = document.getElementById('pp-cont-st'); if (!s) { const st = document.createElement('style'); st.id = 'pp-cont-st'; st.textContent = '.modo-cont [data-vista="tareas"],.modo-cont [data-vista="verificacion"],.modo-cont #v-tareas,.modo-cont #v-verificacion{display:none!important}'; document.head.append(st); }
+    const s = document.getElementById('pp-cont-st'); if (!s) { const st = document.createElement('style'); st.id = 'pp-cont-st'; st.textContent = '.modo-cont [data-vista="tareas"],.modo-cont [data-vista="verificacion"],.modo-cont #v-tareas,.modo-cont #v-verificacion,.modo-cont .side-equipo{display:none!important}'; document.head.append(st); }
   }
 
   function mostrarApp(paquete) {

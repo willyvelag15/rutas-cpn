@@ -21,9 +21,36 @@
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: sal, iterations: enc.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
   }
 
+  // (7-dic-2026) v2: los datos van cifrados con una llave propia del paquete; esa llave va envuelta dos veces:
+  // con la contraseña de Willy (wa) y con la llave del enlace de los contadores (wc). La clave de Supabase (sa) solo con la de Willy.
+  const dec = async (k, o) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(o.iv) }, k, b64(o.ct)));
+  async function abrirCon(dk, enc) {
+    const k = await crypto.subtle.importKey('raw', dk, 'AES-GCM', false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await dec(k, enc)));
+  }
   async function abrir(llave, enc) {
+    if (enc.v === 2) {
+      const p = await abrirCon(await dec(llave, enc.wa), enc);
+      if (enc.sa) { try { p.supabaseAdmin = new TextDecoder().decode(await dec(llave, enc.sa)); } catch (e) { /* */ } }
+      return p;
+    }
     const plano = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, llave, b64(enc.ct));
     return JSON.parse(new TextDecoder().decode(plano));
+  }
+
+  // (7-dic-2026, Willy) Página de los contadores: mismo tablero del admin, solo lectura, se entra con su enlace (#c-<llave>).
+  const LC = 'cpn-contadores-v1';
+  const llaveCont = () => { const h = location.hash.slice(1); if (h.startsWith('c-')) { try { localStorage.setItem(LC, h.slice(2)); } catch (e) {} history.replaceState(null, '', location.pathname + location.search + '#v-hoy'); return h.slice(2); } try { return localStorage.getItem(LC); } catch (e) { return null; } };
+  async function entrarCont(kc) {
+    const enc = await bajarDatos();
+    if (enc.v !== 2 || !enc.wc) throw new Error('La página de contadores se activa con la actualización de la noche.');
+    const raw = Uint8Array.from(atob(kc.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((kc.length + 3) % 4)), (c) => c.charCodeAt(0));
+    const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    let paquete; try { paquete = await abrirCon(await dec(k, enc.wc), enc); } catch (e) { const x = new Error('Este enlace ya no es válido.'); x.malaClave = true; throw x; }
+    document.body.classList.add('modo-cont'); window.CPN = window.CPN || {}; window.CPN.contadores = true;
+    mostrarApp(paquete);
+    const b = $('#btn-salir'); if (b) b.hidden = true;
+    const s = document.getElementById('pp-cont-st'); if (!s) { const st = document.createElement('style'); st.id = 'pp-cont-st'; st.textContent = '.modo-cont [data-vista="tareas"],.modo-cont [data-vista="verificacion"],.modo-cont #v-tareas,.modo-cont #v-verificacion{display:none!important}'; document.head.append(st); }
   }
 
   function mostrarApp(paquete) {
@@ -86,6 +113,13 @@
     // Página por persona: enlace secreto (?p=...) o enlace guardado en este teléfono (si no hay sesión de Willy).
     const P = window.CPN_PERSONA;
     if (P && P.deUrl) { P.iniciar(); return; }
+    const kc = llaveCont();
+    if (kc && !store.get()) {
+      for (let i = 0; i < 6; i++) {
+        try { await entrarCont(kc); return; }
+        catch (e) { if (e.malaClave) { try { localStorage.removeItem(LC); } catch (x) {} break; } if (/noche/.test(e.message)) { $('#login').hidden = false; $('#login-error').textContent = e.message; $('#login-error').hidden = false; return; } await new Promise((r) => setTimeout(r, 4000 * (i + 1))); }
+      }
+    }
     const s = await leerSesion();
     if (!s && P && P.activo) { P.iniciar(); return; }
     if (!s) { $('#login').hidden = false; return; }
@@ -101,7 +135,8 @@
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || $('#app').hidden) return;
     const s = await leerSesion();
-    if (s) { try { await entrar(s.correo, s.clave, false); } catch (e) {} }
+    if (s && !(window.CPN && window.CPN.contadores)) { try { await entrar(s.correo, s.clave, false); } catch (e) {} }
+    else if (window.CPN && window.CPN.contadores) { const kc = llaveCont(); if (kc) { try { await entrarCont(kc); } catch (e) {} } }
   });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -59,8 +59,15 @@
     return { R, mesNombre: MES[mesSig.getMonth()], diasMes, hoy };
   }
 
-  const COLS = ['Clave', 'SKU', 'Producto', 'Inventario (cajas)', 'Cajas x tarima', 'Tarimas', 'Venta diaria (cajas)', 'Venta diaria (Hl)', 'Días de inventario', 'Fecha de frescura', 'Se terminaría el', 'Cajas por semana', 'Hl por semana', 'Cajas al mes', 'Hl al mes'];
-  const celdas = (f) => [f.clave, String(f.sku || ''), f.producto, n0(f.inv), f.cxt ? n0(f.cxt) : '—', f.tar == null ? '—' : n1(f.tar), n1(f.vd), n1(f.vdHl), f.dias == null ? 'sin venta' : n1(f.dias), '', f.fin ? fechaEs(f.fin) : '—', n0(f.sem), n1(f.semHl), n0(f.mes), n1(f.mesHl)];
+  // (8-dic-2026, Willy) costo por SKU (nota de precios de Heineken, con IEPS e IVA): solo en el admin y la página de contadores (dataset "precios")
+  const PRC = () => { const d = window.dash && window.dash.data && window.dash.data('precios'); const P = d && d.status === 'ok' && d.data && d.data.length ? d.data[0] : null; return P && P.sku ? P : null; };
+  const cto = (f) => { const P = PRC(); const x = P && P.sku[String(f.clave)]; return x ? x.costo : null; };
+  const mon = (v) => (v == null ? '—' : '$' + Math.round(v).toLocaleString('es-MX'));
+  const mon2 = (v) => (v == null ? '—' : '$' + v.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const COLS0 = ['Clave', 'SKU', 'Producto', 'Inventario (cajas)', 'Cajas x tarima', 'Tarimas', 'Venta diaria (cajas)', 'Venta diaria (Hl)', 'Días de inventario', 'Fecha de frescura', 'Se terminaría el', 'Cajas por semana', 'Hl por semana', 'Cajas al mes', 'Hl al mes'];
+  const COLSF = () => (PRC() ? COLS0.concat(['Costo caja', 'Costo total']) : COLS0);
+  const celdas = (f) => celdas0(f).concat(PRC() ? [mon2(cto(f)), mon(cto(f) == null ? null : cto(f) * f.inv)] : []);
+  const celdas0 = (f) => [f.clave, String(f.sku || ''), f.producto, n0(f.inv), f.cxt ? n0(f.cxt) : '—', f.tar == null ? '—' : n1(f.tar), n1(f.vd), n1(f.vdHl), f.dias == null ? 'sin venta' : n1(f.dias), '', f.fin ? fechaEs(f.fin) : '—', n0(f.sem), n1(f.semHl), n0(f.mes), n1(f.mesHl)];
   const sem = (d, obj) => (d == null ? '' : d < 7 ? 'r' : d < obj ? 'a' : 'v');
 
   function render(cont, pron, src) {
@@ -78,15 +85,17 @@
     acc.append(lo, bP, bX); cab.append(tit, acc);
     const ley = el('div', 'pr-ley'); [['#e5484d', 'menos de 7 días'], ['#E9B949', 'menos de ' + obj + ' días'], ['#30a46c', obj + ' días o más']].forEach(([c, t]) => { const x = el('span'); const i = el('i'); i.style.background = c; x.append(i, document.createTextNode(t)); ley.append(x); });
     const tw = el('div', 'tblwrap ir-tw'); const tb = el('table', 'cpn-t pr-t ir-t');
-    const hd = el('tr'); COLS.forEach((x, i) => hd.append(el('th', i > 2 ? 'num' : null, x))); tb.append(el('thead')); tb.tHead.append(hd);
+    const COLS = COLSF(); const hd = el('tr'); COLS.forEach((x, i) => hd.append(el('th', i > 2 ? 'num' : null, x))); tb.append(el('thead')); tb.tHead.append(hd);
     const bd = el('tbody'); const T = { sem: 0, semHl: 0, mes: 0, mesHl: 0, vdHl: 0 };
     D.R.forEach((f) => { const tr = el('tr'); celdas(f).forEach((v, i) => tr.append(el('td', (i > 2 ? 'num' : i === 2 ? 'pr-desc' : '') + (i === 8 ? ' pr-' + sem(f.dias, obj) : ''), v))); bd.append(tr); T.sem += f.sem; T.semHl += f.semHl; T.mes += f.mes; T.mesHl += f.mesHl; T.vdHl += f.vdHl; });
-    const tt = el('tr', 'pr-tot'); ['', '', 'Totales', '', '', '', '', n1(T.vdHl), '', '', '', n0(T.sem), n1(T.semHl), n0(T.mes), n1(T.mesHl)].forEach((v, i) => tt.append(el('td', i > 2 ? 'num' : null, v))); bd.append(tt);
+    const CT = D.R.reduce((s, f) => s + (cto(f) == null ? 0 : cto(f) * f.inv), 0);
+    const tt = el('tr', 'pr-tot'); ['', '', 'Totales', '', '', '', '', n1(T.vdHl), '', '', '', n0(T.sem), n1(T.semHl), n0(T.mes), n1(T.mesHl)].concat(PRC() ? ['', mon(CT)] : []).forEach((v, i) => tt.append(el('td', i > 2 ? 'num' : null, v))); bd.append(tt);
     tb.append(bd); tw.append(tb);
     cont.append(cab, ley, tw, el('p', 'pp-mia', 'La fecha de frescura la escribes a mano en la hoja impresa (viene en la etiqueta de cada tarima).'));
   }
 
   function imprimir(D, src, pron, obj) {
+    const COLS = COLSF();
     const w = window.open('', '_blank'); if (!w) { window.alert('Permite las ventanas emergentes para imprimir.'); return; }
     const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     const C = { r: 'background:#F4C7C3;color:#9C0006;font-weight:700', a: 'background:#FFEB9C;color:#7F6000;font-weight:700', v: 'background:#C6EFCE;color:#006100;font-weight:700' };
@@ -98,15 +107,16 @@
   }
 
   async function excel(D, src, pron, obj) {
+    const COLS = COLSF();
     const X = await xlsx(); const B = { top: { style: 'thin', color: { rgb: 'BFBFBF' } }, bottom: { style: 'thin', color: { rgb: 'BFBFBF' } }, left: { style: 'thin', color: { rgb: 'BFBFBF' } }, right: { style: 'thin', color: { rgb: 'BFBFBF' } } };
     const SEM = { r: ['F4C7C3', '9C0006'], a: ['FFEB9C', '7F6000'], v: ['C6EFCE', '006100'] };
     const rows = [['DÍAS DE INVENTARIO — ' + fechaEs(D.hoy)], [((src && src.archivo) || pron.inventarioArchivo) + ' · Inventario = solo almacén (lo que trae el Excel) · Rojo menos de 7 días · Amarillo menos de ' + obj + ' · Verde ' + obj + ' o más · Mes = ' + D.mesNombre + ' (' + D.diasMes + ' días de venta)'], [], COLS];
-    D.R.forEach((f) => rows.push([Number(f.clave), f.sku || '', f.producto, f.inv, f.cxt || '', f.tar == null ? '' : Math.round(f.tar * 10) / 10, Math.round(f.vd * 10) / 10, Math.round(f.vdHl * 100) / 100, f.dias == null ? 'sin venta' : Math.round(f.dias * 10) / 10, '', f.fin ? fechaEs(f.fin) : '', Math.round(f.sem), Math.round(f.semHl * 10) / 10, Math.round(f.mes), Math.round(f.mesHl * 10) / 10]));
+    D.R.forEach((f) => rows.push([Number(f.clave), f.sku || '', f.producto, f.inv, f.cxt || '', f.tar == null ? '' : Math.round(f.tar * 10) / 10, Math.round(f.vd * 10) / 10, Math.round(f.vdHl * 100) / 100, f.dias == null ? 'sin venta' : Math.round(f.dias * 10) / 10, '', f.fin ? fechaEs(f.fin) : '', Math.round(f.sem), Math.round(f.semHl * 10) / 10, Math.round(f.mes), Math.round(f.mesHl * 10) / 10].concat(PRC() ? [cto(f) == null ? '' : cto(f), cto(f) == null ? '' : Math.round(cto(f) * f.inv * 100) / 100] : [])));
     const ws = X.utils.aoa_to_sheet(rows);
     ws.A1.s = { font: { bold: true, sz: 14, color: { rgb: '1F5E3B' } } }; ws.A2.s = { font: { italic: true, sz: 9, color: { rgb: '595959' } } };
     for (let c = 0; c < COLS.length; c++) { const r = X.utils.encode_cell({ r: 3, c }); ws[r].s = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1F5E3B' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: B }; }
     D.R.forEach((f, i) => { for (let c = 0; c < COLS.length; c++) { const ref = X.utils.encode_cell({ r: 4 + i, c }); if (!ws[ref]) ws[ref] = { t: 's', v: '' }; ws[ref].s = { border: B, alignment: { horizontal: c === 2 ? 'left' : 'center' } }; const k = c === 8 ? sem(f.dias, obj) : ''; if (k) ws[ref].s = Object.assign(ws[ref].s, { fill: { fgColor: { rgb: SEM[k][0] } }, font: { bold: true, color: { rgb: SEM[k][1] } } }); } });
-    ws['!cols'] = [9, 10, 42, 12, 9, 8, 11, 10, 11, 12, 18, 11, 10, 11, 10].map((w) => ({ wch: w }));
+    ws['!cols'] = [9, 10, 42, 12, 9, 8, 11, 10, 11, 12, 18, 11, 10, 11, 10, 12, 14].map((w) => ({ wch: w }));
     const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Días de inventario');
     const b64 = X.write(wb, { bookType: 'xlsx', type: 'base64', cellStyles: true });
     const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);

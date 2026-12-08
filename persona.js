@@ -11,6 +11,10 @@
     if (!r.ok) { let m = ''; try { m = JSON.parse(t).message; } catch (e) {} throw new Error(m || 'No se pudo completar. Intenta de nuevo.'); }
     return t ? JSON.parse(t) : null;
   }
+  // (8-dic-2026, Willy) la página abre al instante con lo último que se vio en este teléfono y luego se actualiza sola
+  const CK = (k) => './pp-cache/' + k + '/' + encodeURIComponent(String(tok || '').slice(-24));
+  async function cget(k) { try { const c = await caches.open('cpn-datos'); const r = await c.match(CK(k)); return r ? await r.json() : null; } catch (e) { return null; } }
+  async function cput(k, v) { try { const c = await caches.open('cpn-datos'); await c.put(CK(k), new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json' } })); } catch (e) { /* */ } }
   window.cpnRpc = rpc;
 
   const LT = 'cpn-pagina-tok', LP = 'cpn-pagina-pin';
@@ -77,7 +81,15 @@
 
   async function entrar(pin, recordar) {
     st.pin = pin;
-    st.yo = await rpc('quien_soy', { p_clave: clave() });
+    const yoC = recordar ? await cget('yo') : null;
+    if (yoC && yoC.pin === pin) {
+      st.yo = yoC.yo;
+      // se valida el código en segundo plano; si ya no sirve, se pide otra vez
+      rpc('quien_soy', { p_clave: clave() }).then((y) => { st.yo = y; cput('yo', { pin, yo: y }); }).catch((e) => { if (/código|Enlace/i.test(e.message)) { ls.del(LP); mostrarForm(e.message); } });
+    } else {
+      st.yo = await rpc('quien_soy', { p_clave: clave() });
+      if (recordar) cput('yo', { pin, yo: st.yo });
+    }
     if (recordar) ls.set(LP, pin); else ls.del(LP);
     $('#pp-form').hidden = true; $('#pp-cuerpo').hidden = false;
     $('#pp-nombre').textContent = 'Hola, ' + st.yo.nombre.split(' ')[0];
@@ -94,7 +106,7 @@
 
   async function pintar() {
     const v = $('#pp-vista'); v.setAttribute('aria-busy', 'true');
-    try { if (st.vista === 'panel') await pintarPanel(v); else if (st.vista === 'llamadas') await pintarLlamadas(v); else if (st.vista === 'hallazgos') await pintarHallazgos(v); else await pintarTareas(v); }
+    try { if (st.vista === 'panel') { st.refrescar = true; await pintarPanel(v); } else if (st.vista === 'llamadas') await pintarLlamadas(v); else if (st.vista === 'hallazgos') await pintarHallazgos(v); else await pintarTareas(v); }
     catch (e) {
       if (/código|Enlace/i.test(e.message)) { ls.del(LP); mostrarForm(e.message); return; }
       v.replaceChildren(el('p', 'pp-err', e.message));
@@ -151,11 +163,26 @@
     t.append(b); w.append(t); return w;
   }
 
-  async function pintarPanel(v) {
-    const r = await rpc('mi_panel', { p_clave: clave() });
+  async function pintarPanel(v, rDado) {
+    let r = rDado;
+    if (!r && st.panelR && !st.refrescar) r = st.panelR;   // moverse entre secciones no vuelve a pedir nada
+    st.refrescar = false;
+    if (!r) {
+      const rc = await cget('panel');
+      const fresco = rpc('mi_panel', { p_clave: clave() });
+      if (rc) {
+        fresco.then((rf) => { const firma = (x) => x && x.datos ? (x.actualizado || '') + ':' + JSON.stringify(x.datos).length : ''; cput('panel', rf); st.panelR = rf; if (firma(rf) !== firma(rc) && st.vista === 'panel') pintarPanel(v, rf).catch(() => {}); }).catch(() => {});
+        r = rc;
+      } else {
+        if (!v.firstChild) v.append(el('p', 'pp-res', 'Cargando tu información…'));
+        r = await fresco; cput('panel', r);
+      }
+    }
+    st.panelR = r;
     let P = r && r.datos;
     // (25-nov-2026) los paneles grandes viajan comprimidos (gzip + base64) para que suban completos cada noche
-    if (P && P.gz) { try { const bin = Uint8Array.from(atob(P.gz), (c) => c.charCodeAt(0)); const ds = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip')); P = JSON.parse(await new Response(ds).text()); } catch (e) { console.error('[panel] gz', e); P = null; } }
+    if (P && P.gz && st._rP === r && st._P) P = st._P;
+    else if (P && P.gz) { try { const bin = Uint8Array.from(atob(P.gz), (c) => c.charCodeAt(0)); const ds = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip')); P = JSON.parse(await new Response(ds).text()); st._rP = r; st._P = P; } catch (e) { console.error('[panel] gz', e); P = null; } }
     v.replaceChildren();
     if (!P) { v.append(el('p', 'pp-res', 'Tu resumen se carga con la actualización de la noche.')); return; }
     const esVend = st.yo.rol === 'vendedor';

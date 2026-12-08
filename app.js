@@ -9,10 +9,34 @@
     del() { try { localStorage.removeItem(LS); } catch (e) {} },
   };
 
+  // (8-dic-2026, Willy: "se queda 10 seg en negro") pantalla de carga con avance, y los datos cifrados se guardan
+  // en el teléfono: solo se vuelven a bajar cuando la noche publica unos nuevos (se compara la fecha del archivo).
+  function cargando(txt) {
+    let d = document.getElementById('cpn-carga');
+    if (txt === null) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('div'); d.id = 'cpn-carga'; d.setAttribute('role', 'status');
+      d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#0b3f25;color:#fff;font:16px/1.4 system-ui,sans-serif';
+      d.innerHTML = '<img src="logo-cpn.png" alt="" width="84" height="84" style="border-radius:50%"><b style="font-size:20px">Rutas CPN</b><span id="cpn-carga-t"></span>';
+      document.body.append(d); }
+    d.querySelector('#cpn-carga-t').textContent = txt;
+  }
   async function bajarDatos() {
+    let lm = null, cache = null;
+    try { cache = await caches.open('cpn-datos'); } catch (e) { /* */ }
+    try { const h = await fetch('datos.enc.json?h=' + Date.now(), { method: 'HEAD', cache: 'no-store' }); lm = h.headers.get('last-modified') || h.headers.get('etag'); } catch (e) { /* */ }
+    if (cache) { try { const c = await cache.match('datos-cpn'); if (c && (!lm || c.headers.get('x-lm') === lm)) { cargando('Abriendo los datos…'); return await c.json(); } } catch (e) { /* */ } }
+    cargando('Bajando los datos nuevos…');
     const r = await fetch('datos.enc.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error('No se pudieron bajar los datos');
-    return r.json();
+    const tot = Number(r.headers.get('content-length')) || 0; let txt;
+    if (r.body && r.body.getReader) {
+      const rd = r.body.getReader(), partes = []; let n = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; partes.push(value); n += value.length; cargando('Bajando los datos nuevos… ' + (n / 1048576).toFixed(1) + (tot ? ' de ' + (tot / 1048576).toFixed(1) : '') + ' MB'); }
+      txt = await new Blob(partes).text();
+    } else txt = await r.text();
+    if (cache && lm) { try { await cache.put('datos-cpn', new Response(txt, { headers: { 'x-lm': lm, 'content-type': 'application/json' } })); } catch (e) { /* */ } }
+    cargando('Abriendo los datos…');
+    return JSON.parse(txt);
   }
 
   async function derivar(correo, clave, enc) {
@@ -26,7 +50,10 @@
   const dec = async (k, o) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(o.iv) }, k, b64(o.ct)));
   async function abrirCon(dk, enc) {
     const k = await crypto.subtle.importKey('raw', dk, 'AES-GCM', false, ['decrypt']);
-    return JSON.parse(new TextDecoder().decode(await dec(k, enc)));
+    let b = await dec(k, enc);
+    // (8-dic-2026) los datos vienen comprimidos (gzip) antes de cifrar: pesan ~5 veces menos
+    if (enc.z === 'gzip') b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    return JSON.parse(new TextDecoder().decode(b));
   }
   async function abrir(llave, enc) {
     if (enc.v === 2) {
@@ -54,6 +81,7 @@
   }
 
   function mostrarApp(paquete) {
+    cargando(null);
     $('#login').hidden = true;
     $('#app').hidden = false;
     const g = new Date(paquete.generado);
@@ -100,7 +128,7 @@
     const btn = $('#btn-entrar'), err = $('#login-error');
     err.hidden = true; btn.disabled = true; btn.textContent = 'Entrando…';
     try { await entrar($('#correo').value, $('#clave').value, $('#recordar').checked); $('#clave').value = ''; }
-    catch (e) { err.textContent = e.message; err.hidden = false; }
+    catch (e) { cargando(null); err.textContent = e.message; err.hidden = false; }
     finally { btn.disabled = false; btn.textContent = 'Entrar'; }
   });
 
@@ -114,10 +142,11 @@
     const P = window.CPN_PERSONA;
     if (P && P.deUrl) { P.iniciar(); return; }
     const kc = llaveCont();
+    if (kc || store.get()) cargando('Entrando…');
     if (kc && !store.get()) {
       for (let i = 0; i < 6; i++) {
         try { await entrarCont(kc); return; }
-        catch (e) { if (e.malaClave) { try { localStorage.removeItem(LC); } catch (x) {} break; } if (/noche/.test(e.message)) { $('#login').hidden = false; $('#login-error').textContent = e.message; $('#login-error').hidden = false; return; } await new Promise((r) => setTimeout(r, 4000 * (i + 1))); }
+        catch (e) { if (e.malaClave) { try { localStorage.removeItem(LC); } catch (x) {} break; } if (/noche/.test(e.message)) { cargando(null); $('#login').hidden = false; $('#login-error').textContent = e.message; $('#login-error').hidden = false; return; } await new Promise((r) => setTimeout(r, 4000 * (i + 1))); }
       }
     }
     const s = await leerSesion();
@@ -128,7 +157,7 @@
       try { await entrar(s.correo, s.clave, false); return; }
       catch (e) { if (e.malaClave) { store.del(); break; } await new Promise((r) => setTimeout(r, 5000 * (i + 1))); }
     }
-    $('#login').hidden = false;
+    cargando(null); $('#login').hidden = false;
   }
 
   // Al volver a abrir la app (después de la actualización de la noche) se recargan los datos.

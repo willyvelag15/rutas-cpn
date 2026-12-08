@@ -35,7 +35,7 @@
     if (y25) t('Contra el año pasado', pc(real / y25 - 1), n0(y25) + ' Hl en ' + MES[m - 1] + ' 2025' + (parcial ? ' (mes completo)' : ''), real < y25 ? 'warn' : 'ok');
     if (Hb.real != null) t('Comprado a Heineken (embarcado)', n1(Hb.real) + ' Hl', 'meta del Programa ' + n0(Hb.meta) + ' Hl');
     const ytdR = E.filter((r) => r.tipo === 'Real' && r.mes <= m && r.real != null); const yr = ytdR.reduce((a, r) => a + r.real, 0), yy = ytdR.reduce((a, r) => a + (r.y2025 || 0), 0), ym = ytdR.reduce((a, r) => a + (r.meta || 0), 0);
-    t('Año a la fecha', n0(yr) + ' Hl', pc(yy ? yr / yy - 1 : null) + ' contra 2025 · ' + pp(ym ? yr / ym : null) + ' de la meta');
+    t('Año a la fecha', n0(yr) + ' Hl', (yy ? ((yr / yy - 1) >= 0 ? '+' : '') + ((yr / yy - 1) * 100).toFixed(1) + '%' : '—') + ' contra 2025 · ' + pp(ym ? yr / ym : null) + ' de la meta');
     const G = GV.find((g) => g.anio === 2026 && g.mes === m);
     if (G) { t('Gasto variable', $(G.gasto), pp(G.ingreso ? G.gasto / G.ingreso : null) + ' de lo vendido · ' + $(G.hl ? G.gasto / G.hl : 0) + ' por Hl'); }
     e.append(tiles);

@@ -44,7 +44,10 @@
         || (st.filtro === 'sinsat' && x.hlMes >= 15 && (x.sat || 0) < 0.08) || (st.filtro === 'riesgo' && /riesgo|perdido/i.test(x.estado || ''))));
     const a25 = F.reduce((a, x) => a + x.a25, 0), a26 = F.reduce((a, x) => a + x.a26, 0);
     const tiles = el('div', 'pr-tiles'); const t = (k, v, s, c) => { const d = el('div', 'ht' + (c ? ' ' + c : '')); d.append(el('span', null, k), el('b', null, v)); if (s) d.append(el('small', null, s)); tiles.append(d); };
-    t('Clientes en el mapa', String(F.length), 'de ' + M.length + ' con ubicación'); t('En el año', pc(a25 ? (a26 - a25) / a25 : null), n1(a26) + ' contra ' + n1(a25) + ' Hl', a26 < a25 ? 'bad' : 'ok');
+    t('Clientes en el mapa', String(F.length), 'de ' + M.length + ' con ubicación'); t('Clientes del mapa en el año', pc(a25 ? (a26 - a25) / a25 : null), n1(a26) + ' contra ' + n1(a25) + ' Hl (solo clientes con ubicación)', a26 < a25 ? 'bad' : 'ok');
+    // (8-dic-2026, Willy) para no confundir: el crecimiento de TODA la empresa (venta real, METAS REALES) va junto al de los clientes del mapa
+    { const ed = dash.data('empresa'); const E = (ed && ed.data || []).filter((e) => e.tipo === 'Real' && e.real && e.y2025 && e.mes < 12 + 1); const ce = E.filter((e) => !(e.parcial)); const r26 = ce.reduce((s, e) => s + e.real, 0), r25 = ce.reduce((s, e) => s + e.y2025, 0);
+      if (r25) t('Toda la empresa en el año', (r26 >= r25 ? '+' : '') + ((r26 / r25 - 1) * 100).toFixed(1) + '%', 'venta real ' + n1(r26) + ' contra ' + n1(r25) + ' Hl (incluye clientes perdidos y sin ubicación)', r26 < r25 ? 'bad' : 'ok'); }
     t('Caen', String(F.filter((x) => x.crec != null && x.crec < -0.05).length), 'clientes', 'warn'); t('Crecen', String(F.filter((x) => x.crec != null && x.crec > 0.05).length), 'clientes', 'ok');
     e.append(tiles);
 

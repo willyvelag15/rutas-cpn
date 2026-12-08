@@ -148,7 +148,7 @@
     ul.replaceChildren();
     const m = one('mesRuta', 'TOTAL'); if (!m) return;
     const add = (txt) => ul.append(el('li', null, txt));
-    add('Proyección de noviembre: ' + hl(m.proyeccion) + ' Hl contra ' + F.int(m.metaHl) + ' de meta y ' + hl(m.nov25Hl) + ' de noviembre 2025 (' + sign(m.proyeccion / m.nov25Hl - 1) + ').');
+    add('Proyección de ' + (window.CPN_MES ? window.CPN_MES() : 'el mes') + ': ' + hl(m.proyeccion) + ' Hl contra ' + F.int(m.metaHl) + ' de meta y ' + hl(m.nov25Hl) + ' de ' + (window.CPN_MES ? window.CPN_MES() : 'el mes') + ' 2025 (' + sign(m.proyeccion / m.nov25Hl - 1) + ').');
     const tp = rows('temporada').filter((r) => r.serie === 'Empresa');
     const dic = tp.find((r) => r.mes === 12), nov = tp.find((r) => r.mes === 11);
     if (dic && nov) add('Diciembre 2025 fue ' + F.int(dic.hl2025) + ' Hl, ' + sign(dic.hl2025 / nov.hl2025 - 1) + ' contra noviembre. Preparar pedido y viajes para ese salto.');
@@ -314,7 +314,7 @@
   });
 
   /* ---------- TEMPORADA ---------- */
-  dash.draw('tempNota', (e) => { const mm = rows('megameta')[0]; e.textContent = mm ? 'Hectolitros de toda la empresa por mes (megabase). En 2026 vamos ' + sign(mm.crecimientoYTD) + ' contra 2025 de enero a ' + mm.mesesUlt3[2] + '. La línea punteada es la proyección: lo del año pasado por ese crecimiento.' : '—'; });
+  dash.draw('tempNota', (e) => { const mm = rows('megameta')[0]; e.textContent = mm ? 'Hectolitros de toda la empresa por mes (megabase de Heineken, con eventos y todas las rutas). En la megabase 2026 va ' + sign(mm.crecimientoYTD) + ' contra 2025 de enero a ' + mm.mesesUlt3[2] + ' (la venta real de METAS REALES, en Empresa, es la oficial). La línea punteada es la proyección: lo del año pasado por ese crecimiento.' : '—'; });
   dash.draw('tempChart', (e) => {
     e.replaceChildren(); const t = rows('temporada').filter((r) => r.serie === 'Empresa'); if (!t.length) return;
     const nov = one('mesRuta', 'TOTAL');
@@ -332,7 +332,7 @@
     if (r26.length && pr.length) svg.append('path').attr('d', line([r26[r26.length - 1]].concat(pr))).attr('fill', 'none').attr('stroke', 'var(--gold)').attr('stroke-width', 2).attr('stroke-dasharray', '5 4');
     if (nov) svg.append('circle').attr('cx', x(11)).attr('cy', y(nov.proyeccion)).attr('r', 5).attr('fill', 'var(--gold)').attr('stroke', 'var(--g)').attr('stroke-width', 2);
     const lg = d3.select(e).append('div').attr('class', 'legend');
-    [['2025', 'var(--cds-chart-muted)'], ['2026', 'var(--g)'], ['Proyección', 'var(--gold)'], ['Noviembre al ritmo de Power Sales (7 rutas)', 'var(--gold)']].forEach(([a, c]) => { const s = lg.append('span'); s.append('i').style('background', c); s.append('span').text(a); });
+    [['2025', 'var(--cds-chart-muted)'], ['2026', 'var(--g)'], ['Proyección', 'var(--gold)'], [(window.CPN_MES ? window.CPN_MES(true) : 'El mes') + ' al ritmo de Power Sales (8 rutas)', 'var(--gold)']].forEach(([a, c]) => { const s = lg.append('span'); s.append('i').style('background', c); s.append('span').text(a); });
   });
   dash.draw('tempTabla', (e) => {
     e.replaceChildren(); const t = rows('temporada').filter((r) => r.serie === 'Empresa' && r.proyeccion != null); if (!t.length) return;

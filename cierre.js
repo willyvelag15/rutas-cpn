@@ -31,19 +31,20 @@
     const R = E.find((r) => r.mes === m && r.tipo === 'Real') || {}; const Hb = E.find((r) => r.mes === m && r.tipo === 'Híbrida') || {};
     const real = R.real != null ? R.real : Hb.real; const meta = R.meta || Hb.meta; const y25 = R.y2025;
     const tiles = el('div', 'pr-tiles'); const t = (k, v, s2, c) => { const d = el('div', 'ht' + (c ? ' ' + c : '')); d.append(el('span', null, k), el('b', null, v)); if (s2) d.append(el('small', null, s2)); tiles.append(d); };
-    t('Venta del mes', n1(real) + ' Hl', 'meta ' + n0(meta) + ' Hl · ' + pp(meta ? real / meta : null) + ' de la meta', meta && real < meta ? 'bad' : 'ok');
-    if (y25) t('Contra el año pasado', pc(real / y25 - 1), n0(y25) + ' Hl en ' + MES[m - 1] + ' 2025' + (parcial ? ' (mes completo)' : ''), real < y25 ? 'warn' : 'ok');
+    // (Willy, 10-dic-2026) venta real siempre contra el año pasado, no contra meta
+    t('Venta del mes', n1(real) + ' Hl', y25 ? n0(y25) + ' Hl en ' + MES[m - 1] + ' 2025' + (parcial ? ' (mes completo)' : '') : '', y25 && real < y25 ? 'bad' : 'ok');
+    if (y25) t('Contra el año pasado', ((real / y25 - 1) >= 0 ? '+' : '') + ((real / y25 - 1) * 100).toFixed(1) + '%', (real - y25 >= 0 ? '+' : '−') + n0(Math.abs(real - y25)) + ' Hl', real < y25 ? 'bad' : 'ok');
     if (Hb.real != null) t('Comprado a Heineken (embarcado)', n1(Hb.real) + ' Hl', 'meta del Programa ' + n0(Hb.meta) + ' Hl');
     const ytdR = E.filter((r) => r.tipo === 'Real' && r.mes <= m && r.real != null); const yr = ytdR.reduce((a, r) => a + r.real, 0), yy = ytdR.reduce((a, r) => a + (r.y2025 || 0), 0), ym = ytdR.reduce((a, r) => a + (r.meta || 0), 0);
-    t('Año a la fecha', n0(yr) + ' Hl', (yy ? ((yr / yy - 1) >= 0 ? '+' : '') + ((yr / yy - 1) * 100).toFixed(1) + '%' : '—') + ' contra 2025 · ' + pp(ym ? yr / ym : null) + ' de la meta');
+    t('Año a la fecha', n0(yr) + ' Hl', (yy ? ((yr / yy - 1) >= 0 ? '+' : '') + ((yr / yy - 1) * 100).toFixed(1) + '%' : '—') + ' contra 2025 (' + n0(yy) + ' Hl en 2025)', yr < yy ? 'bad' : 'ok');
     const G = GV.find((g) => g.anio === 2026 && g.mes === m);
     if (G) { t('Gasto variable', $(G.gasto), pp(G.ingreso ? G.gasto / G.ingreso : null) + ' de lo vendido · ' + $(G.hl ? G.gasto / G.hl : 0) + ' por Hl'); }
     e.append(tiles);
 
     // 2) por ruta
     const RR = ER.filter((r) => r.mes === m && r.real != null);
-    if (RR.length) { const tb = el('table', 'cpn-t'); const h = el('tr'); ['Ruta', 'Hl', 'Meta', 'Avance', '2025', 'Contra 2025'].forEach((x, i) => h.append(el('th', i ? 'num' : null, x))); tb.append(el('thead')); tb.tHead.append(h);
-      const bd = el('tbody'); RR.slice().sort((a, b) => (b.real / (b.meta || 1)) - (a.real / (a.meta || 1))).forEach((r) => { const tr = el('tr'); const av = r.meta ? r.real / r.meta : null; tr.append(el('td', null, r.ruta), el('td', 'num', n1(r.real)), el('td', 'num', n0(r.meta)), el('td', 'num ' + (av != null && av < 0.9 ? 'bad' : ''), pp(av)), el('td', 'num', n1(r.real2025)), el('td', 'num', pc(r.real2025 ? r.real / r.real2025 - 1 : null))); bd.append(tr); });
+    if (RR.length) { const tb = el('table', 'cpn-t'); const h = el('tr'); ['Ruta', 'Hl', '2025', 'Contra 2025', 'Diferencia'].forEach((x, i) => h.append(el('th', i ? 'num' : null, x))); tb.append(el('thead')); tb.tHead.append(h);
+      const bd = el('tbody'); RR.slice().sort((a, b) => (b.real / (b.real2025 || b.real || 1)) - (a.real / (a.real2025 || a.real || 1))).forEach((r) => { const tr = el('tr'); const v = r.real2025 ? r.real / r.real2025 - 1 : null; tr.append(el('td', null, r.ruta), el('td', 'num', n1(r.real)), el('td', 'num', n1(r.real2025)), el('td', 'num ' + (v == null ? '' : v < 0 ? 'bad' : 'ok'), pc(v)), el('td', 'num', r.real2025 ? (r.real - r.real2025 >= 0 ? '+' : '−') + n1(Math.abs(r.real - r.real2025)) : '—')); bd.append(tr); });
       tb.append(bd); const w = el('div', 'tblwrap'); w.append(tb); e.append(el('h4', 'ci-sub', 'Por ruta'), w); }
 
     // 3) clientes: nuevos, perdidos, crecen y caen en el mes (megabase)

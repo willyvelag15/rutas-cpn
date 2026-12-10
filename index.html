@@ -861,13 +861,13 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
         <details><summary>Pedidos del mes</summary><div class="tblwrap" data-draw="progPedidos"></div></details>
       </div>
       <div class="card wide">
-        <h3>Mes con mes contra la meta</h3>
-        <p class="note">Hectolitros de toda la empresa. Barras: 2026. Línea dorada: meta. Línea gris: 2025. Sale de METAS REALES ANUALES 2026.</p>
+        <h3 data-emph="t1">Mes con mes contra el año pasado</h3>
+        <p class="note" data-emph="n1">Hectolitros de toda la empresa. Barras: 2026. Línea gris: 2025.</p>
         <div class="chart" data-draw="empChart"></div>
       </div>
       <div class="card">
-        <h3>Cumplimiento por mes</h3>
-        <p class="note">Qué porcentaje de la meta se logró cada mes.</p>
+        <h3 data-emph="t2">Crecimiento por mes</h3>
+        <p class="note" data-emph="n2">Cuánto creció o cayó cada mes contra el mismo mes del año pasado.</p>
         <div data-draw="empCump"></div>
       </div>
       <div class="card">
@@ -876,8 +876,8 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
         <div class="tblwrap" data-draw="empTabla"></div>
       </div>
       <div class="card wide">
-        <h3>Cumplimiento de cada ruta (venta real)</h3>
-        <p class="note">Verde: pasó su meta del mes. Rojo: se quedó abajo. Incluye la ruta 5 (autoservicios).</p>
+        <h3 data-emph="t3">Crecimiento de cada ruta (venta real)</h3>
+        <p class="note" data-emph="n3">Contra el mismo mes del año pasado. Verde: creció; rojo: cayó. Incluye la ruta 5 (autoservicios).</p>
         <div class="tblwrap" data-draw="empRutas"></div>
       </div>
     </div>
@@ -2136,7 +2136,7 @@ dash.calc('alertas', {
 <div id="veil" hidden></div>
 </main>
 <script src="modulos.js?v=111"></script>
-<script src="modulos2.js?v=97"></script>
+<script src="modulos2.js?v=98"></script>
 <script src="hallazgos.js?v=2"></script>
 <script src="halcentro.js?v=109"></script>
 <script src="envase-filtro.js"></script>
@@ -2153,7 +2153,7 @@ dash.calc('alertas', {
 <script src="clidet.js?v=85"></script>
 <script src="bonret.js"></script>
 <script src="mercado.js?v=86"></script>
-<script src="cierre.js"></script>
+<script src="cierre.js?v=164"></script>
 <script src="inventarios.js?v=91"></script>
 <script src="buscador.js"></script>
 <script src="filtro.js"></script>

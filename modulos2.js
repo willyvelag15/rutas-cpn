@@ -43,6 +43,10 @@
     const u = fs[fs.length - 1]; const d = new Date(u + 'T12:00');
     return { mes: d.getMonth() + 1, hl: m.hlMes, esperado: m.esperado, dias: m.diasTrans, proy: m.proyeccion, corte: d.getDate() + ' ' + MES[d.getMonth()] };
   };
+  const esReal = () => window.CPN.empTipo === 'Real';   // (Willy, 10-dic-2026) venta real: siempre contra el año pasado, nunca contra meta
+  const TXT = { t1: ['Mes con mes contra el año pasado', 'Mes con mes contra la meta'], n1: ['Hectolitros de toda la empresa. Barras: 2026 (verde si pasó al mismo mes de 2025, rojo si quedó abajo). Línea gris: 2025.', 'Hectolitros de toda la empresa. Barras: 2026. Línea dorada: meta. Línea gris: 2025. Sale del Programa de Franquicias.'],
+    t2: ['Crecimiento por mes', 'Cumplimiento por mes'], n2: ['Cuánto creció o cayó cada mes contra el mismo mes del año pasado.', 'Qué porcentaje de la meta se logró cada mes.'] };
+  const titulos = () => document.querySelectorAll('[data-emph]').forEach((h) => { const t = TXT[h.dataset.emph]; if (t) h.textContent = t[esReal() ? 0 : 1]; });
   function resumenEmp() {
     const e = emp(); if (!e.length) return null;
     const con = e.filter((r) => r.real != null && r.meta && !r.parcial);
@@ -51,15 +55,30 @@
     const r25 = c25.reduce((a, r) => a + r.y2025, 0), rr = c25.reduce((a, r) => a + r.real, 0);
     const metaAnual = e.reduce((a, r) => a + (r.meta || 0), 0);
     const ult = con[con.length - 1];
-    return { real, meta, cump: meta ? real / meta : 0, vs25: r25 ? rr / r25 - 1 : 0, metaAnual, meses: con.length, ult };
+    const conR = e.filter((r) => r.real != null && !r.parcial && r.y2025);
+    const rr2 = conR.reduce((a, r) => a + r.real, 0), r252 = conR.reduce((a, r) => a + r.y2025, 0), tot25 = e.reduce((a, r) => a + (r.y2025 || 0), 0);
+    return { real, meta, cump: meta ? real / meta : 0, vs25: r25 ? rr / r25 - 1 : 0, metaAnual, meses: con.length, ult,
+      rReal: rr2, r25: r252, rVs: r252 ? rr2 / r252 - 1 : 0, rMeses: conR.length, rUlt: conR[conR.length - 1], tot25 };
   }
-  dash.draw('empTitulo', (x) => { const r = resumenEmp(); x.textContent = r ? (window.CPN.empTipo === 'Real' ? 'Venta real' : 'Venta híbrida') + ': ' + p1(r.cump) + ' de la meta en el año' : '—'; });
+  dash.draw('empTitulo', (x) => { titulos(); const r = resumenEmp(); x.textContent = !r ? '—' : esReal() ? 'Venta real: ' + sign1(r.rVs) + ' contra el año pasado' : 'Venta híbrida: ' + p1(r.cump) + ' de la meta en el año'; });
   dash.draw('empTake', (x) => {
     const r = resumenEmp(); if (!r) { x.textContent = '—'; return; }
+    if (esReal()) { const u = r.rUlt; x.textContent = 'De enero a ' + MES[u.mes - 1] + ' llevamos ' + F.int(r.rReal) + ' Hl contra ' + F.int(r.r25) + ' Hl del mismo periodo de 2025 (' + sign1(r.rVs) + '). ' + MES[u.mes - 1].replace(/^./, (c) => c.toUpperCase()) + ' cerró en ' + sign1(u.real / u.y2025 - 1) + ' contra ' + MES[u.mes - 1] + ' de 2025.'; return; }
     x.textContent = 'De enero a ' + MES[r.ult.mes - 1] + ' llevamos ' + F.int(r.real) + ' Hl contra ' + F.int(r.meta) + ' de meta (' + sign1(r.cump - 1) + ') y ' + sign1(r.vs25) + ' contra el mismo periodo de 2025. ' + (r.ult ? MES[r.ult.mes - 1].replace(/^./, (c) => c.toUpperCase()) + ' cerró en ' + p1(r.ult.real / r.ult.meta) + ' de su meta.' : '');
   });
   dash.draw('empTiles', (x) => {
     x.replaceChildren(); const r = resumenEmp(); if (!r) return;
+    if (esReal()) {
+      tile(x, 'Acumulado 2026', F.int(r.rReal) + ' Hl', r.rMeses + ' meses cerrados');
+      tile(x, 'Mismo periodo 2025', F.int(r.r25) + ' Hl', 'enero a ' + MES[r.rUlt.mes - 1]);
+      tile(x, 'Contra el año pasado', sign1(r.rVs), (r.rReal - r.r25 >= 0 ? '+' : '−') + F.int(Math.abs(r.rReal - r.r25)) + ' Hl');
+      tile(x, 'Año 2025 completo', F.int(r.tot25) + ' Hl', 'para igualarlo faltan ' + F.int(Math.max(0, r.tot25 - r.rReal)) + ' Hl');
+      const mc = mesEnCurso(); const fila = mc && emp().find((e) => e.mes === mc.mes);
+      if (mc && fila && !(fila.real != null && !fila.parcial)) { const b = fila.y2025 && mc.esperado ? fila.y2025 * mc.esperado : null;
+        tile(x, MES[mc.mes - 1].replace(/^./, (c) => c.toUpperCase()) + ' al ' + mc.corte, F.int(mc.hl) + ' Hl', b ? sign1(mc.hl / b - 1) + ' contra 2025 al mismo avance' : 'acumulado');
+        tile(x, 'Cierre proyectado', F.int(mc.proy) + ' Hl', fila.y2025 ? sign1(mc.proy / fila.y2025 - 1) + ' contra ' + MES[mc.mes - 1] + ' 2025 (' + F.int(fila.y2025) + ')' : '8 rutas'); }
+      return;
+    }
     tile(x, 'Acumulado 2026', F.int(r.real) + ' Hl', r.meses + ' meses cerrados');
     tile(x, 'Cumplimiento', p1(r.cump), 'de ' + F.int(r.meta) + ' Hl de meta');
     tile(x, 'Contra 2025', sign1(r.vs25), 'mismo periodo');
@@ -72,29 +91,42 @@
     const W = Math.max(300, host.clientWidth || 640), H = 260, m = { t: 18, r: 10, b: 26, l: 44 };
     const svg = d3.select(host).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`);
     const x = d3.scaleBand(e.map((r) => r.mes), [m.l, W - m.r]).padding(0.28);
-    const ymax = d3.max(e, (r) => Math.max(r.real || 0, r.meta || 0, r.y2025 || 0)) * 1.12;
+    const RL = esReal(); const mcE = RL ? mesEnCurso() : null;
+    const ymax = d3.max(e, (r) => Math.max(r.real || 0, RL ? 0 : (r.meta || 0), r.y2025 || 0, (mcE && r.mes === mcE.mes ? mcE.proy : 0) || 0)) * 1.12;
     const y = d3.scaleLinear([0, ymax], [H - m.b, m.t]);
     svg.append('g').selectAll('line').data(y.ticks(4)).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).attr('stroke', 'var(--cds-chart-grid)');
     svg.append('g').selectAll('text').data(y.ticks(4)).join('text').attr('x', m.l - 6).attr('y', (v) => y(v) + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text((v) => F.int(v));
     const tip = d3.select(host).append('div').attr('class', 'tip').style('opacity', 0);
-    const nv = window.CPN.empTipo === 'Real' ? novEnCurso() : null;
-    const bars = e.map((r) => ({ ...r, val: r.real != null ? r.real : (r.mes === 11 && nv ? nv : null), proy: r.real == null && r.mes === 11 && nv }));
+    const nv = RL && mcE ? mcE.proy : null; const mEn = mcE ? mcE.mes : null;
+    const bars = e.map((r) => { const enC = mEn === r.mes && (r.real == null || r.parcial) && nv; return { ...r, val: enC ? nv : r.real, proy: !!enC }; });
+    const ref = (r) => (RL ? r.y2025 : r.meta);
     svg.append('g').selectAll('rect').data(bars.filter((r) => r.val != null)).join('rect')
       .attr('x', (r) => x(r.mes)).attr('width', x.bandwidth()).attr('y', (r) => y(r.val)).attr('height', (r) => y(0) - y(r.val)).attr('rx', 3)
-      .attr('fill', (r) => r.proy ? 'color-mix(in srgb, var(--g) 35%, transparent)' : (r.meta && r.val >= r.meta ? 'var(--g)' : 'color-mix(in srgb, var(--color-bad) 75%, var(--color-panel))'))
+      .attr('fill', (r) => r.proy ? 'color-mix(in srgb, var(--g) 35%, transparent)' : (ref(r) && r.val >= ref(r) ? 'var(--g)' : 'color-mix(in srgb, var(--color-bad) 75%, var(--color-panel))'))
       .attr('stroke', (r) => r.proy ? 'var(--g)' : 'none').attr('stroke-dasharray', '3 2')
-      .on('mousemove', (ev, r) => { const [px, py] = d3.pointer(ev, host); tip.style('opacity', 1).style('left', Math.min(px + 10, W - 170) + 'px').style('top', (py - 30) + 'px').text(MES[r.mes - 1] + ': ' + F.int(r.val) + ' Hl' + (r.meta ? ' · meta ' + F.int(r.meta) + ' (' + pct(r.val / r.meta) + ')' : '') + (r.proy ? ' · proyección' : '')); })
+      .on('mousemove', (ev, r) => { const [px, py] = d3.pointer(ev, host); tip.style('opacity', 1).style('left', Math.min(px + 10, W - 170) + 'px').style('top', (py - 30) + 'px').text(MES[r.mes - 1] + ': ' + F.int(r.val) + ' Hl' + (RL ? (r.y2025 ? ' · 2025: ' + F.int(r.y2025) + ' (' + sign1(r.val / r.y2025 - 1) + ')' : '') : (r.meta ? ' · meta ' + F.int(r.meta) + ' (' + pct(r.val / r.meta) + ')' : '')) + (r.proy ? ' · proyección' : '')); })
       .on('mouseleave', () => tip.style('opacity', 0));
     const line = d3.line().defined((r) => r.v != null).x((r) => x(r.mes) + x.bandwidth() / 2).y((r) => y(r.v));
-    svg.append('path').attr('d', line(e.map((r) => ({ mes: r.mes, v: r.meta })))).attr('fill', 'none').attr('stroke', 'var(--gold)').attr('stroke-width', 2.5);
-    svg.append('g').selectAll('circle').data(e.filter((r) => r.meta)).join('circle').attr('cx', (r) => x(r.mes) + x.bandwidth() / 2).attr('cy', (r) => y(r.meta)).attr('r', 3).attr('fill', 'var(--gold)');
+    if (!RL) svg.append('path').attr('d', line(e.map((r) => ({ mes: r.mes, v: r.meta })))).attr('fill', 'none').attr('stroke', 'var(--gold)').attr('stroke-width', 2.5);
+    svg.append('g').selectAll('circle').data(RL ? [] : e.filter((r) => r.meta)).join('circle').attr('cx', (r) => x(r.mes) + x.bandwidth() / 2).attr('cy', (r) => y(r.meta)).attr('r', 3).attr('fill', 'var(--gold)');
     svg.append('path').attr('d', line(e.map((r) => ({ mes: r.mes, v: r.y2025 })))).attr('fill', 'none').attr('stroke', 'var(--cds-chart-muted)').attr('stroke-width', 2).attr('stroke-dasharray', '4 4');
     svg.append('g').selectAll('text').data(e).join('text').attr('x', (r) => x(r.mes) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text((r) => MES[r.mes - 1]);
     const lg = d3.select(host).append('div').attr('class', 'legend');
-    [['2026 llegó a la meta', 'var(--g)'], ['2026 abajo de la meta', 'color-mix(in srgb, var(--color-bad) 75%, var(--color-panel))'], ['Meta 2026', 'var(--gold)'], ['2025', 'var(--cds-chart-muted)']].concat(nv ? [['Noviembre en curso (proyección)', 'color-mix(in srgb, var(--g) 35%, transparent)']] : []).forEach(([t, c]) => { const s = lg.append('span'); s.append('i').style('background', c); s.append('span').text(t); });
+    (RL ? [['2026 arriba de 2025', 'var(--g)'], ['2026 abajo de 2025', 'color-mix(in srgb, var(--color-bad) 75%, var(--color-panel))'], ['2025', 'var(--cds-chart-muted)']]
+      : [['2026 llegó a la meta', 'var(--g)'], ['2026 abajo de la meta', 'color-mix(in srgb, var(--color-bad) 75%, var(--color-panel))'], ['Meta 2026', 'var(--gold)'], ['2025', 'var(--cds-chart-muted)']]).concat(nv ? [[MES[mEn - 1].replace(/^./, (c) => c.toUpperCase()) + ' en curso (proyección)', 'color-mix(in srgb, var(--g) 35%, transparent)']] : []).forEach(([t, c]) => { const s = lg.append('span'); s.append('i').style('background', c); s.append('span').text(t); });
   });
   dash.draw('empCump', (host) => {
-    host.replaceChildren(); const e = emp().filter((r) => r.real != null && r.meta); if (!e.length) return;
+    host.replaceChildren();
+    if (esReal()) {
+      const e2 = emp().filter((r) => r.real != null && !r.parcial && r.y2025); if (!e2.length) return;
+      const mx = Math.max(0.15, ...e2.map((r) => Math.abs(r.real / r.y2025 - 1)));
+      e2.forEach((r) => { const v = r.real / r.y2025 - 1; const row = el('div', 'cumrow'); row.append(el('span', null, MES[r.mes - 1]));
+        const bar = el('div', 'cumbar'); const f = el('i'); const w = Math.abs(v) / mx * 50; f.style.width = w + '%'; f.style.left = (v >= 0 ? 50 : 50 - w) + '%'; f.style.background = v >= 0 ? 'var(--color-ok)' : 'var(--color-bad)';
+        const mk = el('em'); mk.style.left = '50%'; bar.append(f, mk); row.append(bar, el('b', v >= 0 ? 'ok' : 'bad', sign1(v))); host.append(row); });
+      host.append(el('p', 'note', 'La raya del centro es igual que el año pasado. Verde a la derecha: creció; rojo a la izquierda: cayó.'));
+      return;
+    }
+    const e = emp().filter((r) => r.real != null && r.meta); if (!e.length) return;
     e.forEach((r) => {
       const v = r.real / r.meta; const row = el('div', 'cumrow');
       row.append(el('span', null, MES[r.mes - 1]));
@@ -107,13 +139,24 @@
   dash.draw('empTabla', (host) => {
     host.replaceChildren(); const e = emp(); if (!e.length) return;
     const t = el('table', 'cpn-t'); const hr = el('tr');
-    const cols = window.CPN.empTipo === 'Real' ? ['Mes', 'Meta', 'Real 2026', '% meta', '2025', 'vs 2025', '2024', '2023'] : ['Mes', 'Meta', 'Híbrida 2026', '% meta', '2025', 'vs 2025'];
+    const cols = window.CPN.empTipo === 'Real' ? ['Mes', '2025', 'Real 2026', 'vs año pasado', 'Diferencia', '2024', '2023'] : ['Mes', 'Meta', 'Híbrida 2026', '% meta', '2025', 'vs 2025'];
     cols.forEach((c, i) => hr.append(el('th', i ? 'num' : null, c))); t.append(el('thead')); t.tHead.append(hr);
     const tb = el('tbody');
     const enc = window.CPN.empTipo === 'Real' ? mesEnCurso() : null;
     e.forEach((r) => {
       const tr = el('tr'); const f = (v) => (v == null ? '—' : F.int(v));
       // Mes en curso (Willy, 18-nov-2026): acumulado al día contra la meta y contra 2025 al mismo avance del mes
+      if (esReal()) {
+        const enC = enc && r.mes === enc.mes && (r.real == null || r.parcial);
+        const real = enC ? enc.hl : r.real; const base = enC ? (r.y2025 && enc.esperado ? r.y2025 * enc.esperado : null) : r.y2025;
+        const v = real != null && base ? real / base - 1 : null;
+        const c = (txt, sub, cls) => { const td = el('td', 'num' + (cls ? ' ' + cls : ''), txt); if (sub) td.append(el('br'), el('small', null, sub)); return td; };
+        const m = el('td', null, MES[r.mes - 1]); if (enC) m.append(el('br'), el('small', null, 'al ' + enc.corte));
+        tr.append(m, c(f(r.y2025), enC && base ? f(base) + ' a esta fecha' : null), c(f(real), enC ? 'acumulado' : null), c(v == null ? '—' : sign1(v), enC ? 'mismo avance' : null, v == null ? '' : v >= 0 ? 'ok' : 'bad'),
+          c(v == null ? '—' : (real - base >= 0 ? '+' : '−') + F.int(Math.abs(real - base))), el('td', 'num', f(r.y2024)), el('td', 'num', f(r.y2023)));
+        if (enC) tr.style.background = 'color-mix(in srgb, var(--gold) 8%, transparent)';
+        tb.append(tr); return;
+      }
       if (enc && r.mes === enc.mes && (r.real == null || r.parcial)) {
         const pm = r.meta ? enc.hl / r.meta : null, rel = pm != null && enc.esperado ? pm / enc.esperado : null;
         const base25 = r.y2025 ? r.y2025 * enc.esperado : null, v = base25 ? enc.hl / base25 - 1 : null;
@@ -135,10 +178,10 @@
       tb.append(tr);
     });
     t.append(tb); host.append(t);
-    if (enc) host.append(el('p', 'note', MES[enc.mes - 1].replace(/^./, (c) => c.toUpperCase()) + ' va en curso: ' + F.int(enc.hl) + ' Hl acumulados al ' + enc.corte + ' (7 rutas de Power Sales + Ruta 5 de la megabase), ' + F.int(enc.dias) + ' de 25 días hábiles. Contra 2025 se compara con lo que se llevaba al mismo avance del mes; a este ritmo cerraríamos en ' + F.int(enc.proy) + ' Hl. Se actualiza cada noche.'));
+    if (enc) host.append(el('p', 'note', MES[enc.mes - 1].replace(/^./, (c) => c.toUpperCase()) + ' va en curso: ' + F.int(enc.hl) + ' Hl acumulados al ' + enc.corte + ' (7 rutas de Power Sales + Ruta 5 de la megabase), ' + F.int(enc.dias) + ' días hábiles. Contra 2025 se compara con lo que se llevaba al mismo avance del mes; a este ritmo cerraríamos en ' + F.int(enc.proy) + ' Hl. Se actualiza cada noche.'));
   });
   dash.draw('empRutas', (host) => {
-    host.replaceChildren(); const er = rows('empresa_ruta').filter((r) => r.real != null && r.meta); if (!er.length) return;
+    host.replaceChildren(); const RL = esReal(); const er = rows('empresa_ruta').filter((r) => r.real != null && (RL ? r.real2025 : r.meta)); if (!er.length) return;
     const meses = [...new Set(er.map((r) => r.mes))].sort((a, b) => a - b); const rutas = ['Ruta 1', 'Ruta 2', 'Ruta 3', 'Ruta 4', 'Ruta 5', 'Ruta 6', 'Ruta 7', 'Ruta 13'];
     const t = el('table', 'cpn-t heat'); const hr = el('tr'); hr.append(el('th', null, 'Ruta')); meses.forEach((m) => hr.append(el('th', 'num', MES[m - 1]))); hr.append(el('th', 'num', 'Año')); t.append(el('thead')); t.tHead.append(hr);
     const tb = el('tbody');
@@ -146,11 +189,11 @@
       const tr = el('tr'); const n = el('td', null, ru); n.style.fontWeight = '600'; n.style.color = rc(ru); tr.append(n);
       let sr = 0, sm = 0;
       meses.forEach((m) => {
-        const r = er.find((x) => x.ruta === ru && x.mes === m); const v = r ? r.real / r.meta : null; if (r) { sr += r.real; sm += r.meta; }
-        const td = el('td', 'num', v == null ? '—' : pct(v)); if (v != null) { td.style.background = v >= 1 ? 'color-mix(in srgb, var(--color-ok) ' + Math.min(60, 15 + (v - 1) * 120) + '%, transparent)' : 'color-mix(in srgb, var(--color-bad) ' + Math.min(60, 10 + (1 - v) * 120) + '%, transparent)'; }
+        const r = er.find((x) => x.ruta === ru && x.mes === m); const den = r ? (RL ? r.real2025 : r.meta) : 0; const v = r ? r.real / den : null; if (r) { sr += r.real; sm += den; }
+        const td = el('td', 'num', v == null ? '—' : RL ? sign1(v - 1) : pct(v)); if (v != null) { td.style.background = v >= 1 ? 'color-mix(in srgb, var(--color-ok) ' + Math.min(60, 15 + (v - 1) * 120) + '%, transparent)' : 'color-mix(in srgb, var(--color-bad) ' + Math.min(60, 10 + (1 - v) * 120) + '%, transparent)'; }
         tr.append(td);
       });
-      const v = sm ? sr / sm : null; const td = el('td', 'num', v == null ? '—' : pct(v)); td.style.fontWeight = '700'; tr.append(td);
+      const v = sm ? sr / sm : null; const td = el('td', 'num', v == null ? '—' : RL ? sign1(v - 1) : pct(v)); td.style.fontWeight = '700'; tr.append(td);
       tb.append(tr);
     });
     t.append(tb); host.append(t);
@@ -158,7 +201,7 @@
   document.querySelectorAll('[data-emp]').forEach((b) => b.addEventListener('click', () => {
     window.CPN.empTipo = b.getAttribute('data-emp');
     document.querySelectorAll('[data-emp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    ['empTitulo', 'empTake', 'empTiles', 'empChart', 'empCump', 'empTabla'].forEach((n) => dash.draw(n));
+    ['empTitulo', 'empTake', 'empTiles', 'empChart', 'empCump', 'empTabla', 'empRutas'].forEach((n) => dash.draw(n));
   }));
 
   /* ---------- PRODUCTOS: cartera (pastel) ---------- */

@@ -127,6 +127,18 @@
     else { d.textContent = m.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(); d.style.background = col; }
     return d;
   }
+  // Formato como la lámina de Cervecería (Willy, 10-dic-2026): marcas en línea, logo arriba, Vol y Vs año pasado abajo.
+  const GRUPOS = [['XX Lager', 'logos/xx-lager.png'], ['Tecate', 'logos/tecate.png'], ['Superior / Carta Blanca', 'logos/superior-carta-blanca.png'], ['Indio', 'logos/indio.png'],
+    ['Tecate Light', 'logos/tecate-light.png'], ['Amstel Ultra', 'logos/amstel-ultra.png'], ['Heineken', 'logos/heineken.png'], ['Sol', null], ['Miller', null], ['Strongbow', null], ['Otras', null]];
+  const grupoDe = (p) => { const n = String(p || '').toUpperCase(); if (/SIN DETALLE/.test(n)) return 'Sin detalle';
+    if (/^TECATE LIGHT/.test(n)) return 'Tecate Light'; if (/^(SUPERIOR|CARTA BLANCA)/.test(n)) return 'Superior / Carta Blanca';
+    const m = marcaDe(p); return GRUPOS.some((g) => g[0] === m) ? m : 'Otras'; };
+  const PRES_ORD = ['Cuartito ret.', 'Caguama ret.', 'Media ret.', 'Lata', 'Botella no retornable'];
+  const ICON = { 'Cuartito ret.': '<svg viewBox="0 0 40 60"><path d="M17 6h6v10c4 3 5 6 5 10v28H12V26c0-4 1-7 5-10z"/></svg>',
+    'Caguama ret.': '<svg viewBox="0 0 40 60"><path d="M17 2h6v12c6 4 8 8 8 13v31H9V27c0-5 2-9 8-13z"/></svg>',
+    'Media ret.': '<svg viewBox="0 0 40 60"><path d="M17 4h6v11c5 3 6 7 6 11v30H11V26c0-4 1-8 6-11z"/></svg>',
+    'Lata': '<svg viewBox="0 0 40 60"><path d="M12 10h16l2 4v34l-2 4H12l-2-4V14z"/></svg>',
+    'Botella no retornable': '<svg viewBox="0 0 40 60"><path d="M18 5h4v12c4 3 5 6 5 10v27H13V27c0-4 1-7 5-10z"/><path d="M8 50L32 18" stroke-width="3"/></svg>' };
   function marcas(cont, D) {
     cont.replaceChildren();
     if (!D || !(D.filas || []).length) { cont.append(el('p', 'pp-mia', 'Todavía no hay datos de la megabase para comparar.')); return; }
@@ -137,39 +149,47 @@
     const bar = el('div', 'cr-bar');
     const chips = (lista, actual, on, aria) => { const g = el('div', 'seg seg-sm cr-seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', aria); lista.forEach(([v, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(actual === v)); b.addEventListener('click', () => { on(v); go(); }); g.append(b); }); return g; };
     bar.append(chips([['marca', 'Por marca'], ['pres', 'Por presentación']], st.vista, (v) => { st.vista = v; st.abierta = null; }, 'Ver por'),
-      chips(D.periodos.map((p) => [p.id, p.etiqueta]), st.per, (v) => { st.per = v; }, 'Periodo'),
+      chips(D.periodos.map((p) => [p.id, p.etiqueta]), st.per, (v) => { st.per = v; st.abierta = null; }, 'Periodo'),
       chips([[null, 'Todas']].concat(rutas.map((r) => [r, 'R' + r])), st.ruta, (v) => { st.ruta = v; st.abierta = null; }, 'Ruta'));
-    cont.append(bar, el('p', 'pp-mia', (D.periodos.find((p) => p.id === st.per) || D.periodos[0]).nota + '. Hl de la megabase al ' + D.corte + '.'));
-    const M = new Map();
-    const grp = st.vista === 'pres' ? presDe : marcaDe;
+    const per = D.periodos.find((p) => p.id === st.per) || D.periodos[0];
+    cont.append(bar, el('p', 'pp-mia', per.nota + '. Meses cerrados de la megabase al ' + (D.corteMegabase || '') + (D.cortePS ? '; diciembre de Power Sales al ' + D.cortePS : '') + '.'));
+    const grp = st.vista === 'pres' ? presDe : grupoDe; const M = new Map();
     filas.forEach((f) => { const m = grp(D.productos[f[1]][1]); const x = M.get(m) || { m, a: 0, b: 0, prod: new Map() }; x.a += f[ia]; x.b += f[ib];
       const p = x.prod.get(f[1]) || { k: f[1], a: 0, b: 0 }; p.a += f[ia]; p.b += f[ib]; x.prod.set(f[1], p); M.set(m, x); });
-    const sd = M.get('Sin detalle'); const L = [...M.values()].filter((x) => x.m !== 'Sin detalle' && (x.a > 0.05 || x.b > 0.05)).sort((x, y) => y.b - x.b);
-    const ta = L.reduce((s, x) => s + x.a, 0) + (sd ? sd.a : 0), tb = L.reduce((s, x) => s + x.b, 0) + (sd ? sd.b : 0);
-    const res = el('div', 'pr-tiles'); const t = (k, v, s, cls) => { const d = el('div', 'ht' + (cls ? ' ' + cls : '')); d.append(el('span', null, k), el('b', null, v)); if (s) d.append(el('small', null, s)); res.append(d); };
-    t('Total', pctTxt2(tb, ta), n1(tb) + ' Hl contra ' + n1(ta) + ' Hl', tono(tb, ta) === 'down' ? 'bad' : '');
-    const sube = L.filter((x) => x.b - x.a > 0.05).sort((x, y) => (y.b - y.a) - (x.b - x.a)), baja = L.filter((x) => x.b - x.a < -0.05).sort((x, y) => (x.b - x.a) - (y.b - y.a));
-    const pal = st.vista === 'pres' ? 'Presentaciones' : 'Marcas';
-    t(pal + ' que crecen', String(sube.length), sube[0] ? 'La que más sube: ' + sube[0].m + ' (+' + n1(sube[0].b - sube[0].a) + ' Hl)' : '');
-    t(pal + ' que caen', String(baja.length), baja[0] ? 'La que más baja: ' + baja[0].m + ' (' + n1(baja[0].b - baja[0].a) + ' Hl)' : '', 'warn');
-    cont.append(res);
-    const max = Math.max(...L.map((x) => Math.max(x.a, x.b)), 0.001); const list = el('div', 'mb-list');
+    const orden = st.vista === 'pres' ? PRES_ORD : GRUPOS.map((g) => g[0]);
+    const L = orden.map((k) => M.get(k)).filter((x) => x && (x.a > 0.05 || x.b > 0.05));
+    const sd = M.get('Sin detalle');
+    const ta = [...M.values()].reduce((s, x) => s + x.a, 0), tb = [...M.values()].reduce((s, x) => s + x.b, 0);
+    const vsTxt = 'Vs ' + (st.per === 1 ? 'nov 25' : st.per === 0 ? 'dic 25' : '2025');
+    const wrap = el('div', 'mh-wrap'); const t = el('table', 'mh'); const tr1 = el('tr'), tr2 = el('tr'), tr3 = el('tr'), tr4 = el('tr');
+    const celda = (x, cab) => {
+      const c1 = el('th', 'mh-cab' + (st.abierta === (x && x.m) ? ' on' : '')); c1.append(cab);
+      const v = (cls, txt) => el('td', cls, txt);
+      const p = x ? pctTxt2(x.b, x.a) : ''; const tn = x ? (x.b - x.a > 0.05 ? 'up' : x.b - x.a < -0.05 ? 'down' : '') : '';
+      tr1.append(c1); tr2.append(v('mh-vol', x ? n0(x.b) : n0(tb))); tr3.append(v('mh-pct ' + tn, p.replace('▲ ', '+').replace('▼ ', '−')));
+      tr4.append(v('mh-sm', x ? (x.b - x.a >= 0 ? '+' : '−') + n0(Math.abs(x.b - x.a)) + ' Hl' : ''));
+      if (x) [c1].forEach((c) => { c.tabIndex = 0; c.setAttribute('role', 'button'); c.title = 'Ver productos de ' + x.m; c.addEventListener('click', () => { st.abierta = st.abierta === x.m ? null : x.m; go(); }); });
+    };
+    // columna total
+    tr2.replaceChildren(el('th', 'mh-lab', 'Vol (Hl)')); tr3.replaceChildren(el('th', 'mh-lab', vsTxt)); tr4.replaceChildren(el('th', 'mh-lab mh-sm', 'Diferencia'));
+    const ct = el('th', 'mh-cab mh-tot'); ct.append(el('b', null, 'Total')); tr1.replaceChildren(el('th', 'mh-lab'), ct);
+    const tt = tb - ta; tr2.append(el('td', 'mh-vol mh-tot', n0(tb))); tr3.append(el('td', 'mh-pct mh-tot ' + (tt > 0.05 ? 'up' : tt < -0.05 ? 'down' : ''), pctTxt2(tb, ta).replace('▲ ', '+').replace('▼ ', '−'))); tr4.append(el('td', 'mh-sm mh-tot', (tt >= 0 ? '+' : '−') + n0(Math.abs(tt)) + ' Hl'));
     L.forEach((x) => {
-      const r = el('button', 'mb-row ' + tono(x.b, x.a)); r.type = 'button'; r.setAttribute('aria-expanded', String(st.abierta === x.m));
-      const nm = el('div', 'mb-name'); nm.append(el('b', null, x.m), el('small', null, (tb ? Math.round(x.b / tb * 1000) / 10 : 0) + '% de la venta · antes ' + (ta ? Math.round(x.a / ta * 1000) / 10 : 0) + '%'));
-      const col = st.vista === 'pres' ? (PRES[x.m] || ['', '#888'])[1] : ((window.CPN && window.CPN.brandColor && window.CPN.brandColor[x.m]) || '#888');
-      const bars = el('div', 'mb-bars'); const b1 = el('div'); const i1 = el('i'); i1.style.width = (x.b / max * 100) + '%'; i1.style.background = col; b1.append(i1);
-      const b2 = el('div'); const i2 = el('i'); i2.style.width = (x.a / max * 100) + '%'; i2.style.background = col; i2.style.opacity = '.4'; b2.append(i2);
-      bars.append(b1, b2, el('small', null, 'Este año ' + n1(x.b) + ' Hl · año pasado ' + n1(x.a) + ' Hl'));
-      const v = el('div', 'mb-var'); v.append(el('b', null, pctTxt2(x.b, x.a)), el('small', null, (x.b - x.a >= 0 ? '+' : '') + n1(x.b - x.a) + ' Hl'));
-      r.append(logo(x.m, st.vista), nm, bars, v); r.addEventListener('click', () => { st.abierta = st.abierta === x.m ? null : x.m; go(); }); list.append(r);
-      if (st.abierta === x.m) {
-        const det = el('div', 'mb-det tblwrap'); const tbl = el('table', 'cpn-t'); const h = el('tr'); [st.vista === 'pres' ? 'Producto' : 'Presentación', 'Este año', 'Año pasado', 'Diferencia', 'Var.'].forEach((c, i) => h.append(el('th', i ? 'num' : null, c))); tbl.append(el('thead')); tbl.tHead.append(h);
-        const bo = el('tbody'); [...x.prod.values()].filter((p) => p.a > 0.05 || p.b > 0.05).sort((p, q) => q.b - p.b).forEach((p) => { const tr = el('tr'); tr.append(el('td', null, D.productos[p.k][1]), el('td', 'num', n1(p.b)), el('td', 'num', n1(p.a)), el('td', 'num ' + (p.b - p.a < -0.05 ? 'bad' : ''), (p.b - p.a >= 0 ? '+' : '') + n1(p.b - p.a)), el('td', 'num', pctTxt2(p.b, p.a))); bo.append(tr); });
-        tbl.append(bo); det.append(tbl); list.append(det);
-      }
+      const cab = el('div', 'mh-logo');
+      if (st.vista === 'pres') { const P = PRES[x.m] || ['', '#888']; const i = el('span', 'mh-ico'); i.innerHTML = ICON[x.m] || ''; i.style.color = P[1]; cab.append(i, el('span', 'mh-nom', x.m)); }
+      else { const g = GRUPOS.find((z) => z[0] === x.m); const src = (window.CPN_LOGOS && window.CPN_LOGOS[x.m]) || (g && g[1]);
+        if (src) { const im = document.createElement('img'); im.src = src; im.alt = x.m; im.loading = 'lazy'; cab.append(im); cab.classList.add('img'); if (x.m === 'Tecate') cab.append(el('span', 'mh-nom', 'TECATE')); }
+        else { const b = el('span', 'mh-txt', x.m); b.style.color = (window.CPN && window.CPN.brandColor && window.CPN.brandColor[x.m]) || 'inherit'; cab.append(b); } }
+      celda(x, cab);
     });
-    cont.append(list);
+    t.append(tr1, tr2, tr3, tr4); wrap.append(t); cont.append(wrap);
+    cont.append(el('p', 'cr-ayuda', 'Pícale a una ' + (st.vista === 'pres' ? 'presentación' : 'marca') + ' para ver sus productos.'));
+    const x = st.abierta && M.get(st.abierta);
+    if (x) {
+      const det = el('div', 'tblwrap'); const tbl = el('table', 'cpn-t'); const h = el('tr'); [x.m + ' · producto', 'Este año', 'Año pasado', 'Diferencia', 'Var.'].forEach((c, i) => h.append(el('th', i ? 'num' : null, c))); tbl.append(el('thead')); tbl.tHead.append(h);
+      const bo = el('tbody'); [...x.prod.values()].filter((p) => p.a > 0.05 || p.b > 0.05).sort((p, q) => q.b - p.b).forEach((p) => { const r = el('tr'); r.append(el('td', null, D.productos[p.k][1]), el('td', 'num', n1(p.b)), el('td', 'num', n1(p.a)), el('td', 'num ' + (p.b - p.a < -0.05 ? 'bad' : ''), (p.b - p.a >= 0 ? '+' : '') + n1(p.b - p.a)), el('td', 'num', pctTxt2(p.b, p.a))); bo.append(r); });
+      tbl.append(bo); det.append(tbl); cont.append(det);
+    }
     if (sd && (sd.a > 0.05 || sd.b > 0.05)) cont.append(el('p', 'pp-mia', 'Ajuste de la megabase sin producto: ' + n1(sd.b) + ' Hl este año (' + n1(sd.a) + ' el año pasado). Está en el total, pero no se puede asignar a una marca ni presentación.'));
   }
 

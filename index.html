@@ -379,6 +379,20 @@ svg.rc-dona{width:100%;height:auto;max-width:220px;margin:0 auto;display:block;s
 .pg-lin b{white-space:nowrap}
 .pg-sub{font-weight:700;font-size:13px;margin:10px 0 6px;color:var(--color-fg)}
 /* ¿Qué productos crecen? (24-nov-2026) */
+.mh-wrap{overflow-x:auto;margin-top:6px;border-radius:14px;background:#fff;color:#1d1d1b;padding:8px 6px}
+.mh{border-collapse:collapse;min-width:100%}
+.mh th,.mh td{padding:6px 12px;text-align:center;white-space:nowrap;border-bottom:1.5px dashed #c9cfd6}
+.mh tr:last-child th,.mh tr:last-child td{border-bottom:0}
+.mh .mh-lab{text-align:left;font-weight:700;font-size:15px;color:#1d1d1b;padding-left:10px}
+.mh .mh-cab{vertical-align:bottom;cursor:pointer;border-radius:10px 10px 0 0;min-width:96px}.mh .mh-cab:hover,.mh .mh-cab.on{background:#eef4ef}
+.mh .mh-tot{background:#f3f1ea;cursor:default}
+.mh-logo{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-height:64px}
+.mh-logo img{max-height:62px;max-width:130px;object-fit:contain}
+.mh-txt{font-weight:800;font-size:17px;text-transform:uppercase;letter-spacing:.02em}
+.mh-ico svg{width:38px;height:58px;fill:currentColor;stroke:currentColor}.mh-nom{font-size:12.5px;font-weight:700;color:#444}
+.mh .mh-vol{font-size:22px;font-weight:600;color:#1d1d1b}
+.mh .mh-pct{font-size:19px;font-weight:700;color:#555}.mh .mh-pct.up{color:#1f8a4c}.mh .mh-pct.down{color:#c0392b}
+.mh .mh-sm{font-size:12px;color:#777;font-weight:500}
 .mb-list{display:grid;gap:8px;margin-top:8px}
 .mb-row{font:inherit;color:inherit;text-align:left;width:100%;display:grid;grid-template-columns:52px minmax(110px,1.2fr) minmax(120px,2fr) 96px;gap:12px;align-items:center;border:1px solid var(--color-border-line);border-left:4px solid var(--color-border-line);border-radius:12px;padding:8px 12px;background:var(--color-panel);cursor:pointer}
 .mb-row.up{border-left-color:var(--color-ok)}.mb-row.down{border-left-color:var(--color-bad)}.mb-row:hover{border-color:var(--color-ok)}
@@ -2135,7 +2149,7 @@ dash.calc('alertas', {
 <script src="programa.js"></script>
 <script src="motum.js?v=87"></script>
 <script src="abasto.js?v=89"></script>
-<script src="crec.js?v=160"></script>
+<script src="crec.js?v=161"></script>
 <script src="clidet.js?v=85"></script>
 <script src="bonret.js"></script>
 <script src="mercado.js?v=86"></script>

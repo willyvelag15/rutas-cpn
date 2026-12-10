@@ -128,8 +128,8 @@
     return d;
   }
   // Formato como la lámina de Cervecería (Willy, 10-dic-2026): marcas en línea, logo arriba, Vol y Vs año pasado abajo.
-  const GRUPOS = [['XX Lager', 'logos/xx-lager.png'], ['Tecate', 'logos/tecate.png'], ['Superior / Carta Blanca', 'logos/superior-carta-blanca.png'], ['Indio', 'logos/indio.png'],
-    ['Tecate Light', 'logos/tecate-light.png'], ['Amstel Ultra', 'logos/amstel-ultra.png'], ['Heineken', 'logos/heineken.png'], ['Sol', null], ['Miller', null], ['Strongbow', null], ['Otras', null]];
+  const GRUPOS = [['XX Lager', 'logos/xx-lager.png'], ['Tecate', 'logos/tecate.png'], ['Superior / Carta Blanca', ['logos/superior.png', 'logos/carta-blanca.png']], ['Indio', 'logos/indio.png'],
+    ['Tecate Light', 'logos/tecate-light.png'], ['Amstel Ultra', 'logos/amstel-ultra.png'], ['Heineken', 'logos/heineken.png'], ['Sol', 'logos/sol.png'], ['Miller', 'logos/miller.png'], ['Strongbow', 'logos/strongbow.png'], ['Otras', null]];
   const grupoDe = (p) => { const n = String(p || '').toUpperCase(); if (/SIN DETALLE/.test(n)) return 'Sin detalle';
     if (/^TECATE LIGHT/.test(n)) return 'Tecate Light'; if (/^(SUPERIOR|CARTA BLANCA)/.test(n)) return 'Superior / Carta Blanca';
     const m = marcaDe(p); return GRUPOS.some((g) => g[0] === m) ? m : 'Otras'; };
@@ -178,8 +178,9 @@
       const cab = el('div', 'mh-logo');
       if (st.vista === 'pres') { const P = PRES[x.m] || ['', '#888']; const i = el('span', 'mh-ico'); i.innerHTML = ICON[x.m] || ''; i.style.color = P[1]; cab.append(i, el('span', 'mh-nom', x.m)); }
       else { const g = GRUPOS.find((z) => z[0] === x.m); const src = (window.CPN_LOGOS && window.CPN_LOGOS[x.m]) || (g && g[1]);
-        if (src) { const im = document.createElement('img'); im.src = src; im.alt = x.m; im.loading = 'lazy'; cab.append(im); cab.classList.add('img'); if (x.m === 'Tecate') cab.append(el('span', 'mh-nom', 'TECATE')); }
-        else { const b = el('span', 'mh-txt', x.m); b.style.color = (window.CPN && window.CPN.brandColor && window.CPN.brandColor[x.m]) || 'inherit'; cab.append(b); } }
+        const txt = () => { cab.replaceChildren(); cab.classList.remove('img'); const b = el('span', 'mh-txt', x.m); b.style.color = (window.CPN && window.CPN.brandColor && window.CPN.brandColor[x.m]) || 'inherit'; cab.append(b); };
+        if (src) { const L2 = [].concat(src); const box = el('div', 'mh-imgs' + (L2.length > 1 ? ' dos' : '')); L2.forEach((u) => { const im = document.createElement('img'); im.src = u + '?v=2'; im.alt = x.m; im.loading = 'lazy'; im.onerror = txt; box.append(im); }); cab.append(box); cab.classList.add('img'); }
+        else txt(); }
       celda(x, cab);
     });
     t.append(tr1, tr2, tr3, tr4); wrap.append(t); cont.append(wrap);

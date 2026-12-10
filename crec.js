@@ -128,10 +128,10 @@
     return d;
   }
   // Formato como la lámina de Cervecería (Willy, 10-dic-2026): marcas en línea, logo arriba, Vol y Vs año pasado abajo.
-  const GRUPOS = [['XX Lager', 'logos/xx-lager.png'], ['Tecate', 'logos/tecate.png'], ['Superior / Carta Blanca', ['logos/superior.png', 'logos/carta-blanca.png']], ['Indio', 'logos/indio.png'],
+  const GRUPOS = [['XX Lager', 'logos/xx-lager.png'], ['Tecate', 'logos/tecate.png'], ['Superior', 'logos/superior.png'], ['Carta Blanca', 'logos/carta-blanca.png'], ['Indio', 'logos/indio.png'],
     ['Tecate Light', 'logos/tecate-light.png'], ['Amstel Ultra', 'logos/amstel-ultra.png'], ['Heineken', 'logos/heineken.png'], ['Sol', 'logos/sol.png'], ['Miller', 'logos/miller.png'], ['Strongbow', 'logos/strongbow.png'], ['Otras', null]];
   const grupoDe = (p) => { const n = String(p || '').toUpperCase(); if (/SIN DETALLE/.test(n)) return 'Sin detalle';
-    if (/^TECATE LIGHT/.test(n)) return 'Tecate Light'; if (/^(SUPERIOR|CARTA BLANCA)/.test(n)) return 'Superior / Carta Blanca';
+    if (/^TECATE LIGHT/.test(n)) return 'Tecate Light';
     const m = marcaDe(p); return GRUPOS.some((g) => g[0] === m) ? m : 'Otras'; };
   const PRES_ORD = ['Cuartito ret.', 'Caguama ret.', 'Media ret.', 'Lata', 'Botella no retornable'];
   const ICON = { 'Cuartito ret.': '<svg viewBox="0 0 40 60"><path d="M17 6h6v10c4 3 5 6 5 10v28H12V26c0-4 1-7 5-10z"/></svg>',

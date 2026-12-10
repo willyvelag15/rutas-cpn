@@ -102,10 +102,82 @@
     }
   }
 
-  window.CPN_CREC = { render, concil };
+  /* Crecimiento por marca (Willy, 10-dic-2026). Agrupa los productos de crecimiento.json por marca, igual que el pastel de cartera.
+     Logotipos: archivos oficiales que da Willy en logos/<archivo>; mientras no haya, sale un círculo con el color de la marca. */
+  const MARCAS_RE = [[/^(XX|DOS EQUIS)/i, 'XX Lager'], [/^TECATE/i, 'Tecate'], [/^CARTA BLANCA/i, 'Carta Blanca'], [/^INDIO/i, 'Indio'], [/^SOL\b/i, 'Sol'],
+    [/^HEINEKEN/i, 'Heineken'], [/^AMSTEL/i, 'Amstel Ultra'], [/^MILLER/i, 'Miller'], [/^SUPERIOR/i, 'Superior'], [/^BOHEMIA/i, 'Bohemia'],
+    [/^COORS/i, 'Coors'], [/^NOCHE BUENA/i, 'Noche Buena'], [/^STRONGBOW/i, 'Strongbow'], [/^KLOSTER/i, 'Kloster'], [/^LAGUNITAS/i, 'Lagunitas']];
+  const marcaDe = (p) => { if (/SIN DETALLE/i.test(p || '')) return 'Sin detalle'; const x = MARCAS_RE.find(([r]) => r.test(String(p || '').trim())); return x ? x[1] : 'Otras'; };
+  // Presentación (Willy, 10-dic-2026): caguama, media y cuartito retornables, lata, y lo demás no retornable
+  const PRES = { 'Caguama ret.': ['CAG', '#8A5A12'], 'Media ret.': ['MED', '#2C6FB3'], 'Cuartito ret.': ['CTO', '#C99A06'], 'Lata': ['LATA', '#6B7280'], 'Botella no retornable': ['NR', '#7C5CDB'], 'Sin detalle': ['—', '#9AA0A6'] };
+  const presDe = (p) => { const n = String(p || '').toUpperCase();
+    if (/SIN DETALLE/.test(n)) return 'Sin detalle';
+    if (/\bLAT|LATA|LOOSE|SLEEK/.test(n)) return 'Lata';
+    if (/\b(NR|BNR)\b|CAGUUAMITA|QUITAPON/.test(n)) return 'Botella no retornable';
+    if (/1\.18|32 ?OZ/.test(n)) return 'Caguama ret.';
+    if (/190 ?ML/.test(n)) return 'Cuartito ret.';
+    if (/325 ?ML|\b20\/2\b|\b24\/2\b/.test(n)) return 'Media ret.';
+    return 'Botella no retornable'; };
+  const pctTxt2 = (b, a) => { if (a < 10 && a < b * 0.1) return 'nuevo'; const p = pct(b, a); if (p == null) return 'nuevo'; const v = Math.round(p * 1000) / 10; return (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + Math.abs(v).toLocaleString('es-MX') + '%'; };
+  const LOGOS = window.CPN_LOGOS || {};   // { 'XX Lager': 'logos/xx-lager.png', ... }
+  function logo(m, vista) {
+    const d = el('div', 'mb-logo');
+    if (vista === 'pres' || m === 'Sin detalle') { const P = PRES[m] || ['—', '#888']; d.textContent = P[0]; d.style.background = P[1]; d.style.fontSize = P[0].length > 3 ? '12px' : '15px'; return d; } const col = (window.CPN && window.CPN.brandColor && window.CPN.brandColor[m]) || '#888';
+    if (LOGOS[m]) { const i = document.createElement('img'); i.src = LOGOS[m]; i.alt = m; i.loading = 'lazy'; i.onerror = () => { d.replaceChildren(m.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()); d.style.background = col; }; d.append(i); }
+    else { d.textContent = m.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(); d.style.background = col; }
+    return d;
+  }
+  function marcas(cont, D) {
+    cont.replaceChildren();
+    if (!D || !(D.filas || []).length) { cont.append(el('p', 'pp-mia', 'Todavía no hay datos de la megabase para comparar.')); return; }
+    const st = cont._mb || (cont._mb = { per: D.default != null ? D.default : D.periodos[0].id, ruta: null, abierta: null, vista: 'marca' });
+    const ia = 2 + st.per * 2, ib = ia + 1; const go = () => marcas(cont, D);
+    const rutas = [...new Set(D.clientes.map((c) => c[1]))].filter((r) => r !== 12).sort((a, b) => a - b);
+    const filas = D.filas.filter((f) => !st.ruta || D.clientes[f[0]][1] === st.ruta);
+    const bar = el('div', 'cr-bar');
+    const chips = (lista, actual, on, aria) => { const g = el('div', 'seg seg-sm cr-seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', aria); lista.forEach(([v, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(actual === v)); b.addEventListener('click', () => { on(v); go(); }); g.append(b); }); return g; };
+    bar.append(chips([['marca', 'Por marca'], ['pres', 'Por presentación']], st.vista, (v) => { st.vista = v; st.abierta = null; }, 'Ver por'),
+      chips(D.periodos.map((p) => [p.id, p.etiqueta]), st.per, (v) => { st.per = v; }, 'Periodo'),
+      chips([[null, 'Todas']].concat(rutas.map((r) => [r, 'R' + r])), st.ruta, (v) => { st.ruta = v; st.abierta = null; }, 'Ruta'));
+    cont.append(bar, el('p', 'pp-mia', (D.periodos.find((p) => p.id === st.per) || D.periodos[0]).nota + '. Hl de la megabase al ' + D.corte + '.'));
+    const M = new Map();
+    const grp = st.vista === 'pres' ? presDe : marcaDe;
+    filas.forEach((f) => { const m = grp(D.productos[f[1]][1]); const x = M.get(m) || { m, a: 0, b: 0, prod: new Map() }; x.a += f[ia]; x.b += f[ib];
+      const p = x.prod.get(f[1]) || { k: f[1], a: 0, b: 0 }; p.a += f[ia]; p.b += f[ib]; x.prod.set(f[1], p); M.set(m, x); });
+    const sd = M.get('Sin detalle'); const L = [...M.values()].filter((x) => x.m !== 'Sin detalle' && (x.a > 0.05 || x.b > 0.05)).sort((x, y) => y.b - x.b);
+    const ta = L.reduce((s, x) => s + x.a, 0) + (sd ? sd.a : 0), tb = L.reduce((s, x) => s + x.b, 0) + (sd ? sd.b : 0);
+    const res = el('div', 'pr-tiles'); const t = (k, v, s, cls) => { const d = el('div', 'ht' + (cls ? ' ' + cls : '')); d.append(el('span', null, k), el('b', null, v)); if (s) d.append(el('small', null, s)); res.append(d); };
+    t('Total', pctTxt2(tb, ta), n1(tb) + ' Hl contra ' + n1(ta) + ' Hl', tono(tb, ta) === 'down' ? 'bad' : '');
+    const sube = L.filter((x) => x.b - x.a > 0.05).sort((x, y) => (y.b - y.a) - (x.b - x.a)), baja = L.filter((x) => x.b - x.a < -0.05).sort((x, y) => (x.b - x.a) - (y.b - y.a));
+    const pal = st.vista === 'pres' ? 'Presentaciones' : 'Marcas';
+    t(pal + ' que crecen', String(sube.length), sube[0] ? 'La que más sube: ' + sube[0].m + ' (+' + n1(sube[0].b - sube[0].a) + ' Hl)' : '');
+    t(pal + ' que caen', String(baja.length), baja[0] ? 'La que más baja: ' + baja[0].m + ' (' + n1(baja[0].b - baja[0].a) + ' Hl)' : '', 'warn');
+    cont.append(res);
+    const max = Math.max(...L.map((x) => Math.max(x.a, x.b)), 0.001); const list = el('div', 'mb-list');
+    L.forEach((x) => {
+      const r = el('button', 'mb-row ' + tono(x.b, x.a)); r.type = 'button'; r.setAttribute('aria-expanded', String(st.abierta === x.m));
+      const nm = el('div', 'mb-name'); nm.append(el('b', null, x.m), el('small', null, (tb ? Math.round(x.b / tb * 1000) / 10 : 0) + '% de la venta · antes ' + (ta ? Math.round(x.a / ta * 1000) / 10 : 0) + '%'));
+      const col = st.vista === 'pres' ? (PRES[x.m] || ['', '#888'])[1] : ((window.CPN && window.CPN.brandColor && window.CPN.brandColor[x.m]) || '#888');
+      const bars = el('div', 'mb-bars'); const b1 = el('div'); const i1 = el('i'); i1.style.width = (x.b / max * 100) + '%'; i1.style.background = col; b1.append(i1);
+      const b2 = el('div'); const i2 = el('i'); i2.style.width = (x.a / max * 100) + '%'; i2.style.background = col; i2.style.opacity = '.4'; b2.append(i2);
+      bars.append(b1, b2, el('small', null, 'Este año ' + n1(x.b) + ' Hl · año pasado ' + n1(x.a) + ' Hl'));
+      const v = el('div', 'mb-var'); v.append(el('b', null, pctTxt2(x.b, x.a)), el('small', null, (x.b - x.a >= 0 ? '+' : '') + n1(x.b - x.a) + ' Hl'));
+      r.append(logo(x.m, st.vista), nm, bars, v); r.addEventListener('click', () => { st.abierta = st.abierta === x.m ? null : x.m; go(); }); list.append(r);
+      if (st.abierta === x.m) {
+        const det = el('div', 'mb-det tblwrap'); const tbl = el('table', 'cpn-t'); const h = el('tr'); [st.vista === 'pres' ? 'Producto' : 'Presentación', 'Este año', 'Año pasado', 'Diferencia', 'Var.'].forEach((c, i) => h.append(el('th', i ? 'num' : null, c))); tbl.append(el('thead')); tbl.tHead.append(h);
+        const bo = el('tbody'); [...x.prod.values()].filter((p) => p.a > 0.05 || p.b > 0.05).sort((p, q) => q.b - p.b).forEach((p) => { const tr = el('tr'); tr.append(el('td', null, D.productos[p.k][1]), el('td', 'num', n1(p.b)), el('td', 'num', n1(p.a)), el('td', 'num ' + (p.b - p.a < -0.05 ? 'bad' : ''), (p.b - p.a >= 0 ? '+' : '') + n1(p.b - p.a)), el('td', 'num', pctTxt2(p.b, p.a))); bo.append(tr); });
+        tbl.append(bo); det.append(tbl); list.append(det);
+      }
+    });
+    cont.append(list);
+    if (sd && (sd.a > 0.05 || sd.b > 0.05)) cont.append(el('p', 'pp-mia', 'Ajuste de la megabase sin producto: ' + n1(sd.b) + ' Hl este año (' + n1(sd.a) + ' el año pasado). Está en el total, pero no se puede asignar a una marca ni presentación.'));
+  }
+
+  window.CPN_CREC = { render, concil, marcas };
   // Página del admin: sección Productos
   if (window.dash && window.dash.draw) {
     window.dash.draw('concilPSMB', (e) => { const d = window.dash.data('crecimiento'); concil(e, d && d.status === 'ok' ? (Array.isArray(d.data) ? d.data[0] : d.data) : null); });
+    window.dash.draw('crecMarcas', (e) => { const d = window.dash.data('crecimiento'); marcas(e, d && d.status === 'ok' ? (Array.isArray(d.data) ? d.data[0] : d.data) : null); });
     window.dash.draw('crecimiento', (e) => { const d = window.dash.data('crecimiento'); render(e, d && d.status === 'ok' ? (Array.isArray(d.data) ? d.data[0] : d.data) : null, {}); });
   }
 })();

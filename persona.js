@@ -500,15 +500,24 @@
   function buscadorClientes(P) {
     const L = P.clientes || []; const w = el('div', 'pp-cli');
     if (!L.length) { w.append(el('p', 'pp-mia', 'Tus clientes aparecen aquí con la actualización de esta noche.')); return w; }
-    const inp = el('input', 'pp-cli-q'); inp.type = 'search'; inp.placeholder = 'Número, nombre del negocio o del dueño'; inp.setAttribute('aria-label', 'Buscar cliente');
+    // (Willy, 12-dic-2026 noche) todos sus clientes en lista, con el buscador fijo arriba
+    const inp = el('input', 'pp-cli-q'); inp.type = 'search'; inp.placeholder = 'Buscar: número, negocio o dueño'; inp.setAttribute('aria-label', 'Buscar cliente');
+    const barra = el('div', 'pp-cli-bar'); barra.style.cssText = 'position:sticky;top:0;z-index:5;background:var(--color-panel);padding:6px 0';
+    const cuenta = el('small', 'pp-mia'); barra.append(inp, cuenta);
     const lista = el('div', 'pp-cli-l'); const ficha = el('div');
-    w.append(inp, lista, ficha);
+    w.append(barra, lista, ficha);
+    const abrir = (c) => {
+      const volver = el('button', 'pp-btn2', '← Ver todos mis clientes'); volver.type = 'button';
+      volver.addEventListener('click', () => { ficha.replaceChildren(); inp.value = ''; pinta(); barra.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      ficha.replaceChildren(volver, fichaCliente(c)); lista.replaceChildren(); cuenta.textContent = ''; inp.value = '#' + c.id + ' ' + (c.n || '');
+      ficha.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
     const pinta = () => {
-      const q = sinAc(inp.value.trim()); lista.replaceChildren();
-      const R = (q ? L.filter((c) => c.id.includes(q) || sinAc(c.n).includes(q) || sinAc(c.p).includes(q)) : L).slice(0, q ? 20 : 8);
-      if (!q) lista.append(el('p', 'pp-mia', 'Tus clientes que más compran este año. Escribe para buscar a cualquiera de tus ' + L.length + '.'));
+      const q = sinAc(inp.value.trim().replace(/^#/, '')); lista.replaceChildren();
+      const R = q ? L.filter((c) => c.id.includes(q) || sinAc(c.n).includes(q) || sinAc(c.p).includes(q)) : L;
+      cuenta.textContent = q ? R.length + ' de ' + L.length + ' clientes' : 'Tus ' + L.length + ' clientes, del que más te compra al que menos. Toca uno para ver su ficha.';
       if (!R.length) lista.append(el('p', 'pp-mia', 'No encontré ese cliente en tu ruta.'));
-      R.forEach((c) => { const b = el('button', 'pp-cli-i'); b.type = 'button'; b.append(el('b', null, '#' + c.id + ' · ' + (c.n || 'Sin nombre')), el('small', null, (c.p || '') + (c.m26 ? ' · este mes ' + fmt1(c.m26[mesAct(c)]) + ' Hl' : ''))); b.addEventListener('click', () => { ficha.replaceChildren(fichaCliente(c)); lista.replaceChildren(); inp.value = '#' + c.id + ' ' + (c.n || ''); ficha.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); lista.append(b); });
+      R.forEach((c) => { const b = el('button', 'pp-cli-i'); b.type = 'button'; b.append(el('b', null, '#' + c.id + ' · ' + (c.n || 'Sin nombre')), el('small', null, [c.p || '', c.m26 ? 'este mes ' + fmt1(c.m26[mesAct(c)]) + ' Hl' : '', c.dias != null && c.dias > 10 ? c.dias + ' días sin comprar' : ''].filter(Boolean).join(' · '))); b.addEventListener('click', () => abrir(c)); lista.append(b); });
     };
     inp.addEventListener('input', () => { ficha.replaceChildren(); pinta(); });
     inp.addEventListener('focus', () => { if (ficha.childNodes.length) { inp.select(); } });

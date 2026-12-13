@@ -263,11 +263,13 @@
   bindSel('data-bono', 'bonoSel', ['bonoProd', 'bonoTitulo', 'bonoTake', 'bonoTiles', 'bonoCarrera']);
 
   /* ---------- Navegación ---------- */
-  const TIT = { inventarios: ['Inventarios', 'Almacenes y camiones'], mercado: ['Mapa de mercado', 'Dónde están y cómo van los clientes'], cierre: ['Cierre del mes', 'El mes en una hoja'], tickets: ['Tickets', 'Por ruta, cliente, día, semana y mes'], hoy: ['Hoy', 'Hoja del día'], hallazgos: ['Hallazgos', 'Análisis de la IA y liquidación día por día'], empresa: ['Empresa', 'Cómo vamos mes con mes'], global: ['Rutas', 'Último día y avance del mes'], ruta: ['Ruta por ruta', 'Detalle de cada vendedor'], semana: ['Semana', 'Resumen y ranking'], temporada: ['Temporada', '2026 contra 2025'], clientes: ['Clientes', 'En riesgo, perdidos y qué ofrecer'], foco: ['Productos', 'Cartera, penetración y foco'], canales: ['Canales', 'Dónde se vende y cuánto deja'], utilidad: ['Margen', 'Cuánto deja cada ruta y marca'], bono: ['Bono', 'Carrera del mes'], mapa: ['Mapa', 'Visitas con GPS'], flotilla: ['Flotilla', 'Motum'] };
+  const TIT = { inventarios: ['Inventario', 'Almacenes PN y Mixtequilla y carga abordo de cada ruta'], mercado: ['Mapa de mercado', 'Dónde están y cómo van los clientes'], cierre: ['Cierre del mes', 'El mes en una hoja'], tickets: ['Tickets', 'Por ruta, cliente, día, semana y mes'], hoy: ['Hoy', 'Hoja del día'], hallazgos: ['Hallazgos', 'Análisis de la IA y liquidación día por día'], empresa: ['Empresa', 'Cómo vamos mes con mes'], global: ['Rutas', 'Último día y avance del mes'], ruta: ['Ruta por ruta', 'Detalle de cada vendedor'], semana: ['Ventas', 'La semana, ventas por cliente y tickets'], temporada: ['Temporada', '2026 contra 2025'], clientes: ['Clientes', 'En riesgo, perdidos y qué ofrecer'], foco: ['Productos', 'Cartera, penetración y foco'], canales: ['Canales', 'Dónde se vende y cuánto deja'], utilidad: ['Margen', 'Cuánto deja cada ruta y marca'], bono: ['Bono', 'Carrera del mes'], mapa: ['Mapa', 'Visitas con GPS'], flotilla: ['Flotilla', 'Motum'] };
   const side = document.getElementById('side'); const veil = document.getElementById('veil');
   const cerrar = () => { if (side) side.classList.remove('open'); if (veil) veil.hidden = true; };
   document.querySelectorAll('[data-vista]').forEach((b) => b.addEventListener('click', () => {
-    const v = b.getAttribute('data-vista'); const t = TIT[v] || [v, ''];
+    // (Willy, 12-dic-2026) Tickets va dentro de Ventas; Almacén e Inventario de Operación van en Almacén › Inventario; Envase eliminado
+    const ALIAS = { tickets: 'semana', abasto: 'inventarios', inventario: 'inventarios', envase: 'hoy' };
+    const v = ALIAS[b.getAttribute('data-vista')] || b.getAttribute('data-vista'); const t = TIT[v] || [v, ''];
     window.CPN.vista = v;
     document.querySelectorAll('[data-vista-sec]').forEach((s) => { s.hidden = s.getAttribute('data-vista-sec') !== v; });
     document.querySelectorAll('[data-vista]').forEach((x) => x.setAttribute('aria-pressed', String(x.getAttribute('data-vista') === v)));

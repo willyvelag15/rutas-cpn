@@ -18,7 +18,6 @@
     ['motum', 'Alertas Motum', 'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
     ['clientes', 'Clientes y saturación', 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 19v-1a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8'],
     ['liq', 'Liquidaciones', 'M3 6h18v12H3zM3 10h18M7 15h4'],
-    ['envase', 'Envase', 'M3 8h18v12H3zM3 8l2-4h14l2 4M8 8v12M16 8v12'],
     ['fondeo', 'Fondeo', 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9'],
     ['bodega', 'Inventario y carga', 'M3 21V8l9-5 9 5v13M7 21v-7h10v7'],
     ['otros', 'Otros', 'M12 8v4M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],
@@ -68,7 +67,7 @@
   // (Willy, 29-nov-2026) "muy estresante ver tanto": semáforo (Urgente / Revisar / Para saber), filtro por día con flechas,
   // agrupado por tipo y plegable. Fuera: cinturón; dos tickets/duplicados de la Ruta 5 (siempre hace varios tickets).
   // A segundo plano (plegado al final): saturación y crecimiento de clientes, "Cerca" y avisos de dispositivo Motum.
-  const QUITAR = (x) => /cintur/i.test(x.tipo) || (x.ruta === 5 && /dos tickets|duplicad/i.test(x.tipo));
+  const QUITAR = (x) => x.cat === 'envase' || /envase/i.test(x.tipo || '') || /cintur/i.test(x.tipo) || (x.ruta === 5 && /dos tickets|duplicad/i.test(x.tipo));
   const SEGUNDO = (x) => x.cat === 'clientes' || /^cerca$|dispositivo/i.test(x.tipo);
   const SEM = [['alta', 'Urgente', 'Atender hoy', 's-rojo'], ['media', 'Revisar', 'Esta semana', 's-amar'], ['baja', 'Para saber', 'Sin prisa', 's-verde']];
   const lunes = (f) => { const d = new Date(f + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };

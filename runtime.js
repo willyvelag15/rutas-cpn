@@ -43,6 +43,10 @@
     cargar(paquete) {
       Object.keys(datasets).forEach((k) => delete datasets[k]);
       Object.assign(datasets, paquete.datasets || {});
+      // (Willy, 12-dic-2026) el envase ya no va en la página: fuera sus datos, decisiones, alertas y hallazgos
+      delete datasets.envase; delete datasets.envase_mov;
+      const sinEnv = (x) => !/envase/i.test([x && x.cat, x && x.tipo, x && x.tag, x && x.txt, x && x.ver, x && x.titulo].join(' '));
+      ['hallazgos', 'decisiones', 'alertasdir', 'bodega', 'hallazgos_ruta'].forEach((k) => { if (Array.isArray(datasets[k])) datasets[k] = datasets[k].filter(sinEnv); });
       Object.values(calcs).forEach((c) => { c.cache = undefined; });
       listo = true;
       drawAll();

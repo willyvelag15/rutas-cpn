@@ -188,7 +188,7 @@
     const esVend = st.yo.rol === 'vendedor';
     const ok = (txt) => !st.ruta || !txt || !/^Ruta \d+$/.test(txt) || txt === st.ruta;
     // Con una ruta elegida, cada sección usa sus números de esa ruta (porRuta) y no los de todas
-    const S = (P.secciones || []).map((s) => (st.ruta && s.porRuta && s.porRuta[st.ruta]) ? Object.assign({}, s, s.porRuta[st.ruta]) : s);
+    const S = (P.secciones || []).filter((s) => s.id !== 'envase').map((s) => (st.ruta && s.porRuta && s.porRuta[st.ruta]) ? Object.assign({}, s, s.porRuta[st.ruta]) : s);
     const items = [];
     if (st.yo.rol === 'almacen_pn') items.push({ id: 'inv' });   // (Willy, 29-nov-2026) el pronóstico lo hace Willy: a Rubí solo le queda inventario
     if (st.yo.rol === 'almacen_mix') items.push({ id: 'inv' });   // (25-nov-2026) con el mismo reporte de días de inventario que Rubí

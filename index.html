@@ -154,6 +154,32 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 #persona .pp-barra i{display:block;height:100%;border-radius:6px;background:#F0B43A}
 #persona .pp-hero .pp-barra{background:rgba(255,255,255,.2)}#persona .pp-barra i.ok{background:#4FBF7F}#persona .pp-barra i.oro{background:#C98A0B}
 #persona .pp-mes{gap:8px}
+#persona .pp-k6{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (min-width:720px){#persona .pp-k6{grid-template-columns:repeat(3,1fr)}}
+#persona .pp-k6-c{display:flex;flex-direction:column;gap:3px;background:var(--color-panel);border:1px solid var(--color-border-line);border-left:4px solid var(--color-border-line);border-radius:14px;padding:11px 12px;min-width:0}
+#persona .pp-k6-c.ok{border-left-color:var(--color-ok)}#persona .pp-k6-c.bad{border-left-color:var(--color-bad)}#persona .pp-k6-c.warn{border-left-color:var(--color-warn)}
+#persona .pp-k6-t{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--color-fg-muted);line-height:1.2}
+#persona .pp-k6-t svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#persona .pp-k6-c b{font-size:24px;font-weight:700;line-height:1.15}
+#persona .pp-k6-c.ok b{color:var(--color-ok)}#persona .pp-k6-c.bad b{color:var(--color-bad)}
+#persona .pp-k6-c small{font-size:12px;color:var(--color-fg-muted);line-height:1.25}
+#persona .pp-sem{margin:6px 0 0;padding-left:18px;display:grid;gap:8px;font-size:15px}
+#persona .pp-cli-q{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg)}
+#persona .pp-cli-q:focus{outline:none;border-color:var(--color-ok)}
+#persona .pp-cli-l{display:grid;gap:6px;margin:10px 0}
+#persona .pp-cli-i{font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid var(--color-border-line);background:var(--color-panel);cursor:pointer}
+#persona .pp-cli-i small{color:var(--color-fg-muted)}
+#persona .pp-cli-f h3{margin:0 0 2px}#persona .pp-cli-f h4{margin:14px 0 6px;font-size:14px}
+#persona .pp-cli-ch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+#persona .pp-cli-g{width:100%;height:auto;display:block}#persona .pp-cli-g rect{stroke:none}#persona .pp-cli-g text{font-weight:400;font-family:inherit}
+#persona .pp-cli-g .pp-cli-b25{fill:#9AA3AD}#persona .pp-cli-g .pp-cli-b26{fill:#1F9D57}#persona .pp-cli-g .pp-cli-b26.parcial{fill:#1F9D57;opacity:.5}
+#persona .pp-cli-g .pp-cli-gl{stroke:var(--color-border-line);stroke-width:.6}#persona .pp-cli-g .pp-cli-gt{font-size:9px;fill:var(--color-fg-muted)}
+#persona .pp-cli-ley{display:flex;gap:14px;font-size:12px;color:var(--color-fg-muted);margin-top:4px}
+#persona .pp-cli-ley span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#persona .pp-cli-ley .a25::before{background:#9AA3AD}#persona .pp-cli-ley .a26::before{background:#1F9D57}#persona .pp-cli-ley .par::before{background:#1F9D57;opacity:.5}
+#persona .pp-cli-p{list-style:none;margin:0;padding:0;display:grid;gap:4px}#persona .pp-cli-p li{display:flex;justify-content:space-between;gap:10px;font-size:14px;border-bottom:1px dashed var(--color-border-line);padding:4px 0}
+#persona .pp-cli-arg{margin-top:12px;background:color-mix(in srgb,var(--color-ok) 10%,transparent);border-radius:12px;padding:4px 12px 8px}
+#persona .pp-cli-arg ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}
 #persona .pp-mini{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #persona .pp-mini-c{display:flex;flex-direction:column;gap:2px;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:14px;padding:12px}
 #persona .pp-mini-c svg{color:#4FBF7F;margin-bottom:4px}#persona .pp-mini-c b{font-size:22px}#persona .pp-mini-c span{font-size:12px;color:var(--color-fg-muted)}
@@ -2141,7 +2167,7 @@ dash.calc('alertas', {
 <script src="almacen.js?v=88"></script>
 <script src="mapa-real.js"></script>
 <script src="recorridos.js?v=112"></script>
-<script src="persona.js?v=113"></script>
+<script src="persona.js?v=114"></script>
 <script src="app.js?v=93"></script>
 </body>
 </html>

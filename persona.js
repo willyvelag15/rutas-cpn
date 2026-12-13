@@ -148,9 +148,9 @@
     riesgo: 'M12 3l9 16H3zM12 10v4M12 17h.01',
     saturacion: 'M4 20V10M10 20V4M16 20v-8M22 20H2'
   };
-  ['metaVend:avance', 'topVend:clientesMes', 'caidaVend:riesgo', 'satVend:saturacion', 'productosVend:productos', 'hoy:sinCompra', 'productividad:bonos'].forEach((x) => { const [k, v] = x.split(':'); if (!IC[k]) IC[k] = IC[v] || IC.ventas; });
+  ['clientes:clientesMes', 'semana:sinCompra', 'metaVend:avance', 'topVend:clientesMes', 'caidaVend:riesgo', 'satVend:saturacion', 'productosVend:productos', 'hoy:sinCompra', 'productividad:bonos'].forEach((x) => { const [k, v] = x.split(':'); if (!IC[k]) IC[k] = IC[v] || IC.ventas; });
   const icono = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', IC[k] || IC.ventas); s.append(p); return s; };
-  const CORTO = { diasInvPN: 'Días de inventario PN', diasInvMIX: 'Días de inventario Mixtequilla', bonosTodas: 'Bonos de todas las rutas', avance: 'Avance', ventas: 'Ventas', productos: 'Productos', liquidaciones: 'Liquidaciones', envase: 'Envase', scorecard: 'Scorecard', sinCompra: 'Sin compra', trasRegreso: 'Ventas en CEDIS', paradas: 'Paradas', bonos: 'Bonos', productividad: 'Productividad', abasto: 'Abasto', programa: 'Programa Heineken', inventario: 'Inventario camiones', carga: 'Carga', bonificacion: 'Bonificación', gastovar: 'Gasto variable', margen: 'Margen', cierre: 'Cierre del día', slides: 'Presentación', inv: 'Subir inventario', pron: 'Pronóstico S+2', clientesMes: 'Clientes del mes', riesgo: 'Clientes en riesgo', saturacion: 'Saturación semanal', calidad: 'Calidad de datos', hoy: 'Tu lista de hoy', tickets: 'Tickets', ventasCli: 'Ventas por cliente', crecimiento: 'Crecen y caen', metaVend: 'Tu meta', topVend: 'Mejores clientes', caidaVend: 'Clientes en caída', satVend: 'Saturación', productosVend: 'Tus productos' };
+  const CORTO = { diasInvPN: 'Días de inventario PN', diasInvMIX: 'Días de inventario Mixtequilla', bonosTodas: 'Bonos de todas las rutas', avance: 'Avance', ventas: 'Ventas', productos: 'Productos', liquidaciones: 'Liquidaciones', envase: 'Envase', scorecard: 'Scorecard', sinCompra: 'Sin compra', trasRegreso: 'Ventas en CEDIS', paradas: 'Paradas', bonos: 'Bonos', productividad: 'Productividad', abasto: 'Abasto', programa: 'Programa Heineken', inventario: 'Inventario camiones', carga: 'Carga', bonificacion: 'Bonificación', gastovar: 'Gasto variable', margen: 'Margen', cierre: 'Cierre del día', slides: 'Presentación', inv: 'Subir inventario', pron: 'Pronóstico S+2', clientesMes: 'Clientes del mes', riesgo: 'Clientes en riesgo', saturacion: 'Saturación semanal', calidad: 'Calidad de datos', hoy: 'Tu lista de hoy', clientes: 'Clientes', semana: 'Para esta semana', tickets: 'Tickets', ventasCli: 'Ventas por cliente', crecimiento: 'Crecen y caen', metaVend: 'Tu meta', topVend: 'Mejores clientes', caidaVend: 'Clientes en caída', satVend: 'Saturación', productosVend: 'Tus productos' };
 
   function tilesDe(s) { const t = el('div', 'hal-tiles'); (s.tiles || []).forEach((x) => { const d = el('div', 'hal-tile' + (x.tono ? ' ' + x.tono : '')); d.append(el('span', null, x.k), el('b', null, x.v)); if (x.s) d.append(el('small', null, x.s)); t.append(d); }); return t; }
   function tablaDe(cols, filas, ok) {
@@ -193,12 +193,15 @@
     if (st.yo.rol === 'almacen_pn') items.push({ id: 'inv' });   // (Willy, 29-nov-2026) el pronóstico lo hace Willy: a Rubí solo le queda inventario
     if (st.yo.rol === 'almacen_mix') items.push({ id: 'inv' });   // (25-nov-2026) con el mismo reporte de días de inventario que Rubí
     if ((P.slides || []).length && window.CPN_PZ && !esVend) items.push({ id: 'slides' });
-    if (esVend && P.hoy && (P.hoy.clientes || []).length) items.push({ id: 'hoy' });
+    // (Willy, 12-dic-2026) vendedor: Clientes (buscador) y Para esta semana arriba; fuera Tu lista de hoy, Ventas por cliente, Mejores clientes y Clientes en caída
+    const QUITA_VEND = new Set(['hoy', 'ventasCli', 'topVend', 'caidaVend']);
+    if (esVend) { items.push({ id: 'clientes' }); if (semanaOps(P).length) items.push({ id: 'semana' }); }
     // (Willy, 24-nov-2026) mismas pantallas que el admin: si el panel trae los datos del admin (ds), esas secciones se ven igual
     const ESP = P.ds && window.dash && window.dash.cargar ? ESPEJO : null;
     if (ESP) { window.CPN = window.CPN || {}; window.CPN.sinMargen = st.yo.rol === 'encargada_mix'; window.CPN.espejo = true; if (window.CPN._dsCargado !== P) { window.dash.cargar({ datasets: P.ds }); window.CPN._dsCargado = P; } }
     const yaV = new Set();
     S.forEach((s) => {
+      if (esVend && QUITA_VEND.has(s.id)) return;
       if (ESP && s.id === 'crecimiento' && S.some((q) => q.id === 'productos')) return;
       const vv = ESP && ESP[s.id]; if (vv) { if (yaV.has(vv)) return; yaV.add(vv); }
       items.push({ id: s.id, s });
@@ -211,7 +214,7 @@
     const menu = el('nav', 'pp-menu'); menu.setAttribute('aria-label', 'Secciones');
     const boton = (id, t) => { const b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', String((st.sec || 'inicio') === id)); b.append(icono(id), el('span', null, t)); b.addEventListener('click', () => { st.sec = id === 'inicio' ? null : id; pintarPanel(v); window.scrollTo({ top: 0, behavior: 'smooth' }); }); return b; };
     menu.append(boton('inicio', 'Inicio'));
-    items.forEach((x) => menu.append(boton(x.id, CORTO[x.id] || (x.s && x.s.titulo) || x.id)));
+    items.forEach((x) => menu.append(boton(x.id, (esVend && x.id === 'slides') ? 'Mi análisis semanal' : (CORTO[x.id] || (x.s && x.s.titulo) || x.id))));
     const main = el('div', 'pp-main');
     const velo = el('div', 'pp-velo');
     const cierra = () => { menu.classList.remove('abierto'); velo.classList.remove('abierto'); };
@@ -219,7 +222,7 @@
     dash.append(menu, velo, main); v.append(dash);
     // celular: menú lateral que se abre con el botón ☰ (Willy, 21-nov-2026: nada de puro scroll)
     const mb = el('button', 'pp-menubtn'); mb.type = 'button'; mb.setAttribute('aria-label', 'Abrir menú');
-    mb.append(el('span', 'pp-hamb', '☰'), el('span', null, (st.sec ? (CORTO[st.sec] || ((items.find((x) => x.id === st.sec) || {}).s || {}).titulo || 'Menú') : 'Menú')));
+    mb.append(el('span', 'pp-hamb', '☰'), el('span', null, (st.sec ? (((esVend && st.sec === 'slides') ? 'Mi análisis semanal' : CORTO[st.sec]) || ((items.find((x) => x.id === st.sec) || {}).s || {}).titulo || 'Menú') : 'Menú')));
     mb.addEventListener('click', () => { menu.classList.add('abierto'); velo.classList.add('abierto'); });
     main.append(mb);
 
@@ -250,7 +253,7 @@
     { const root = document.querySelector('#persona .pp'); if (root) root.classList.toggle('pp-ancho', st.sec === 'pron' || st.sec === 'inv'); }
     const c = el('section', 'card pp-panel');
     const h = el('div', 'pp-sec-cab'); const vb = el('button', 'pp-volver'); vb.type = 'button'; vb.setAttribute('aria-label', 'Volver al inicio'); vb.textContent = '‹'; vb.addEventListener('click', () => { st.sec = null; pintarPanel(v); });
-    h.append(vb, icono(it.id), el('h3', null, it.s ? it.s.titulo : CORTO[it.id]));
+    h.append(vb, icono(it.id), el('h3', null, it.s ? it.s.titulo : (esVend && it.id === 'slides') ? 'Mi análisis semanal' : CORTO[it.id]));
     c.append(h);
     if (ESP && ESP[it.id] && VNODO(ESP[it.id])) {
       const nodo = VNODO(ESP[it.id]); nodo.hidden = false; nodo.classList.add('pp-espejo');
@@ -260,6 +263,8 @@
       setTimeout(() => window.dash.drawAll(), 30); return;
     }
     if (it.id === 'hoy') { c.append(listaHoy(P)); main.append(c); return; }
+    if (it.id === 'clientes') { c.append(buscadorClientes(P)); main.append(c); return; }
+    if (it.id === 'semana') { const ul = el('ul', 'pp-sem'); semanaOps(P).forEach((x) => ul.append(el('li', null, x))); c.append(el('p', 'pp-mia', 'Lo que te conviene trabajar esta semana para crecer tu venta.'), ul); main.append(c); return; }
     if (it.id === 'tickets' && window.CPN_TK) { const b = el('div'); window.CPN_TK.render(b, it.s.tk || [], { ficha: window.CPN_CLIDET && P.ds ? (id) => window.CPN_CLIDET.abrir(id) : null }); c.append(b); main.append(c); { const root = document.querySelector('#persona .pp'); if (root) root.classList.add('pp-ancho'); } return; }
     // (Willy, 24-nov-2026) ventas por cliente con pesos, por día, semana y mes
     if (it.id === 'ventasCli' && it.s.vc && window.CPN_VCLI) { const b = el('div'); window.CPN_VCLI.render(b, it.s.vc); c.append(b); main.append(c); return; }
@@ -485,6 +490,88 @@
     return w;
   }
 
+  // "Para esta semana" (Willy, 12-dic-2026): ahora va en su propio botón del menú
+  function semanaOps(P) { const sl = P.slides || []; const i = sl.findIndex((x) => x.periodo && x.periodo.tipo === 'semana'); const s = (i >= 0 ? sl[i] : sl[0] || {}).slide || {}; return s.oportunidades || []; }
+
+  /* ---------- Clientes del vendedor (Willy, 12-dic-2026): busca por número, negocio o dueño y ve su ficha para platicar con él. Sin pesos. ---------- */
+  const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const MESL = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const sinAc = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  function buscadorClientes(P) {
+    const L = P.clientes || []; const w = el('div', 'pp-cli');
+    if (!L.length) { w.append(el('p', 'pp-mia', 'Tus clientes aparecen aquí con la actualización de esta noche.')); return w; }
+    const inp = el('input', 'pp-cli-q'); inp.type = 'search'; inp.placeholder = 'Número, nombre del negocio o del dueño'; inp.setAttribute('aria-label', 'Buscar cliente');
+    const lista = el('div', 'pp-cli-l'); const ficha = el('div');
+    w.append(inp, lista, ficha);
+    const pinta = () => {
+      const q = sinAc(inp.value.trim()); lista.replaceChildren();
+      const R = (q ? L.filter((c) => c.id.includes(q) || sinAc(c.n).includes(q) || sinAc(c.p).includes(q)) : L).slice(0, q ? 20 : 8);
+      if (!q) lista.append(el('p', 'pp-mia', 'Tus clientes que más compran este año. Escribe para buscar a cualquiera de tus ' + L.length + '.'));
+      if (!R.length) lista.append(el('p', 'pp-mia', 'No encontré ese cliente en tu ruta.'));
+      R.forEach((c) => { const b = el('button', 'pp-cli-i'); b.type = 'button'; b.append(el('b', null, '#' + c.id + ' · ' + (c.n || 'Sin nombre')), el('small', null, (c.p || '') + (c.m26 ? ' · este mes ' + fmt1(c.m26[mesAct(c)]) + ' Hl' : ''))); b.addEventListener('click', () => { ficha.replaceChildren(fichaCliente(c)); lista.replaceChildren(); inp.value = '#' + c.id + ' ' + (c.n || ''); ficha.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); lista.append(b); });
+    };
+    inp.addEventListener('input', () => { ficha.replaceChildren(); pinta(); });
+    inp.addEventListener('focus', () => { if (ficha.childNodes.length) { inp.select(); } });
+    pinta(); return w;
+  }
+  const fmt1 = (x) => (x == null ? '—' : (Math.round(x * 10) / 10).toLocaleString('es-MX'));
+  const mesAct = (c) => { let i = 11; while (i > 0 && c.m26[i] == null) i--; return i; };
+  function fichaCliente(c) {
+    const w = el('section', 'card pp-cli-f'); const mi = mesAct(c);
+    w.append(el('h3', null, '#' + c.id + ' · ' + (c.n || 'Sin nombre')));
+    w.append(el('p', 'pp-mia', [c.p, c.giro, c.est && c.est !== 'Activo' ? c.est : ''].filter(Boolean).join(' · ')));
+    const ch = el('div', 'pp-cli-ch'); const chip = (t, cls) => ch.append(el('span', 'pill' + (cls ? ' ' + cls : ''), t));
+    if ((c.diasVisita || []).length) chip('Lo visitas: ' + c.diasVisita.join(', '));
+    if (c.prox) chip('Próxima visita: ' + dia(c.prox));
+    if (c.ult) chip('Última compra: ' + (String(c.ult).startsWith('mes:') ? MESL[Number(c.ult.slice(9, 11)) - 1] + ' ' + c.ult.slice(4, 8) : dia(c.ult)), c.dias > 10 ? 'warn' : '');
+    if (c.dias != null && c.dias > 0) chip('Lleva ' + c.dias + ' días sin comprar', c.dias > 10 ? 'warn' : '');
+    if (c.riesgo) chip('Va cayendo: visítalo primero', 'warn');
+    w.append(ch);
+    // números
+    const a26 = c.m26.slice(0, mi + 1).reduce((s, v) => s + (v || 0), 0); const a25 = c.m25.slice(0, mi + 1).reduce((s, v) => s + (v || 0), 0);
+    const a26c = c.m26.slice(0, mi).reduce((s, v) => s + (v || 0), 0), a25c = c.m25.slice(0, mi).reduce((s, v) => s + (v || 0), 0);
+    const vs = a25c > 0.05 ? a26c / a25c - 1 : null;
+    const best = c.m26.slice(0, mi).concat(c.m25).reduce((b, v, i) => (v != null && v > b.v ? { v, i } : b), { v: 0, i: -1 });
+    const t = el('div', 'pp-k6');
+    const cuadro = (titulo, valor, sub, cls) => { const d = el('div', 'pp-k6-c' + (cls ? ' ' + cls : '')); d.append(el('div', 'pp-k6-t', titulo), el('b', null, valor)); if (sub) d.append(el('small', null, sub)); t.append(d); };
+    cuadro('Este mes', fmt1(c.m26[mi]) + ' Hl', c.compras ? c.compras + ' compras · ' + Math.round(c.cajas) + ' cajas' : 'no ha comprado este mes', c.m26[mi] ? 'ok' : 'warn');
+    cuadro(MESL[mi].replace(/^./, (x) => x.toUpperCase()) + ' del año pasado', fmt1(c.m25[mi]) + ' Hl', 'el mes completo de 2025');
+    cuadro('Promedio al mes', c.prom26 != null ? fmt1(c.prom26) + ' Hl' : '—', c.mesesCompra26 ? 'en ' + c.mesesCompra26 + ' meses que te compró este año' : 'sin compras este año');
+    cuadro('Este año contra el año pasado', vs == null ? (a26c > 0 ? 'nuevo' : '—') : (vs >= 0 ? '+' : '') + Math.round(vs * 100) + '%', fmt1(a26c) + ' Hl contra ' + fmt1(a25c) + ' de ene a ' + MESES[Math.max(0, mi - 1)], vs == null ? '' : vs >= 0 ? 'ok' : 'bad');
+    cuadro('Cajas por compra', c.cxc != null ? fmt1(c.cxc) : '—', 'lo que te pide cada vez este mes');
+    cuadro('Saturación', c.sat != null ? Math.round(c.sat * 100) + '%' : '—', 'otras marcas que no son XX Lager · meta 13%', c.sat == null ? '' : c.sat >= 0.13 ? 'ok' : 'bad');
+    w.append(t);
+    // gráfica de barras: meses de 2025 contra 2026
+    w.append(el('h4', null, 'Mes por mes: este año contra el año pasado (Hl)'));
+    const NS = 'http://www.w3.org/2000/svg'; const W = 360, H = 170, m = { t: 10, b: 22, l: 26, r: 4 };
+    const mx = Math.max(0.5, ...c.m25, ...c.m26.map((v) => v || 0));
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'pp-cli-g'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Hectolitros por mes, 2025 contra 2026');
+    const bw = (W - m.l - m.r) / 12; const y = (v) => H - m.b - (v / mx) * (H - m.t - m.b);
+    const mk = (tag, at) => { const e = document.createElementNS(NS, tag); Object.entries(at).forEach(([k2, v]) => e.setAttribute(k2, v)); svg.append(e); return e; };
+    [0, mx / 2, mx].forEach((v) => { mk('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: 'pp-cli-gl' }); const tx = mk('text', { x: m.l - 3, y: y(v) + 3, 'text-anchor': 'end', class: 'pp-cli-gt' }); tx.textContent = fmt1(v); });
+    for (let i = 0; i < 12; i++) {
+      const x0 = m.l + i * bw; const v1 = c.m25[i] || 0, v2 = c.m26[i];
+      const r1 = mk('rect', { x: x0 + bw * 0.12, y: y(v1), width: bw * 0.36, height: Math.max(0, H - m.b - y(v1)), rx: 1.5, class: 'pp-cli-b25' }); const t1 = document.createElementNS(NS, 'title'); t1.textContent = MESL[i] + ' 2025: ' + fmt1(v1) + ' Hl'; r1.append(t1);
+      if (v2 != null) { const r2 = mk('rect', { x: x0 + bw * 0.5, y: y(v2), width: bw * 0.36, height: Math.max(0, H - m.b - y(v2)), rx: 1.5, class: 'pp-cli-b26' + (i === mi ? ' parcial' : '') }); const t2 = document.createElementNS(NS, 'title'); t2.textContent = MESL[i] + ' 2026: ' + fmt1(v2) + ' Hl' + (i === mi ? ' (va en curso)' : ''); r2.append(t2); }
+      const tx = mk('text', { x: x0 + bw / 2, y: H - 7, 'text-anchor': 'middle', class: 'pp-cli-gt' }); tx.textContent = MESES[i];
+    }
+    w.append(svg);
+    const ley = el('div', 'pp-cli-ley'); ley.append(el('span', 'a25', '2025'), el('span', 'a26', '2026'), el('span', 'par', MESL[mi] + ' va en curso')); w.append(ley);
+    // qué compra y qué ofrecer
+    if ((c.prods || []).length) { w.append(el('h4', null, 'Lo que te compra este mes')); const ul = el('ul', 'pp-cli-p'); c.prods.forEach((p) => { const li = el('li'); li.append(el('span', null, p[0]), el('b', null, fmt1(p[1]))); ul.append(li); }); w.append(ul); }
+    if ((c.huecos || []).length) { const o = el('div', 'pp-cli-of'); o.append(el('h4', null, 'Ofrécele')); c.huecos.forEach((x) => o.append(el('span', 'pill ok', x), document.createTextNode(' '))); w.append(o); }
+    // argumentos para platicar
+    const arg = [];
+    if (vs != null) arg.push(vs >= 0 ? 'Este año te ha comprado ' + Math.round(vs * 100) + '% más que el año pasado. Agradécele y apóyate en eso para ofrecerle algo nuevo.' : 'Este año va ' + Math.round(-vs * 100) + '% abajo que el año pasado (' + fmt1(a26c) + ' Hl contra ' + fmt1(a25c) + '). Pregúntale qué le hace falta o si alguien más le está surtiendo.');
+    if (c.m25[mi] > 0.05) arg.push('En ' + MESL[mi] + ' del año pasado te compró ' + fmt1(c.m25[mi]) + ' Hl; este mes lleva ' + fmt1(c.m26[mi]) + '.' + (c.m26[mi] < c.m25[mi] ? ' Todavía hay espacio para pedirle más.' : ' Ya lo pasó, ¡vas bien!'));
+    if (best.i >= 0 && best.v > 0.05) arg.push('Su mejor mes fue ' + (best.i < mi ? MESL[best.i] + ' 2026' : MESL[best.i - mi] + ' 2025') + ' con ' + fmt1(best.v) + ' Hl: sí puede vender más.');
+    if (c.sat != null && c.sat < 0.13) arg.push('Casi todo lo que te compra es XX Lager. Ofrécele otras marcas' + ((c.huecos || []).length ? ' (empieza por ' + c.huecos[0] + ')' : '') + ' para que tenga más variedad para su cliente.');
+    if (c.dias != null && c.dias > 10) arg.push('Lleva ' + c.dias + ' días sin comprar: pasa a verlo aunque no le toque y pregúntale por qué.');
+    if (arg.length) { const a = el('section', 'pp-cli-arg'); a.append(el('h4', null, 'Para platicar con él')); const ul = el('ul'); arg.forEach((x) => ul.append(el('li', null, x))); a.append(ul); w.append(a); }
+    return w;
+  }
+
+  window.__ppVend = { get inicioVendedor() { return inicioVendedor; }, get buscadorClientes() { return buscadorClientes; } };
   function inicioVendedor(P) {
     const w = el('div', 'pp-vend');
     const sl = (P.slides || []).map((x) => x.slide);
@@ -497,41 +584,24 @@
     const n1 = (x) => (x == null ? '—' : (Math.round(x * 10) / 10).toLocaleString('es-MX'));
     const n0 = (x) => (x == null ? '—' : Math.round(x).toLocaleString('es-MX'));
     const barra = (val, max, cls) => { const b = el('div', 'pp-barra'); const i = el('i', cls || ''); i.style.width = Math.min(100, (val / (max || 1)) * 100) + '%'; b.append(i); return b; };
-    // héroe: la semana
-    const hero = el('section', 'pp-hero');
-    hero.append(el('small', null, per[iAct >= 0 ? iAct : 0].etiqueta));
-    const fila = el('div', 'pp-hero-fila'); fila.append(el('b', null, n1(K.hl) + ' Hl'), el('span', null, 'de ' + n1(K.metaPeriodo) + ' de meta'));
-    hero.append(fila, barra(K.hl, K.metaPeriodo, K.avance >= 1 ? 'ok' : ''));
-    const t = K.tendencia === 'creciendo' ? '▲ Vas creciendo' : K.tendencia === 'cayendo' ? '▼ Vas abajo' : 'Vas parejo';
-    const cmp = (K.comparaciones || [])[0];
-    hero.append(el('p', 'pp-hero-t ' + (K.tendencia || ''), t + (cmp && cmp.cambio != null ? ' ' + (cmp.cambio > 0 ? '+' : '') + pc(cmp.cambio) + ' contra la semana pasada' : '')));
-    w.append(hero);
-    // mes
-    const mes = el('section', 'card pp-mes');
-    mes.append(el('small', null, 'Tu mes'));
-    const f2 = el('div', 'pp-hero-fila'); f2.append(el('b', null, n1(M.hlMes) + ' Hl'), el('span', null, 'de ' + n0(M.metaHl) + ' · ' + pc(M.avance)));
-    mes.append(f2, barra(M.hlMes, M.metaHl));
-    if (M.necesitaDia > 0) mes.append(el('p', 'pp-mia', 'Para llegar a la meta ocupas ' + n1(M.necesitaDia) + ' Hl diarios en los ' + M.diasRestan + ' días que quedan.'));
-    else if (M.hlMes >= M.metaHl && M.metaHl) mes.append(el('p', 'pp-mia', '¡Ya pasaste tu meta del mes! Todo lo que vendas ahora es extra.'));
-    w.append(mes);
-    { const gm = graficaMarcas(P); if (gm) w.append(gm); }
-    // cuadritos
-    const k = el('div', 'pp-mini');
-    const mini = (ic, a, b, cls) => { const d = el('div', 'pp-mini-c' + (cls ? ' ' + cls : '')); d.append(icono(ic), el('b', null, a), el('span', null, b)); k.append(d); };
-    mini('ventas', n0(K.cajas), 'cajas esta semana');
-    mini('scorecard', pc(Sc.efectividad), 'te compran de cada visita', Sc.efectividad < 0.6 ? 'bad' : 'ok');
-    mini('paradas', pc(Sc.cumplimiento), 'de tus clientes visitados', Sc.cumplimiento < 0.85 ? 'bad' : 'ok');
-    mini('cierre', Sc.salida || '—', 'hora de salida', Sc.salida > '10:00' ? 'bad' : '');
+    // (Willy, 12-dic-2026) Inicio: 6 cuadros con su nombre arriba, luego el círculo de marcas y luego los pendientes.
+    const mv = (P.secciones || []).find((x) => x.id === 'metaVend'); const aa = mv && (mv.tiles || []).find((x) => /año pasado/i.test(x.k));
+    const k = el('div', 'pp-k6');
+    const cuadro = (ic, titulo, valor, sub, cls) => { const d = el('div', 'pp-k6-c' + (cls ? ' ' + cls : '')); const h = el('div', 'pp-k6-t'); h.append(icono(ic), el('span', null, titulo)); d.append(h, el('b', null, valor)); if (sub) d.append(el('small', null, sub)); k.append(d); };
+    cuadro('avance', 'Venta del mes', n1(M.hlMes) + ' Hl', 'de ' + n0(M.metaHl) + ' Hl de meta · ' + pc(M.avance), (((mv && (mv.tiles || [])[0]) || {}).tono) || '');
+    cuadro('crecimiento', 'Contra el año pasado', aa ? aa.v : '—', aa ? aa.s : 'mismo periodo del año pasado', aa ? aa.tono : '');
+    cuadro('ventas', 'Cajas vendidas en la semana', n0(K.cajas), per[iAct >= 0 ? iAct : 0].etiqueta);
+    cuadro('scorecard', 'Efectividad', pc(Sc.efectividad), 'de cada 10 clientes que visitas, ' + (Sc.efectividad == null ? '—' : Math.round(Sc.efectividad * 10)) + ' te compran', Sc.efectividad < 0.6 ? 'bad' : 'ok');
+    cuadro('paradas', 'Visitas programadas visitadas', pc(Sc.cumplimiento), 'de los clientes que te tocaban', Sc.cumplimiento < 0.85 ? 'bad' : 'ok');
+    cuadro('cierre', 'Hora de salida', Sc.salida || '—', 'lo ideal: antes de las 10:00', Sc.salida > '10:00' ? 'bad' : 'ok');
     w.append(k);
-    // alertas
+    { const gm = graficaMarcas(P); if (gm) w.append(gm); }
+    if (M.necesitaDia > 0) w.append(el('p', 'pp-mia', 'Para llegar a tu meta ocupas ' + n1(M.necesitaDia) + ' Hl diarios en los ' + M.diasRestan + ' días que quedan.'));
+    // pendientes
     if ((s.alertas || []).length) {
       const al = el('section', 'card'); al.append(el('h3', null, 'Pendientes'));
       s.alertas.slice(0, 5).forEach((a) => { const d = el('p', 'pp-alerta ' + (a.nivel === 'alta' ? 'bad' : 'warn')); d.append(el('b', null, a.tipo + ': '), document.createTextNode(a.txt)); al.append(d); });
       w.append(al);
-    }
-    if ((s.oportunidades || []).length) {
-      const op = el('section', 'card pp-op'); op.append(el('h3', null, 'Para esta semana'));
-      const ul = el('ul'); s.oportunidades.slice(0, 4).forEach((x) => ul.append(el('li', null, x))); op.append(ul); w.append(op);
     }
     return w;
   }

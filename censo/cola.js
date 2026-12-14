@@ -49,25 +49,54 @@
   }
   C.rpc = rpc;
 
-  // Dirección desde el GPS (OpenStreetMap). Si se capturó sin señal, se completa al subir.
-  async function direccionDe(lat, lng, ms) {
+  // Dirección desde el GPS. Primero OpenStreetMap (Nominatim); si no contesta o lo bloquea el navegador, Photon (también OpenStreetMap).
+  async function bajar(url, ms) {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const tm = ctl ? setTimeout(() => ctl.abort(), ms || 7000) : null;
+    const tm = ctl ? setTimeout(() => ctl.abort(), ms) : null;
     try {
-      const u = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=es&lat=' + lat + '&lon=' + lng;
-      const r = await fetch(u, { headers: { Accept: 'application/json' }, signal: ctl ? ctl.signal : undefined });
-      if (!r.ok) throw new Error('Sin dirección');
-      const j = await r.json(); const a = j.address || {};
-      return {
-        calle: a.road || a.pedestrian || a.footway || a.path || a.street || '',
-        numero: a.house_number || '',
-        colonia: a.neighbourhood || a.suburb || a.quarter || a.residential || a.city_district || '',
-        poblacion: a.village || a.town || a.city || a.hamlet || a.locality || '',
-        municipio: a.municipality || a.county || '',
-        cp: a.postcode || '',
-        texto: j.display_name || ''
-      };
+      const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctl ? ctl.signal : undefined, referrerPolicy: 'strict-origin-when-cross-origin' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
     } finally { if (tm) clearTimeout(tm); }
+  }
+  async function porNominatim(lat, lng, ms) {
+    const j = await bajar('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=es&lat=' + lat + '&lon=' + lng, ms);
+    const a = j.address || {};
+    return {
+      calle: a.road || a.pedestrian || a.footway || a.path || a.street || '',
+      numero: a.house_number || '',
+      colonia: a.neighbourhood || a.suburb || a.quarter || a.residential || a.city_district || '',
+      poblacion: a.village || a.town || a.city || a.hamlet || a.locality || '',
+      municipio: a.municipality || a.county || '',
+      cp: a.postcode || '',
+      texto: j.display_name || '', fuente: 'nominatim'
+    };
+  }
+  async function porPhoton(lat, lng, ms) {
+    const j = await bajar('https://photon.komoot.io/reverse?lat=' + lat + '&lon=' + lng + '&limit=1', ms);
+    const f = (j.features || [])[0]; if (!f) throw new Error('Sin resultado');
+    const a = f.properties || {};
+    const calle = a.street || (a.type === 'street' ? a.name : '') || '';
+    const d = {
+      calle, numero: a.housenumber || '',
+      colonia: a.district || a.locality || '',
+      poblacion: a.city || a.town || a.village || a.locality || '',
+      municipio: a.county || '',
+      cp: a.postcode || '', fuente: 'photon'
+    };
+    d.texto = [calle + (d.numero ? ' ' + d.numero : ''), d.colonia, d.poblacion, d.cp, a.state].filter(Boolean).join(', ');
+    return d;
+  }
+  async function direccionDe(lat, lng, ms) {
+    ms = ms || 7000;
+    const errores = [];
+    for (const f of [porNominatim, porPhoton]) {
+      try { const d = await f(lat, lng, ms); if (d.calle || d.poblacion || d.colonia) return d; errores.push(f.name + ': vacío'); }
+      catch (e) { errores.push(f.name + ': ' + (e.name === 'AbortError' ? 'tardó' : e.message)); }
+    }
+    const er = new Error('No se pudo leer la dirección (' + errores.join('; ') + ')');
+    er.red = typeof navigator !== 'undefined' && navigator.onLine === false;
+    throw er;
   }
   C.direccionDe = direccionDe;
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));

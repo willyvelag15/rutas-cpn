@@ -3,7 +3,7 @@
    - Guarda los pedazos del mapa que ya se vieron (calles y satélite) para verlos sin señal.
    - Sube lo pendiente en segundo plano cuando regresa la señal (Android; en iPhone se sube al abrir la página). */
 importScripts('cola.js');
-const VERSION = 'censo-v2';
+const VERSION = 'censo-v3';
 const SHELL = ['./', 'index.html', 'app.js', 'cola.js', 'manifest.webmanifest', '../leaflet.js', '../leaflet.css', '../logo-cpn.png', '../icon-192.png', '../icon-512.png', '../apple-touch-icon.png'];
 const TILES = 'censo-mapa';
 const MAX_TILES = 6000;

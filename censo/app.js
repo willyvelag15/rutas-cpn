@@ -92,7 +92,7 @@
     try { const v = JSON.parse(ls.get(K.cola) || '[]'); for (const it of v) await CC.poner(it); ls.del(K.cola); } catch (e) { /* */ }
   }
   async function encolar(item) {
-    if (item.kind !== 'borrar' && !navigator.onLine) item.dirPend = item.dirPend || faltaDireccion(item);
+    if (item.kind !== 'borrar') item.dirPend = item.dirPend || faltaDireccion(item);
     try { await cola.poner(item); }
     catch (e) {
       if (item.foto) {
@@ -409,7 +409,14 @@
       [['d-calle', d.calle], ['d-num', d.numero], ['d-col', d.colonia], ['d-pob', d.poblacion], ['d-mun', d.municipio], ['d-cp', d.cp]].forEach(([id, v]) => { const e = document.getElementById(id); if (e && v && (!e.value || e.dataset.auto === '1')) { e.value = v; e.dataset.auto = '1'; } });
       if (st) st.textContent = d.calle ? (d.numero ? 'Dirección encontrada. Revísala.' : 'Calle encontrada. El mapa no trae el número: escríbelo (o S/N).') : 'El mapa no tiene esta calle: escríbela a mano.';
       const t = document.getElementById('d-texto'); if (t) t.value = d.texto;
-    } catch (e) { if (st) st.textContent = 'Sin señal: la calle se llena sola cuando se suba (o escríbela tú).'; }
+    } catch (e) {
+      if (st) {
+        st.innerHTML = (navigator.onLine === false ? 'Sin señal: la calle se llena sola cuando se suba (o escríbela tú).' : 'El mapa no dio la dirección en este momento. Se vuelve a buscar sola al subir (o escríbela tú).') +
+          ' <button type="button" class="btn" id="b-dir" style="padding:6px 12px;font-size:13px;margin-top:6px">Buscar dirección otra vez</button>';
+        const b = document.getElementById('b-dir'); if (b) b.addEventListener('click', () => llenarDireccion(g));
+      }
+      try { console.warn('[censo] dirección', e.message); } catch (x) { /* */ }
+    }
   }
   function enlazarFoto(estado, tipo, ref) {
     const inp = $('#i-foto'), cont = $('#foto-box');
@@ -706,6 +713,14 @@
     } finally { $('#b-entrar').disabled = false; }
   }
 
+  async function avisarPrivado() {
+    try {
+      if (navigator.storage && navigator.storage.estimate) {
+        const e = await navigator.storage.estimate();
+        if (e.quota && e.quota < 200 * 1024 * 1024) toast('Ojo: parece navegación privada. Al cerrar la pestaña se borra lo que no se haya subido. Usa Safari normal o el ícono de inicio.');
+      }
+    } catch (x) { /* */ }
+  }
   function init() {
     const q = new URLSearchParams(location.search);
     if (q.get('s')) ls.set(K.clave, q.get('s'));
@@ -749,6 +764,7 @@
       navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.tipo === 'censo-subido') { cola.cargar().then(() => { pintarSync(); if (e.data.r && e.data.r.subidos) refrescar(); }); } });
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => null);
+    avisarPrivado();
     (async () => { await migrarViejo(); await cola.cargar(); pintarSync(); })().then(() => { if (S.codigo) entrar(); else { $('#login').hidden = false; setTimeout(() => $('#i-cod').focus(), 100); } });
   }
   init();

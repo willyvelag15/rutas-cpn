@@ -797,7 +797,8 @@
     ['movimientos', 'Movimientos del banco', 'Lunes y jueves. Santander: el archivo CSV de Consulta de movimientos (no el PDF). Azteca: el Excel o PDF.'],
     ['edo_banco', 'Estado de cuenta del banco', 'El día 7 de cada mes, el PDF del mes anterior de Santander y de Azteca.'],
     ['edo_heineken', 'Estado de cuenta de Heineken', 'Cuando llegue: el PDF o Excel con los documentos pendientes.'],
-    ['facturas', 'Facturas a cadenas', 'OXXO, Tiendas 3B y Bodega Aurrera, cuando se emitan.'],
+    ['proveedores', 'Relación de proveedores', 'El Excel de la relación de proveedores completo (cuenta la hoja más reciente).'],
+    ['facturas', 'Saldos de cadenas', 'SALDO ADEUDO OXXO, SALDO ADEUDO 3B y SALDO BODEGA AURRERA, tal cual.'],
     ['pagos', 'Comprobantes de pago', 'Pagos a Heineken y a proveedores.']];
   async function pintarContadora(v) {
     v.replaceChildren();
@@ -827,6 +828,16 @@
     const mx = el('p', 'pp-err'); const bx = el('button', 'pp-btn', 'Agregar cuenta por pagar'); bx.type = 'submit';
     fx.append(g, bx, mx); cx.append(fx);
     const lx = el('div'); cx.append(lx);
+    // (Willy, 17-dic-2026) lo que la encargada ya marcó como pagado: la contadora lo quita de su Excel; aquí se queda el historial
+    const pg = el('section', 'card'); pg.append(el('h3', null, 'Ya pagadas'), el('p', 'pp-mia', 'Lo que la encargada de banca ya marcó como pagado. Puedes quitarlo de tu Excel; el historial se queda guardado en el sistema.'));
+    const lp = el('div'); pg.append(lp);
+    const pintaPagadas = async () => {
+      lp.replaceChildren();
+      let M = []; try { M = await rpc('mis_pagos', { p_clave: clave() }); } catch (e) { lp.append(el('p', 'pp-err', e.message)); return; }
+      const P = M.filter((x) => /^(cxp|prov):/.test(x.pedido));
+      if (!P.length) { lp.append(el('p', 'pp-mia', 'Todavía no hay pagos marcados.')); return; }
+      const ul = el('ul', 'pp-ult'); P.slice(0, 40).forEach((x) => ul.append(el('li', null, '✓ ' + dia(x.fecha_pago) + ' · ' + (x.nota || x.pedido) + ' · $' + Number(x.importe || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 }) + (x.referencia ? ' · ref ' + x.referencia : '')))); lp.append(ul);
+    };
     const pintaCxp = (L) => {
       lx.replaceChildren(); const C = (L || []).filter((x) => x.tipo === 'cxp');
       if (!C.length) { lx.append(el('p', 'pp-mia', 'Todavía no hay cuentas capturadas.')); return; }
@@ -842,7 +853,7 @@
         [iPr, iCo, iIm, iVe, iFa].forEach((x) => { x.value = ''; }); await pintaHist();
       } catch (e) { mx.textContent = e.message; } finally { bx.disabled = false; }
     });
-    w.append(cx);
+    w.append(cx, pg); pintaPagadas();
     const hist = el('section', 'card'); w.append(hist);
     const pintaHist = async () => {
       hist.replaceChildren(el('h3', null, 'Lo que ya subiste'));

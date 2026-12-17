@@ -676,6 +676,20 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 .cal-det{border:1px solid var(--color-border);border-radius:12px;padding:10px 14px;margin:10px 0;display:grid;gap:2px}
 .cal-det b{font-size:15px}
 @media (max-width:760px){.cal-res{grid-template-columns:repeat(2,minmax(0,1fr))}.cal-g .ev span{display:none}.cal-g .c{min-height:56px}}
+
+/* Por pagar (17-dic-2026) */
+.pg-l{display:grid;gap:8px}
+.pg-r{display:grid;grid-template-columns:1fr auto minmax(180px,auto);gap:12px;align-items:center;border:1px solid var(--color-border);border-left:6px solid #E08A1E;border-radius:12px;padding:10px 14px}
+.pg-r.venc{border-left-color:#C0392B;background:color-mix(in srgb,#C0392B 5%,transparent)}.pg-r.marcado{border-left-color:#2F6FD0}.pg-r.banco{border-left-color:#1F9D57;opacity:.85}.pg-r.nobanco{border-left-color:#C0392B}
+.pg-i{display:grid;gap:2px}.pg-i b{font-size:15px}.pg-i span,.pg-i small{color:var(--color-fg-muted);font-size:12.5px}.pg-r.venc .pg-i small{color:#C0392B;font-weight:600}
+.pg-imp{text-align:right;display:grid}.pg-imp b{font-size:17px;font-variant-numeric:tabular-nums}.pg-imp small{font-size:11px;color:var(--color-fg-muted)}
+.pg-d{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.pg-btn{border:none;background:#1F9D57;color:#fff;font:inherit;font-weight:600;border-radius:10px;padding:9px 18px;cursor:pointer}
+.pg-btn.sec{background:transparent;color:var(--color-fg);border:1px solid var(--color-border);font-weight:400;padding:7px 12px}
+.pg-f{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.pg-f input{font:inherit;padding:7px 8px;border:1px solid var(--color-border);border-radius:8px;width:130px}
+.pg-est{font-size:13px;font-weight:600}.pg-r.banco .pg-est{color:#1F9D57}.pg-r.nobanco .pg-est{color:#C0392B}.pg-r.marcado .pg-est{color:#2F6FD0}
+.up-f{display:grid;gap:8px;justify-items:start;border:1px solid var(--color-border);border-radius:12px;padding:12px 14px}
+@media (max-width:700px){.pg-r{grid-template-columns:1fr auto}.pg-d{grid-column:1/-1;justify-content:flex-start}}
 </style>
 <link rel="stylesheet" href="leaflet.css">
 <script src="d3.min.js"></script>
@@ -1521,7 +1535,7 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
     <div class="grid">
       <div class="card wide">
         <h3>Conciliación</h3>
-        <p class="note">Cada viaje de Heineken y cada depósito de las rutas en verde (cuadra), naranja (falta un paso) o rojo (diferencia). Se cruza cada noche con lo que suben almacén y la contadora.</p>
+        <p class="note">Cada viaje de Heineken y cada depósito de las rutas en verde (cuadra), naranja (falta un paso) o rojo (diferencia). Almacén captura las remisiones; aquí se suben los movimientos y estados de cuenta y se marcan los viajes pagados; cada noche se cruza todo contra el banco.</p>
         <div data-draw="conciTodo"></div>
       </div>
     </div>
@@ -2278,7 +2292,7 @@ dash.calc('alertas', {
 <script src="bonret.js"></script>
 <script src="mercado.js?v=86"></script>
 <script src="supervision.js?v=1"></script>
-<script src="conciliacion.js?v=4"></script>
+<script src="conciliacion.js?v=6"></script>
 <script src="cierre.js?v=164"></script>
 <script src="inventarios.js?v=91"></script>
 <script src="buscador.js?v=2"></script>

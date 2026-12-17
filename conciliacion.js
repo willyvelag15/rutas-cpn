@@ -264,7 +264,7 @@
       const imp = el('div', 'pg-imp'); imp.append(el('b', null, $$(x.importe)), el('small', null, x.v.prov || x.v.cxp ? 'proveedor' : x.v.cargo ? 'cargo de Heineken' : 'con la nota de precios'));
       const der = el('div', 'pg-d');
       if (x.est === 'pendiente' && st.editando !== x.v.pedido) {
-        const b = el('button', 'pg-btn out', 'Pagado'); b.type = 'button'; b.addEventListener('click', () => { st.editando = x.v.pedido; pintar(); }); der.append(b);
+        const b = el('button', 'pg-btn out', 'Marcar como pagado'); b.type = 'button'; b.addEventListener('click', () => { st.editando = x.v.pedido; pintar(); }); der.append(b);
       } else if (x.est === 'pendiente') {
         const f = el('form', 'pg-f'); const fe = el('input'); fe.type = 'date'; fe.value = hs; fe.setAttribute('aria-label', 'Fecha de pago');
         const im = el('input'); im.type = 'number'; im.step = '0.01'; im.value = String(x.importe || ''); im.setAttribute('aria-label', 'Importe pagado');
@@ -275,7 +275,7 @@
         f.addEventListener('submit', async (ev) => { ev.preventDefault(); ok.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.v.pedido, documento: x.v.cargo ? x.v.cargo.documento : '', importe: im.value, fecha_pago: fe.value, referencia: rf.value.trim(), nota: x.v.prov ? x.v.prov.proveedor + ' · ' + (x.v.prov.folio || '') : x.v.cxp ? x.v.cxp.proveedor + ' · ' + (x.v.cxp.concepto || '') : x.v.hei ? 'Heineken ' + (x.v.hei.concepto || '') + ' doc ' + x.v.hei.documento : 'Viaje ' + x.v.pedido } }); st.marcas[x.v.pedido] = { pedido: x.v.pedido, importe: Number(im.value), fecha_pago: fe.value, referencia: rf.value.trim() }; st.editando = null; pintar(); } catch (e) { msg.textContent = e.message; ok.disabled = false; } });
         der.append(f);
       } else {
-        const t = x.excel ? '✓ Pagado según la relación' : x.est === 'banco' ? '✓ Confirmado en el banco' : x.est === 'nobanco' ? '✗ Marcado pagado, NO aparece en el banco' : 'Pagado el ' + fc(x.m.fecha_pago) + ' · se confirma con los movimientos';
+        const t = x.excel ? '✓ Pagado según la relación' : x.est === 'banco' ? '✓ Confirmado en el banco' : x.est === 'nobanco' ? '✗ Marcado pagado, NO aparece en el banco' : 'Marcado pagado el ' + fc(x.m.fecha_pago) + ' · falta confirmarlo en el banco';
         der.append(el('span', 'pg-est', t));
         if (x.est === 'marcado' || x.est === 'nobanco') { const u = el('button', 'pg-btn sec', 'Deshacer'); u.type = 'button'; u.addEventListener('click', async () => { u.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.v.pedido, anular: true } }); delete st.marcas[x.v.pedido]; pintar(); } catch (e) { u.disabled = false; alert(e.message); } }); der.append(u); }
       }
@@ -313,14 +313,14 @@
     const hs = hoyISO();
     const pend = X.filter((x) => x.est === 'pendiente');
     const nMar = X.filter((x) => x.est === 'marcado').length;
-    cifras(host, ['OXXO', 'Tiendas 3B', 'Bodega Aurrera'].map((cad) => { const P = pend.filter((x) => x.c.cadena === cad); const V = P.filter((x) => (x.c.vence || '') < hs); const sm = (A) => A.reduce((a, x) => a + (x.c.importe || 0), 0); return [cad, $$(sm(P)), P.length + (P.length === 1 ? ' factura' : ' facturas') + (V.length ? ' · ' + corto(sm(V)) + ' vencido' : ''), V.length ? 'warn' : null]; }).concat([['Cobradas, por confirmar', String(nMar), 'se confirman con los movimientos']]));
-    const ar = (C.cxc || {}).archivos || {}; host.append(el('p', 'note', Object.keys(ar).length ? 'De tus archivos: ' + Object.values(ar).join(', ') + '. Cuando cobres, dale "Cobrado"; en la noche se busca el depósito en el banco.' : 'Sube en "Subir archivos" los saldos de OXXO, 3B y Bodega Aurrera.'));
+    cifras(host, ['OXXO', 'Tiendas 3B', 'Bodega Aurrera'].map((cad) => { const P = pend.filter((x) => x.c.cadena === cad); const V = P.filter((x) => (x.c.vence || '') < hs); const sm = (A) => A.reduce((a, x) => a + (x.c.importe || 0), 0); return [cad, $$(sm(P)), P.length + (P.length === 1 ? ' factura' : ' facturas') + (V.length ? ' · ' + corto(sm(V)) + ' vencido' : ''), V.length ? 'warn' : null]; }).concat([['Marcadas, sin confirmar', String(nMar), 'pasan a verde cuando aparece el depósito']]));
+    const ar = (C.cxc || {}).archivos || {}; host.append(el('p', 'note', Object.keys(ar).length ? 'De tus archivos: ' + Object.values(ar).join(', ') + '. Cuando cobres, dale "Marcar como cobrado"; queda en naranja hasta que en la noche aparezca el depósito en el banco, y ahí pasa a verde.' : 'Sube en "Subir archivos" los saldos de OXXO, 3B y Bodega Aurrera.'));
     const fila = (x) => {
       const r = el('div', 'pg-r ' + (x.est === 'pendiente' && (x.c.vence || '') < hs ? 'venc' : x.est));
       const izq = el('div', 'pg-i'); izq.append(el('b', null, x.c.cadena + ' · ' + x.c.folio), el('span', null, (x.c.nota || '') + (x.c.programado ? ' · dicen que pagan el ' + fc(x.c.programado) : '')), el('small', null, 'Vence ' + fc(x.c.vence) + ((x.c.vence || '') < hs && x.est === 'pendiente' ? ' · vencida' : '')));
       const imp = el('div', 'pg-imp'); imp.append(el('b', null, $$(x.c.importe)), el('small', null, 'por cobrar'));
       const der = el('div', 'pg-d');
-      if (x.est === 'pendiente' && st.editando !== x.c.key) { const b = el('button', 'pg-btn out', 'Cobrado'); b.type = 'button'; b.addEventListener('click', () => { st.editando = x.c.key; pintar(); }); der.append(b); }
+      if (x.est === 'pendiente' && st.editando !== x.c.key) { const b = el('button', 'pg-btn out', 'Marcar como cobrado'); b.type = 'button'; b.addEventListener('click', () => { st.editando = x.c.key; pintar(); }); der.append(b); }
       else if (x.est === 'pendiente') {
         const f = el('form', 'pg-f'); const fe = el('input'); fe.type = 'date'; fe.value = hs; const im = el('input'); im.type = 'number'; im.step = '0.01'; im.value = String(x.c.importe || '');
         const rf = el('input'); rf.type = 'text'; rf.placeholder = 'Referencia (opcional)'; const ok = el('button', 'pg-btn', 'Guardar'); ok.type = 'submit'; const no = el('button', 'pg-btn sec', 'Cancelar'); no.type = 'button'; no.addEventListener('click', () => { st.editando = null; pintar(); });
@@ -328,7 +328,7 @@
         f.addEventListener('submit', async (ev) => { ev.preventDefault(); ok.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.c.key, importe: im.value, fecha_pago: fe.value, referencia: rf.value.trim(), nota: x.c.cadena + ' · ' + x.c.folio } }); st.marcas[x.c.key] = { pedido: x.c.key, importe: Number(im.value), fecha_pago: fe.value }; st.editando = null; pintar(); } catch (e) { msg.textContent = e.message; ok.disabled = false; } });
         der.append(f);
       } else {
-        der.append(el('span', 'pg-est', x.c.estado === 'cobrado' ? '✓ Cobrada ' + (x.c.fechaCobro ? 'el ' + fc(x.c.fechaCobro) : '') + ' (tu archivo)' : x.est === 'banco' ? '✓ Depósito confirmado en el banco' : x.est === 'nobanco' ? '✗ Marcada cobrada, NO aparece el depósito' : 'Cobrada el ' + fc(x.m.fecha_pago) + ' · se confirma con los movimientos'));
+        der.append(el('span', 'pg-est', x.c.estado === 'cobrado' ? '✓ Cobrada ' + (x.c.fechaCobro ? 'el ' + fc(x.c.fechaCobro) : '') + ' (tu archivo)' : x.est === 'banco' ? '✓ Depósito confirmado en el banco' : x.est === 'nobanco' ? '✗ Marcada cobrada, NO aparece el depósito' : 'Marcada cobrada el ' + fc(x.m.fecha_pago) + ' · falta confirmar el depósito'));
         if (x.est === 'marcado' || x.est === 'nobanco') { const u = el('button', 'pg-btn sec', 'Deshacer'); u.type = 'button'; u.addEventListener('click', async () => { u.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.c.key, anular: true } }); delete st.marcas[x.c.key]; pintar(); } catch (e) { u.disabled = false; alert(e.message); } }); der.append(u); }
       }
       r.append(izq, imp, der); return r;

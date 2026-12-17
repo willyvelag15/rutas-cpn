@@ -57,7 +57,7 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _pon); else _pon();
   }
 
-  const AREA = { almacen_pn: 'Almacén Piedras Negras', almacen_mix: 'Almacén Mixtequilla', recepcion: 'Recepción', sistemas: 'SIAD y Power Sales', encargada_mix: 'Encargada Mixtequilla', vendedor: 'Vendedor', admin: 'Administrador' };
+  const AREA = { almacen_pn: 'Almacén Piedras Negras', almacen_mix: 'Almacén Mixtequilla', recepcion: 'Recepción', sistemas: 'SIAD y Power Sales', encargada_mix: 'Encargada Mixtequilla', vendedor: 'Vendedor', contadora: 'Contabilidad', admin: 'Administrador' };
   const PRONTO = {};
   const $ = (s) => document.querySelector(s);
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -96,6 +96,7 @@
     $('#pp-area').textContent = (AREA[st.yo.rol] || '') + (st.yo.ruta ? ' · ' + st.yo.ruta : '');
     const vistas = st.yo.rol === 'recepcion' ? [['panel', 'Mi resumen'], ['llamadas', 'Llamadas'], ['tareas', 'Mis tareas']]
       : st.yo.rol === 'vendedor' ? [['panel', 'Mi avance'], ['tareas', 'Mis tareas']]
+      : st.yo.rol === 'contadora' ? [['panel', 'Subir archivos'], ['tareas', 'Mis tareas']]
       : [['panel', 'Mi resumen'], ['hallazgos', 'Hallazgos'], ['tareas', 'Mis tareas']];
     if (!st.vista || !vistas.some((v) => v[0] === st.vista)) st.vista = vistas[0][0];
     const nav = $('#pp-tabs'); nav.replaceChildren(); nav.hidden = vistas.length < 2;
@@ -143,6 +144,7 @@
     margen: 'M19 5L5 19M7 7m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 17m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
     slides: 'M3 4h18v12H3zM12 16v4M8 20h8M7 12l3-3 2 2 4-4',
     inv: 'M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
+    viajesRec: 'M2 16V6h11v10M13 9h4.5l3.5 4v3h-8M6 18.5a2 2 0 1 0 0-.01M17 18.5a2 2 0 1 0 0-.01M5 10l2 2 4-4',
     pron: 'M4 4h16v16H4zM4 9h16M9 4v16M12 13h5M12 16h3',
     clientesMes: 'M3 20h18M6 16l4-5 3 3 5-7',
     riesgo: 'M12 3l9 16H3zM12 10v4M12 17h.01',
@@ -150,7 +152,7 @@
   };
   ['clientes:clientesMes', 'semana:sinCompra', 'metaVend:avance', 'topVend:clientesMes', 'caidaVend:riesgo', 'satVend:saturacion', 'productosVend:productos', 'hoy:sinCompra', 'productividad:bonos'].forEach((x) => { const [k, v] = x.split(':'); if (!IC[k]) IC[k] = IC[v] || IC.ventas; });
   const icono = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', IC[k] || IC.ventas); s.append(p); return s; };
-  const CORTO = { diasInvPN: 'Días de inventario PN', diasInvMIX: 'Días de inventario Mixtequilla', bonosTodas: 'Bonos de todas las rutas', avance: 'Avance', ventas: 'Ventas', productos: 'Productos', liquidaciones: 'Liquidaciones', envase: 'Envase', scorecard: 'Scorecard', sinCompra: 'Sin compra', trasRegreso: 'Ventas en CEDIS', paradas: 'Paradas', bonos: 'Bonos', productividad: 'Productividad', abasto: 'Abasto', programa: 'Programa Heineken', inventario: 'Inventario camiones', carga: 'Carga', bonificacion: 'Bonificación', gastovar: 'Gasto variable', margen: 'Margen', cierre: 'Cierre del día', slides: 'Presentación', inv: 'Subir inventario', pron: 'Pronóstico S+2', clientesMes: 'Clientes del mes', riesgo: 'Clientes en riesgo', saturacion: 'Saturación semanal', calidad: 'Calidad de datos', hoy: 'Tu lista de hoy', clientes: 'Clientes', semana: 'Para esta semana', tickets: 'Tickets', ventasCli: 'Ventas por cliente', crecimiento: 'Crecen y caen', metaVend: 'Tu meta', topVend: 'Mejores clientes', caidaVend: 'Clientes en caída', satVend: 'Saturación', productosVend: 'Tus productos' };
+  const CORTO = { viajesRec: 'Viajes recibidos', diasInvPN: 'Días de inventario PN', diasInvMIX: 'Días de inventario Mixtequilla', bonosTodas: 'Bonos de todas las rutas', avance: 'Avance', ventas: 'Ventas', productos: 'Productos', liquidaciones: 'Liquidaciones', envase: 'Envase', scorecard: 'Scorecard', sinCompra: 'Sin compra', trasRegreso: 'Ventas en CEDIS', paradas: 'Paradas', bonos: 'Bonos', productividad: 'Productividad', abasto: 'Abasto', programa: 'Programa Heineken', inventario: 'Inventario camiones', carga: 'Carga', bonificacion: 'Bonificación', gastovar: 'Gasto variable', margen: 'Margen', cierre: 'Cierre del día', slides: 'Presentación', inv: 'Subir inventario', pron: 'Pronóstico S+2', clientesMes: 'Clientes del mes', riesgo: 'Clientes en riesgo', saturacion: 'Saturación semanal', calidad: 'Calidad de datos', hoy: 'Tu lista de hoy', clientes: 'Clientes', semana: 'Para esta semana', tickets: 'Tickets', ventasCli: 'Ventas por cliente', crecimiento: 'Crecen y caen', metaVend: 'Tu meta', topVend: 'Mejores clientes', caidaVend: 'Clientes en caída', satVend: 'Saturación', productosVend: 'Tus productos' };
 
   function tilesDe(s) { const t = el('div', 'hal-tiles'); (s.tiles || []).forEach((x) => { const d = el('div', 'hal-tile' + (x.tono ? ' ' + x.tono : '')); d.append(el('span', null, x.k), el('b', null, x.v)); if (x.s) d.append(el('small', null, x.s)); t.append(d); }); return t; }
   function tablaDe(cols, filas, ok) {
@@ -164,6 +166,7 @@
   }
 
   async function pintarPanel(v, rDado) {
+    if (st.yo && st.yo.rol === 'contadora') { await pintarContadora(v); return; }   // (Willy, 17-dic-2026) su página es para subir los archivos del banco y de Heineken
     let r = rDado;
     if (!r && st.panelR && !st.refrescar) r = st.panelR;   // moverse entre secciones no vuelve a pedir nada
     st.refrescar = false;
@@ -192,6 +195,7 @@
     const items = [];
     if (st.yo.rol === 'almacen_pn') items.push({ id: 'inv' });   // (Willy, 29-nov-2026) el pronóstico lo hace Willy: a Rubí solo le queda inventario
     if (st.yo.rol === 'almacen_mix') items.push({ id: 'inv' });   // (25-nov-2026) con el mismo reporte de días de inventario que Rubí
+    if ((st.yo.rol === 'almacen_pn' || st.yo.rol === 'almacen_mix') && P.viajesRec) items.splice(1, 0, { id: 'viajesRec' });   // (Willy, 17-dic-2026) capturan lo que bajó de cada viaje
     if ((P.slides || []).length && window.CPN_PZ && !esVend) items.push({ id: 'slides' });
     // (Willy, 12-dic-2026) vendedor: Clientes (buscador) y Para esta semana arriba; fuera Tu lista de hoy, Ventas por cliente, Mejores clientes y Clientes en caída
     const QUITA_VEND = new Set(['hoy', 'ventasCli', 'topVend', 'caidaVend']);
@@ -264,6 +268,7 @@
     }
     if (it.id === 'hoy') { c.append(listaHoy(P)); main.append(c); return; }
     if (it.id === 'clientes') { c.append(buscadorClientes(P)); main.append(c); return; }
+    if (it.id === 'viajesRec') { c.append(await viajesRecibidos(P)); main.append(c); return; }
     if (it.id === 'semana') { const ul = el('ul', 'pp-sem'); semanaOps(P).forEach((x) => ul.append(el('li', null, x))); c.append(el('p', 'pp-mia', 'Lo que te conviene trabajar esta semana para crecer tu venta.'), ul); main.append(c); return; }
     if (it.id === 'tickets' && window.CPN_TK) { const b = el('div'); window.CPN_TK.render(b, it.s.tk || [], { ficha: window.CPN_CLIDET && P.ds ? (id) => window.CPN_CLIDET.abrir(id) : null }); c.append(b); main.append(c); { const root = document.querySelector('#persona .pp'); if (root) root.classList.add('pp-ancho'); } return; }
     // (Willy, 24-nov-2026) ventas por cliente con pesos, por día, semana y mes
@@ -613,6 +618,152 @@
       w.append(al);
     }
     return w;
+  }
+
+  /* ---------- Viajes recibidos (Willy, 17-dic-2026): almacén cuenta lo que bajó de cada viaje del Programa ----------
+     Solo cajas, nunca pesos. En la noche se cruza contra el Programa de Franquicias y el estado de cuenta de Heineken. */
+  const leerB64 = (file) => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => mal(new Error('No se pudo leer el archivo')); r.readAsDataURL(file); });
+  async function viajesRecibidos(P) {
+    const VR = P.viajesRec || { viajes: [] };
+    const w = el('div', 'vr');
+    const hechos = {};
+    try { (await rpc('mis_archivos', { p_clave: clave() })).filter((x) => x.tipo === 'viaje_recibido').forEach((x) => { const k = String((x.datos || {}).pedido || ''); if (k && !hechos[k]) hechos[k] = x; }); }
+    catch (e) { w.append(el('p', 'pp-err', 'No pude ver lo que ya capturaste: ' + e.message)); }
+    const cuerpo = el('div', 'vr');
+    const lista = () => {
+      cuerpo.replaceChildren();
+      cuerpo.append(el('p', 'pp-mia', 'Elige el viaje que llegó, cuenta lo que bajó del camión y guárdalo. Si traes la remisión o una foto, súbela también. En la noche se revisa contra el Programa de Franquicias.'));
+      const V = VR.viajes || [];
+      const pend = V.filter((v) => v.fechaReal && !(hechos[v.pedido] || v.capturado));
+      const vienen = V.filter((v) => !v.fechaReal);
+      const hech = V.filter((v) => hechos[v.pedido] || v.capturado);
+      const tarjeta = (v, cls, txt) => {
+        const b = el('button', 'vr-card ' + cls); b.type = 'button';
+        b.append(el('b', null, 'Viaje ' + v.pedido + (v.entrega ? ' · entrega ' + v.entrega : '')), el('span', null, (v.fechaReal ? 'Salió ' + dia(v.fechaReal) : 'Programado ' + dia(v.fechaPlan)) + ' · ' + Number(v.cajas || 0).toLocaleString('es-MX') + ' cajas'),
+          el('small', null, (v.productos || []).map((x) => x.producto).join(' · ')), el('small', null, txt));
+        b.addEventListener('click', () => abrir(v)); return b;
+      };
+      cuerpo.append(el('h4', null, 'Por capturar (' + pend.length + ')'));
+      const L1 = el('div', 'vr-lista'); pend.forEach((v) => L1.append(tarjeta(v, 'pend', 'Toca para capturar lo que bajó'))); if (!pend.length) L1.append(el('p', 'pp-mia', 'No hay viajes pendientes de capturar.')); cuerpo.append(L1);
+      if (vienen.length) { cuerpo.append(el('h4', null, 'Vienen en camino o programados')); const L3 = el('div', 'vr-lista'); vienen.slice(0, 6).forEach((v) => L3.append(tarjeta(v, '', 'Cuando llegue, captúralo aquí'))); cuerpo.append(L3); }
+      cuerpo.append(el('h4', null, 'Ya capturados'));
+      const L2 = el('div', 'vr-lista');
+      hech.slice(0, 15).forEach((v) => L2.append(tarjeta(v, v.cuadra === 'dif' ? 'dif' : v.cuadra === 'ok' ? 'ok' : '', v.cuadra === 'dif' ? 'Lo que contaste no cuadra con el Programa: revísalo' : v.cuadra === 'ok' ? 'Cuadra con el Programa' : 'Capturado ' + (hechos[v.pedido] ? hora(hechos[v.pedido].subido_en) : '') + ' · se revisa en la noche')));
+      if (!hech.length) L2.append(el('p', 'pp-mia', 'Todavía no has capturado ninguno.'));
+      cuerpo.append(L2);
+      const otro = el('button', 'pp-btn', 'Otro viaje (no está en la lista)'); otro.type = 'button'; otro.addEventListener('click', () => abrir(null)); cuerpo.append(otro);
+      if (VR.generado) cuerpo.append(el('p', 'pp-mia', 'Viajes del Programa al ' + hora(VR.generado) + '.'));
+    };
+    const abrir = (v) => {
+      cuerpo.replaceChildren();
+      const f = el('form', 'vr-form');
+      const volver = el('button', 'pp-volver', '‹ Volver'); volver.type = 'button'; volver.addEventListener('click', lista);
+      f.append(volver, el('h4', null, v ? 'Viaje ' + v.pedido + (v.entrega ? ' · entrega ' + v.entrega : '') : 'Otro viaje'));
+      let inPed = null;
+      if (!v) { inPed = el('input'); inPed.type = 'text'; inPed.inputMode = 'numeric'; inPed.placeholder = 'Número de viaje, pedido o remisión'; f.append(inPed); }
+      let selA = null;
+      if (st.yo.rol === 'almacen_pn') { selA = el('select'); selA.setAttribute('aria-label', 'Almacén'); ['Piedras Negras', 'Mixtequilla'].forEach((x) => { const o = el('option', null, 'Llegó a ' + x); o.value = x; selA.append(o); }); f.append(selA); }
+      const fe = el('input'); fe.type = 'date'; fe.value = new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10); fe.setAttribute('aria-label', 'Fecha en que llegó'); f.append(el('label', 'pp-mia', 'Fecha en que llegó'), fe);
+      const inputs = [];
+      if (v) {
+        f.append(el('p', 'pp-mia', 'Escribe las cajas que bajaron de cada producto. Ya viene lo del Programa: cámbialo solo si contaste distinto.'));
+        const cab = el('div', 'vr-prod'); cab.append(el('b', null, 'Producto'), el('b', 'esp', 'Programa'), el('b', 'esp', 'Bajó')); f.append(cab);
+        v.productos.forEach((x) => {
+          const r = el('div', 'vr-prod'); const i = el('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = '0'; i.value = String(x.cajas); i.setAttribute('aria-label', 'Cajas de ' + x.producto);
+          i.addEventListener('input', () => r.classList.toggle('dif', Number(i.value) !== Number(x.cajas)));
+          r.append(el('span', null, x.producto), el('span', 'esp', Number(x.cajas).toLocaleString('es-MX')), i); f.append(r); inputs.push([x, i]);
+        });
+      }
+      const lab = el('label', 'pp-file'); const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*,.pdf,.xlsx,.xls,.csv'; const nomb = el('span', null, v ? 'Remisión o foto (opcional)' : 'Remisión o foto del viaje');
+      lab.append(inp, el('b', null, 'Elegir archivo o tomar foto'), nomb); inp.addEventListener('change', () => { nomb.textContent = (inp.files && inp.files[0]) ? inp.files[0].name : 'Ningún archivo elegido'; }); f.append(lab);
+      const nota = el('textarea'); nota.rows = 2; nota.placeholder = 'Nota (producto dañado, faltante, sobrante…)'; f.append(nota);
+      const msg = el('p', 'pp-mia'); const b = el('button', 'pp-btn', 'Guardar viaje recibido'); b.type = 'submit'; f.append(b, msg);
+      f.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const pedido = v ? v.pedido : String(inPed.value || '').trim();
+        if (!pedido) { msg.textContent = 'Escribe el número de viaje.'; return; }
+        const file = inp.files && inp.files[0];
+        if (!v && !file) { msg.textContent = 'Para un viaje que no está en la lista, sube la remisión o una foto.'; return; }
+        if (file && file.size > 10 * 1024 * 1024) { msg.textContent = 'El archivo es muy grande (máximo 10 MB).'; return; }
+        if (inputs.some(([, i]) => i.value === '' || Number(i.value) < 0)) { msg.textContent = 'Revisa las cajas: no pueden ir vacías.'; return; }
+        b.disabled = true; b.textContent = 'Guardando…'; msg.textContent = '';
+        try {
+          const b64 = file ? await leerB64(file) : '';
+          const datos = { pedido, entrega: v ? v.entrega : '', almacen: selA ? selA.value : (st.yo.rol === 'almacen_mix' ? 'Mixtequilla' : 'Piedras Negras'), fecha: fe.value, nota: nota.value.trim(),
+            productos: inputs.map(([x, i]) => ({ material: x.material, producto: x.producto, cajas: Number(i.value) })) };
+          await rpc('subir_archivo', { p_clave: clave(), p_tipo: 'viaje_recibido', p_nombre: file ? file.name : 'captura viaje ' + pedido, p_mime: file ? (file.type || '') : '', p_contenido: b64, p_datos: datos });
+          hechos[pedido] = { subido_en: new Date().toISOString(), datos };
+          const dif = inputs.filter(([x, i]) => Number(i.value) !== Number(x.cajas)).length;
+          lista(); cuerpo.prepend(el('p', 'pp-ok', 'Listo, se guardó el viaje ' + pedido + (dif ? '. Marcaste diferencia en ' + dif + ' producto' + (dif > 1 ? 's' : '') + '.' : '. Cuadra con el Programa.')));
+        } catch (e) { msg.textContent = e.message; b.disabled = false; b.textContent = 'Guardar viaje recibido'; }
+      });
+      cuerpo.append(f);
+    };
+    lista(); w.append(cuerpo);
+    return w;
+  }
+
+  /* ---------- Página de la contadora (Willy, 17-dic-2026): sube los archivos del banco y de Heineken ----------
+     Movimientos del banco: lunes y jueves. Estados de cuenta: el día 7 de cada mes. */
+  const TIPOS_CONT = [
+    ['movimientos', 'Movimientos del banco', 'Lunes y jueves. Santander: el archivo CSV de Consulta de movimientos (no el PDF). Azteca: el Excel o PDF.'],
+    ['edo_banco', 'Estado de cuenta del banco', 'El día 7 de cada mes, el PDF del mes anterior de Santander y de Azteca.'],
+    ['edo_heineken', 'Estado de cuenta de Heineken', 'Cuando llegue: el PDF o Excel con los documentos pendientes.'],
+    ['facturas', 'Facturas a cadenas', 'OXXO, Tiendas 3B y Bodega Aurrera, cuando se emitan.'],
+    ['pagos', 'Comprobantes de pago', 'Pagos a Heineken y a proveedores.']];
+  async function pintarContadora(v) {
+    v.replaceChildren();
+    const w = el('div', 'vr');
+    const hoyD = new Date(Date.now() - 6 * 3600e3); const ds = hoyD.getUTCDay(); const dm = hoyD.getUTCDate();
+    const toca = [ds === 1 || ds === 4 ? 'los movimientos del banco' : null, dm === 7 ? 'los estados de cuenta del mes' : null].filter(Boolean);
+    const caja = el('section', 'card');
+    caja.append(el('h3', null, 'Subir archivos'), el('p', 'pp-res', toca.length ? 'Hoy toca subir ' + toca.join(' y ') + '.' : 'Hoy no toca subir nada fijo. Los movimientos del banco van lunes y jueves; los estados de cuenta, el día 7.'));
+    const f = el('form', 'vr-form');
+    const sel = el('select'); sel.setAttribute('aria-label', 'Qué archivo es'); TIPOS_CONT.forEach(([k, t]) => { const o = el('option', null, t); o.value = k; sel.append(o); });
+    if (dm === 7) sel.value = 'edo_banco';
+    const ayuda = el('p', 'pp-mia'); const pon = () => { ayuda.textContent = (TIPOS_CONT.find((x) => x[0] === sel.value) || [])[2] || ''; }; sel.addEventListener('change', pon); pon();
+    const lab = el('label', 'pp-file'); const inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.csv,.xlsx,.xls,.pdf,image/*'; const nomb = el('span', null, 'Ningún archivo elegido');
+    lab.append(inp, el('b', null, 'Elegir archivos'), nomb); inp.addEventListener('change', () => { const n = (inp.files || []).length; nomb.textContent = n ? (n === 1 ? inp.files[0].name : n + ' archivos') : 'Ningún archivo elegido'; });
+    const msg = el('p', 'pp-mia'); const b = el('button', 'pp-btn', 'Subir'); b.type = 'submit';
+    f.append(sel, ayuda, lab, b, msg); caja.append(f); w.append(caja);
+    const hist = el('section', 'card'); w.append(hist);
+    const pintaHist = async () => {
+      hist.replaceChildren(el('h3', null, 'Lo que ya subiste'));
+      let L = [];
+      try { L = await rpc('mis_archivos', { p_clave: clave() }); } catch (e) { hist.append(el('p', 'pp-err', e.message)); return; }
+      // calendario: lunes y jueves (movimientos) y día 7 (estados de cuenta), últimas 4 semanas
+      const cal = el('div', 'vr-cal'); const hoyS = hoyD.toISOString().slice(0, 10);
+      for (let i = 28; i >= 0; i--) {
+        const d = new Date(hoyD.getTime() - i * 864e5); const iso = d.toISOString().slice(0, 10); const wd = d.getUTCDay(); const md = d.getUTCDate();
+        if (iso < '2026-12-17') continue;   // su página empezó el 17-dic-2026
+        [[wd === 1 || wd === 4, 'movimientos', 'Movimientos'], [md === 7, 'edo_banco', 'Estados de cuenta']].forEach(([si, tipo, txt]) => {
+          if (!si) return;
+          const sig = new Date(d.getTime() + 864e5).toISOString().slice(0, 10);
+          const ok = L.some((x) => x.tipo === tipo && (x.subido_en || '').slice(0, 10) >= iso && (x.subido_en || '').slice(0, 10) <= sig);
+          const c = el('div', ok ? 'ok' : iso === hoyS ? 'hoy' : 'no'); c.append(el('b', null, dia(iso)), el('br'), document.createTextNode(txt + (ok ? ' ✓' : iso === hoyS ? ' · hoy' : ' · falta'))); cal.append(c);
+        });
+      }
+      hist.append(cal);
+      const N = Object.fromEntries(TIPOS_CONT.map((x) => [x[0], x[1]]));
+      if (!L.length) { hist.append(el('p', 'pp-mia', 'Todavía no has subido ninguno.')); return; }
+      const ul = el('ul', 'pp-ult'); L.slice(0, 20).forEach((x) => ul.append(el('li', null, hora(x.subido_en) + ' · ' + (N[x.tipo] || x.tipo) + ' · ' + x.nombre))); hist.append(ul);
+    };
+    f.addEventListener('submit', async (ev) => {
+      ev.preventDefault(); const files = [...(inp.files || [])];
+      if (!files.length) { msg.textContent = 'Elige el archivo primero.'; return; }
+      if (sel.value === 'movimientos' && files.some((x) => /santander/i.test(x.name) && /\.pdf$/i.test(x.name))) { msg.textContent = 'De Santander sube el CSV, no el PDF: el PDF no se puede leer bien.'; return; }
+      b.disabled = true; let n = 0;
+      try {
+        for (const file of files) {
+          if (file.size > 10 * 1024 * 1024) throw new Error(file.name + ' es muy grande (máximo 10 MB).');
+          b.textContent = 'Subiendo ' + (n + 1) + ' de ' + files.length + '…';
+          await rpc('subir_archivo', { p_clave: clave(), p_tipo: sel.value, p_nombre: file.name, p_mime: file.type || '', p_contenido: await leerB64(file), p_datos: {} }); n++;
+        }
+        msg.textContent = 'Listo, se ' + (n > 1 ? 'subieron ' + n + ' archivos' : 'subió el archivo') + '. Esta noche se concilia.'; inp.value = ''; nomb.textContent = 'Ningún archivo elegido'; await pintaHist();
+      } catch (e) { msg.textContent = (n ? 'Se subieron ' + n + '. ' : '') + e.message; }
+      finally { b.disabled = false; b.textContent = 'Subir'; }
+    });
+    v.append(w); await pintaHist();
   }
 
   /* ---------- Rubí sube el inventario de almacén (Piedras Negras y Mixtequilla), 17-nov-2026 ---------- */

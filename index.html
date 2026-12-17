@@ -586,6 +586,47 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 .hc-grupo .hc-lista{padding:0 10px 10px}
 .hc2 .hc-card{padding:8px 12px;gap:2px}.hc2 .hc-cab{flex-wrap:nowrap}.hc2 .hc-tit{font-size:14.5px;margin:0}
 @media(max-width:640px){.hc-sem{gap:6px}.hc-luz{grid-template-columns:auto 1fr;grid-template-areas:"i t" "n n";padding:8px 10px;column-gap:6px}.hc-luz small{display:none}.hc-luz span{font-size:13px}.hc-luz b{font-size:24px}.hc-luz i{width:11px;height:11px}}
+
+/* Conciliación (17-dic-2026) */
+.cn-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.cn-tabs button,.vr-tabs button{border:1px solid var(--color-border);background:transparent;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer;color:var(--color-fg)}
+.cn-tabs button[aria-pressed="true"],.vr-tabs button[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg,#fff);border-color:var(--color-fg)}
+.cn-sem{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+.cn-t{display:grid;gap:2px;text-align:left;border:1px solid var(--color-border);border-left-width:6px;border-radius:12px;padding:10px 14px;background:transparent;font:inherit;cursor:pointer;color:var(--color-fg)}
+.cn-t b{font-size:26px;line-height:1.1}.cn-t span{font-weight:600}.cn-t small{color:var(--color-fg-muted);font-size:12px}
+.cn-t[aria-pressed="true"]{box-shadow:0 0 0 2px var(--color-fg) inset}
+.cn-t.cn-v{border-left-color:#1F9D57}.cn-t.cn-n{border-left-color:#E08A1E}.cn-t.cn-r{border-left-color:#C0392B}
+.cn-dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle}
+.cn-dot.cn-v{background:#1F9D57}.cn-dot.cn-n{background:#E08A1E}.cn-dot.cn-r{background:#C0392B}
+.cn-wrap{overflow-x:auto}
+.cn-tab{width:100%;border-collapse:collapse;font-size:13px}
+.cn-tab th{text-align:left;font-weight:600;color:var(--color-fg-muted);border-bottom:1px solid var(--color-border);padding:6px 8px;white-space:nowrap}
+.cn-tab td{border-bottom:1px solid var(--color-border-line,var(--color-border));padding:6px 8px;vertical-align:top}
+.cn-tab .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cn-tab tr.cn-fr td{color:#C0392B;font-weight:600}
+.cn-tab tr.cn-det>td{background:color-mix(in srgb,var(--color-fg) 4%,transparent);padding:10px 12px}
+.cn-pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px}
+.cn-paso{border:1px solid var(--color-border);border-top-width:4px;border-radius:10px;padding:8px 10px;display:grid;gap:2px}
+.cn-paso small{color:var(--color-fg-muted);font-size:12px}
+.cn-paso.cn-v{border-top-color:#1F9D57}.cn-paso.cn-n{border-top-color:#E08A1E}.cn-paso.cn-r{border-top-color:#C0392B}
+.cn-mot{margin:4px 0 8px 18px;padding:0}.cn-h{margin:16px 0 6px}
+.cn-alerta{color:#C0392B;font-weight:600}.cn-sel{margin:0 0 8px;padding:6px 10px;border-radius:8px;border:1px solid var(--color-border);font:inherit}
+.cn-avisos{margin:4px 0 0 18px;color:var(--color-fg-muted);font-size:13px}
+@media (max-width:640px){.cn-sem{grid-template-columns:1fr}}
+/* Viajes recibidos y contadora en las páginas del equipo */
+.pp-ok{color:#1F9D57;font-weight:600}
+.vr{display:grid;gap:12px}.vr-card{border:1px solid var(--color-border);border-radius:12px;padding:10px 12px;display:grid;gap:4px;text-align:left;background:transparent;font:inherit;color:inherit;cursor:pointer;width:100%}
+.vr-card b{font-size:15px}.vr-card small{color:var(--color-fg-muted)}
+.vr-card.ok{border-left:6px solid #1F9D57}.vr-card.dif{border-left:6px solid #C0392B}.vr-card.pend{border-left:6px solid #E08A1E}
+.vr-lista{display:grid;gap:8px}.vr-form{border:1px solid var(--color-border);border-radius:12px;padding:12px;display:grid;gap:10px}
+.vr-prod{display:grid;grid-template-columns:1fr 70px 90px;gap:8px;align-items:center;border-bottom:1px solid var(--color-border-line,var(--color-border));padding:6px 0}
+.vr-prod input{width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--color-border);text-align:right;font-size:16px}
+.vr-prod .esp{color:var(--color-fg-muted);text-align:right}
+.vr-prod.dif input{border-color:#C0392B;color:#C0392B;font-weight:600}
+.vr-form textarea,.vr-form select,.vr-form input[type=date],.vr-form input[type=text]{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--color-border);width:100%;box-sizing:border-box}
+.vr-cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.vr-cal div{border:1px solid var(--color-border);border-radius:10px;padding:6px 8px;font-size:13px}
+.vr-cal div.ok{border-left:5px solid #1F9D57}.vr-cal div.no{border-left:5px solid #C0392B}.vr-cal div.hoy{border-left:5px solid #E08A1E}
 </style>
 <link rel="stylesheet" href="leaflet.css">
 <script src="d3.min.js"></script>
@@ -767,6 +808,7 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 <button type="button" data-vista="tareas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span>Tareas</span></button>
 <button type="button" data-vista="verificacion" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span>Verificación</span></button>
 <button type="button" data-vista="supervision" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4"/><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/></svg><span>Supervisión</span></button>
+<button type="button" data-vista="conciliacion" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 3h8v18H8z"/></svg><span>Conciliación</span></button>
 </div>
 <div class="side-g"><p>Ventas</p>
 <button type="button" data-vista="ruta" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg><span>Ruta por ruta</span></button>
@@ -1423,6 +1465,15 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
         <h3>Supervisión · censo de mercado</h3>
         <p class="note">Avance diario del Supervisor: nuestros clientes censados (solo Heineken, mixtos, ya no nos compran, cerrados) y puntos de Corona dados de alta. Se actualiza cada noche.</p>
         <div data-draw="supTodo"></div>
+      </div>
+    </div>
+  </section>
+  <section id="v-conciliacion" data-vista-sec="conciliacion" hidden>
+    <div class="grid">
+      <div class="card wide">
+        <h3>Conciliación</h3>
+        <p class="note">Cada viaje de Heineken y cada depósito de las rutas en verde (cuadra), naranja (falta un paso) o rojo (diferencia). Se cruza cada noche con lo que suben almacén y la contadora.</p>
+        <div data-draw="conciTodo"></div>
       </div>
     </div>
   </section>
@@ -2162,7 +2213,7 @@ dash.calc('alertas', {
 <div id="veil" hidden></div>
 </main>
 <script src="modulos.js?v=111"></script>
-<script src="modulos2.js?v=100"></script>
+<script src="modulos2.js?v=101"></script>
 <script src="hallazgos.js?v=2"></script>
 <script src="halcentro.js?v=110"></script>
 <script src="pronostico.js?v=90"></script>
@@ -2178,6 +2229,7 @@ dash.calc('alertas', {
 <script src="bonret.js"></script>
 <script src="mercado.js?v=86"></script>
 <script src="supervision.js?v=1"></script>
+<script src="conciliacion.js?v=2"></script>
 <script src="cierre.js?v=164"></script>
 <script src="inventarios.js?v=91"></script>
 <script src="buscador.js?v=2"></script>

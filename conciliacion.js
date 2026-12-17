@@ -51,17 +51,17 @@
 
   /* ---------- Viajes ---------- */
   function pasoChip(txt, est, sub) {
-    const c = el('div', 'cn-paso ' + (est === 'ok' || est === true ? 'cn-v' : est === 'dif' || est === 'vencido' ? 'cn-r' : 'cn-n'));
-    c.append(el('b', null, (est === 'ok' || est === true ? '✓ ' : est === 'dif' || est === 'vencido' ? '✗ ' : '… ') + txt)); if (sub) c.append(el('small', null, sub)); return c;
+    const c = el('div', 'cn-paso ' + (est === 'ok' || est === true ? 'cn-v' : est === 'dif' || est === 'vencido' ? 'cn-r' : est === 'na' ? 'cn-na' : 'cn-n'));
+    c.append(el('b', null, (est === 'ok' || est === true ? '✓ ' : est === 'dif' || est === 'vencido' ? '✗ ' : est === 'na' ? '– ' : '… ') + txt)); if (sub) c.append(el('small', null, sub)); return c;
   }
   function detalleViaje(v) {
     const w = el('div', 'cn-dv');
     const p = el('div', 'cn-pasos');
     p.append(pasoChip('Programado', true, 'pedido ' + v.pedido + (v.fechaPlan ? ' · ' + fc(v.fechaPlan) : '')));
     p.append(pasoChip('Embarcado', true, fc(v.fechaReal) + (v.entrega ? ' · entrega ' + v.entrega : '')));
-    p.append(pasoChip('Recibido en almacén', v.pasos.recibido, v.recibido ? (v.recibido.almacen || '') + ' · ' + (v.recibido.por || '') + ' · ' + fc(v.recibido.en) + (v.recibido.archivo ? ' · con archivo' : '') : 'sin capturar'));
-    p.append(pasoChip('Cargo de Heineken', v.pasos.cargo, v.cargo ? 'doc ' + v.cargo.documento + ' · ' + $$(v.cargo.importe) + ' · vence ' + fc(v.cargo.vence) : 'no aparece todavía'));
-    p.append(pasoChip('Pagado', v.pasos.pagado === 'nobanco' ? 'dif' : v.pasos.pagado, v.pasos.pagado === 'ok' ? 'confirmado en el banco' : v.pasos.pagado === 'nobanco' ? 'marcado pagado, no aparece en el banco' : v.pasos.pagado === 'marcado' ? 'marcado pagado, falta el banco' : v.pasos.pagado === 'vencido' ? 'vencido' : 'sin marcar'));
+    p.append(pasoChip('Recibido en almacén', v.pasos.recibido, v.recibido ? (v.recibido.almacen || '') + ' · ' + (v.recibido.por || '') + ' · ' + fc(v.recibido.en) + (v.recibido.archivo ? ' · con archivo' : '') : v.pasos.recibido === 'na' ? 'llegó antes de que almacén capturara en la página' : 'sin capturar'));
+    p.append(pasoChip('Cargo de Heineken', v.pasos.cargo, v.cargo ? 'doc ' + v.cargo.documento + ' · ' + $$(v.cargo.importe) + ' · vence ' + fc(v.cargo.vence) : v.cobradoHei ? 'ya no está en el aviso de veto' : 'no aparece todavía'));
+    p.append(pasoChip('Pagado', v.pasos.pagado === 'nobanco' ? 'dif' : v.pasos.pagado, v.pasos.pagado === 'ok' ? (v.cobradoHei ? 'Heineken ya lo cobró (no está en el aviso del ' + fc(v.cobradoHei) + ')' : 'confirmado en el banco') : v.pasos.pagado === 'nobanco' ? 'marcado pagado, no aparece en el banco' : v.pasos.pagado === 'marcado' ? 'marcado pagado, falta el banco' : v.pasos.pagado === 'vencido' ? 'vencido' : 'sin marcar'));
     w.append(p);
     if (v.motivos && v.motivos.length) { const ul = el('ul', 'cn-mot'); v.motivos.forEach((m) => ul.append(el('li', null, m))); w.append(ul); }
     w.append(tabla([['Producto'], ['Programa', 'num'], ['Almacén contó', 'num'], ['Diferencia', 'num']],
@@ -75,13 +75,14 @@
     const V = C.viajes || { filas: [], resumen: {} };
     semaforo(host, V.resumen, 'viajes', { rojo: 'cajas o importe no cuadran, o vencido', naranja: 'falta captura, cargo o pago', verde: 'recibido, cargado y pagado' });
     const F = V.filas.filter((v) => !st.filtro.viajes || v.estado === st.filtro.viajes);
-    if (!F.length) host.append(el('p', 'note', V.filas.length ? 'Ningún viaje en ese color.' : 'Todavía no hay viajes embarcados este mes.'));
+    if (st.filtro.viajes) { const q = el('p', 'note cn-filtro'); const b = el('button', 'pg-btn sec', 'Ver todos los viajes (' + V.filas.length + ')'); b.type = 'button'; b.addEventListener('click', () => { st.filtro.viajes = null; pintar(); }); q.append(document.createTextNode('Mostrando solo ' + COL[st.filtro.viajes][0].toLowerCase() + ' · ')); q.append(b); host.append(q); }
+    if (!F.length) host.append(el('p', 'note', V.filas.length ? 'Ningún viaje en ese color.' : 'Todavía no hay viajes embarcados.'));
     else host.append(tabla([[''], ['Llegó'], ['Pedido'], ['Cajas', 'num'], ['Valor', 'num'], ['Cargo Heineken', 'num'], ['Qué pasa']],
       F.map((v) => ({ v, celdas: [punto(v.estado), fc(v.fechaReal), v.pedido, n0(v.cajas), $$(v.valuacion), v.cargo ? $$(v.cargo.importe) : '—', v.motivo], detalle: st.abierto['v' + v.pedido] ? detalleViaje(v) : null })),
       (f) => { st.abierto['v' + f.v.pedido] = !st.abierto['v' + f.v.pedido]; pintar(); }));
     const S = V.cargosSinViaje || [];
     if (S.length) {
-      host.append(el('h4', 'cn-h', 'Cargos del aviso de veto sin viaje en el Programa de este mes (' + S.length + ')'));
+      host.append(el('h4', 'cn-h', 'Cargos del aviso de veto que no encontré en el Programa (' + S.length + ')'));
       host.append(tabla([['Documento'], ['Pedido de pago'], ['Embarque'], ['Vence'], ['Importe', 'num']], S.map((c) => ({ celdas: [c.documento, c.pedidoPago, fc(c.fechaEmbarque), fc(c.vence), $$(c.importe)] }))));
     }
     host.append(el('p', 'note', 'Clic en un viaje para ver sus 5 pasos y producto por producto. Último estado de cuenta de Heineken leído: ' + fc(V.ultimoAviso) + '.'));

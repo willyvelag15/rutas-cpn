@@ -216,6 +216,18 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .ven-score{display:flex;flex-direction:column;align-items:center;min-width:52px}.ven-score b{font-size:26px;line-height:1}.ven-score small{color:var(--color-fg-muted);font-size:12px}
 .ven-barra{display:flex;gap:3px;margin:4px 0 2px}.ven-barra i{display:block;height:8px;border-radius:4px;background:var(--color-border-line);overflow:hidden;flex-basis:0}.ven-barra em{display:block;height:100%}
 .puntos{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45}
+.bm-kv b{font-size:20px}.bm-kv span.bm-b::before,.bm-kv span.bm-p::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
+.bm-kv span.bm-b::before,.bm-sq.bm-b{background:#C98A0B}.bm-kv span.bm-p::before,.bm-sq.bm-p{background:#E2B04A}
+.bm-graf{display:flex;gap:4px;align-items:stretch;height:190px;margin:14px 0 4px;overflow-x:auto;padding-bottom:2px}
+.bm-col{flex:1 0 34px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:1px solid transparent;border-radius:8px;padding:4px 2px;cursor:pointer;color:var(--color-fg-muted);font:inherit}
+.bm-col:hover{background:color-mix(in srgb,var(--color-fg) 6%,transparent)}.bm-col.sel{border-color:#C98A0B;background:color-mix(in srgb,#C98A0B 10%,transparent);color:var(--color-fg)}
+.bm-col small{font-size:10.5px;white-space:nowrap}.bm-col .bm-v{font-weight:600;color:var(--color-fg)}
+.bm-bar{flex:1;width:70%;display:flex;flex-direction:column;justify-content:flex-end}.bm-bar i{display:block;width:100%}.bm-ip{background:#E2B04A;border-radius:3px 3px 0 0}.bm-ib{background:#C98A0B}
+.bm-sq{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px}
+.bm-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 6px}.bm-cab h4{margin:0;font-size:15px}
+.bm-ord{background:none;border:none;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;padding:0}.bm-ord.on{color:#C98A0B}
+.bm-fila{cursor:pointer}.bm-fila:hover,.bm-fila.on{background:color-mix(in srgb,#C98A0B 8%,transparent)}.bm-tot{font-weight:600}
+.bm-det>td{padding:6px 10px 14px 24px;background:color-mix(in srgb,var(--color-fg) 3%,transparent)}.bm-sum td{font-weight:700}.bm-mes-on td{color:#C98A0B;font-weight:600}
 .filtros{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
 .filtros label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--color-fg-muted)}
 .filtros .buscar{flex:1 1 160px}
@@ -1259,6 +1271,10 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
 
   <section id="v-bonificacion" data-vista-sec="bonificacion" hidden>
     <div class="grid">
+      <div class="card wide">
+        <h3>Bonificación y promoción por mes y por cliente</h3>
+        <div data-draw="bonMes"></div>
+      </div>
       <div class="card wide">
         <h3>Bonificación y promoción por cliente</h3>
         <div data-draw="bonResumen"></div>
@@ -2391,6 +2407,7 @@ dash.calc('alertas', {
 <script src="ventascli.js"></script>
 <script src="tickets.js"></script>
 <script src="direccion.js"></script>
+<script src="bonmes.js?v=1"></script>
 <script src="costos-inv.js?v=3"></script>
 <script src="equipo.js?v=88"></script>
 <script src="almacen.js?v=88"></script>

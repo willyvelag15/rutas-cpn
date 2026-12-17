@@ -11,7 +11,7 @@
   const DIA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   const fc = (f) => { if (!f) return '—'; const d = new Date(String(f).slice(0, 10) + 'T12:00:00'); return DIA[d.getDay()] + ' ' + d.getDate() + ' ' + MES[d.getMonth()]; };
   const COL = { verde: ['Cuadra', 'cn-v'], naranja: ['Falta un paso', 'cn-n'], rojo: ['Diferencia', 'cn-r'] };
-  const st = { tab: 'viajes', filtro: { viajes: null, depositos: null }, ruta: '', abierto: {} };
+  const st = { tab: 'calendario', mes: null, ev: null, evDato: null, filtro: { viajes: null, depositos: null }, ruta: '', abierto: {} };
 
   function datos() { const d = window.dash.data('conciliacion'); if (!d || d.status !== 'ok') return null; return Array.isArray(d.data) ? d.data[0] : d.data; }
   const punto = (e) => el('span', 'cn-dot ' + (COL[e] || ['', ''])[1], '');
@@ -130,18 +130,85 @@
     }
   }
 
+  /* ---------- Calendario: viajes del Programa (lo que manda Bryan), pagos a Heineken y cobros de cadenas ---------- */
+  const ICO = { viaje: '🚚', pagar: '↑', cobrar: '↓' };
+  const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const corto = (x) => (x == null ? '' : '$' + (Math.abs(x) >= 1e6 ? (x / 1e6).toFixed(2) + ' M' : Math.round(x / 1000).toLocaleString('es-MX') + ' mil'));
+  function chip(e) {
+    const b = el('button', 'ev ' + e.tipo + ' ' + (e.estado || '')); b.type = 'button';
+    const k = e.fecha + e.tipo + e.titulo; b.setAttribute('aria-pressed', String(st.ev === k));
+    b.append(el('i', null, ICO[e.tipo] || '•'), el('span', null, e.titulo + (e.tipo !== 'viaje' && e.monto ? ' · ' + corto(e.monto) : '')));
+    b.title = e.titulo + ' · ' + (e.sub || '') + (e.monto ? ' · ' + $$(e.monto) : '');
+    b.addEventListener('click', () => { st.ev = st.ev === k ? null : k; st.evDato = e; pintar(); });
+    return b;
+  }
+  function calendario(host, C) {
+    const K = C.calendario || { eventos: [] }; const E = K.eventos || [];
+    const hoy = new Date(); hoy.setHours(12, 0, 0, 0); const hs = iso(hoy);
+    const en = (a, b) => E.filter((e) => e.fecha >= a && e.fecha <= b);
+    const d14 = iso(new Date(hoy.getTime() + 13 * 864e5));
+    const prox = en(hs, d14);
+    const pagar = prox.filter((e) => e.tipo === 'pagar' && e.estado !== 'verde').reduce((a, e) => a + (e.monto || 0), 0);
+    const cobrar = prox.filter((e) => e.tipo === 'cobrar' && e.estado !== 'verde').reduce((a, e) => a + (e.monto || 0), 0);
+    const viajesP = prox.filter((e) => e.tipo === 'viaje');
+    const vencidos = E.filter((e) => e.estado === 'rojo' && e.tipo !== 'viaje' && e.fecha < hs);
+    const res = el('div', 'cal-res');
+    const caja = (cls, k, v, sm) => { const d = el('div', cls); d.append(el('span', null, k), el('b', null, v), el('small', null, sm)); res.append(d); };
+    caja('c-v', 'Viajes próximos 14 días', String(viajesP.length), viajesP.filter((e) => e.estado === 'vetado').length ? viajesP.filter((e) => e.estado === 'vetado').length + ' vetados por crédito' : 'del Programa de Franquicias');
+    caja('c-p', 'Por pagar a Heineken (14 días)', corto(pagar), 'crédito de ' + (K.creditoHeineken || 7) + ' días');
+    caja('c-c', 'Por cobrar a cadenas (14 días)', K.hayFacturas ? corto(cobrar) : '—', K.hayFacturas ? 'OXXO 45 · 3B y Aurrera 30 días hábiles' : 'falta la relación de facturas');
+    caja('c-n', 'Vencidos', String(vencidos.length), vencidos.length ? corto(vencidos.reduce((a, e) => a + (e.monto || 0), 0)) + ' sin resolver' : 'nada vencido');
+    host.append(res);
+    if (st.ev && st.evDato) { const e = st.evDato; const d = el('div', 'cal-det'); d.append(el('b', null, (ICO[e.tipo] || '') + ' ' + e.titulo + ' · ' + fc(e.fecha)), el('span', null, e.sub || ''), el('span', null, e.monto ? (e.tipo === 'viaje' ? 'Valor con la nota de precios: ' : 'Importe: ') + $$(e.monto) : '')); if (e.pedido) d.append(el('small', 'note', 'Pedido ' + e.pedido + ' · ábrelo en la pestaña Viajes para ver sus 5 pasos')); host.append(d); }
+    // franja de 14 días
+    host.append(el('h4', 'cn-h', 'Próximos 14 días'));
+    const strip = el('div', 'cal-strip');
+    for (let i = -1; i < 14; i++) {
+      const d = new Date(hoy.getTime() + i * 864e5); const f = iso(d); const L = E.filter((e) => e.fecha === f);
+      const c = el('div', 'cal-d' + (f === hs ? ' hoy' : '') + (d.getDay() === 0 ? ' fin' : ''));
+      const h = el('header'); h.append(el('b', null, String(d.getDate())), el('span', null, f === hs ? 'hoy' : DIA[d.getDay()] + ' ' + MES[d.getMonth()])); c.append(h);
+      L.forEach((e) => c.append(chip(e)));
+      const neto = L.reduce((a, e) => a + (e.tipo === 'cobrar' ? (e.monto || 0) : e.tipo === 'pagar' && e.estado !== 'verde' ? -(e.monto || 0) : 0), 0);
+      if (neto) c.append(el('div', 'neto ' + (neto < 0 ? 'm' : 'p'), (neto < 0 ? '− ' : '+ ') + corto(Math.abs(neto))));
+      strip.append(c);
+    }
+    host.append(strip);
+    const ley = el('div', 'cal-ley');
+    [['#E3EDFB', 'Viaje programado'], ['#DDF3E6', 'Viaje que cuadra / pagado / cobro'], ['#FDEBD3', 'Falta un paso'], ['#F8DCD8', 'Pago a Heineken o diferencia'], ['#EDEDED', 'Vetado por crédito']].forEach(([c, t]) => { const sp = el('span'); const i = el('i'); i.style.background = c; sp.append(i, document.createTextNode(t)); ley.append(sp); });
+    { const sp = el('span'); const i = el('i'); i.style.border = '1px dashed #C0392B'; sp.append(i, document.createTextNode('Pago estimado (aún sin cargo)')); ley.append(sp); }
+    host.append(ley);
+    // mes completo
+    const m0 = st.mes || hs.slice(0, 7); const [yy, mm] = m0.split('-').map(Number);
+    const box = el('div', 'cal-mes'); const nav = el('nav');
+    const mv = (k) => { const d = new Date(yy, mm - 1 + k, 1); st.mes = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); pintar(); };
+    const a = el('button', null, '‹'); a.type = 'button'; a.setAttribute('aria-label', 'Mes anterior'); a.addEventListener('click', () => mv(-1));
+    const b = el('button', null, '›'); b.type = 'button'; b.setAttribute('aria-label', 'Mes siguiente'); b.addEventListener('click', () => mv(1));
+    nav.append(a, el('b', null, ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][mm - 1] + ' ' + yy), b); box.append(nav);
+    const g = el('div', 'cal-g'); ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].forEach((d) => g.append(el('div', 'dn', d)));
+    const p1 = new Date(yy, mm - 1, 1, 12); const off = (p1.getDay() + 6) % 7; const ini = new Date(p1.getTime() - off * 864e5);
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(ini.getTime() + i * 864e5); if (i >= 35 && d.getMonth() !== mm - 1) break; const f = iso(d);
+      const c = el('div', 'c' + (d.getMonth() !== mm - 1 ? ' fuera' : '') + (f === hs ? ' hoy' : '')); c.append(el('span', null, String(d.getDate())));
+      E.filter((e) => e.fecha === f).slice(0, 4).forEach((e) => c.append(chip(e)));
+      const mas = E.filter((e) => e.fecha === f).length - 4; if (mas > 0) c.append(el('small', 'note', '+' + mas + ' más'));
+      g.append(c);
+    }
+    box.append(g); host.append(box);
+    host.append(el('p', 'note', 'Viajes: del Programa de Franquicias que llega cada día. Pagos: el vencimiento del cargo de Heineken o, si todavía no hay cargo, ' + (K.creditoHeineken || 7) + ' días después del embarque (línea punteada). Cobros: de la relación de facturas que sube la contadora, con vencimiento en días hábiles.'));
+  }
+
   let hostG = null;
   function pintar() {
     const host = hostG; if (!host) return; host.replaceChildren();
     const C = datos();
     if (!C) { host.append(el('p', 'note', 'La conciliación aparece después de la corrida de la noche.')); return; }
     const tabs = el('div', 'cn-tabs');
-    [['viajes', 'Viajes Heineken'], ['depositos', 'Depósitos de rutas'], ['archivos', 'Archivos de la contadora']].forEach(([k, t]) => {
+    [['calendario', 'Calendario'], ['viajes', 'Viajes Heineken'], ['depositos', 'Depósitos de rutas'], ['archivos', 'Archivos de la contadora']].forEach(([k, t]) => {
       const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(st.tab === k)); b.addEventListener('click', () => { st.tab = k; pintar(); }); tabs.append(b);
     });
     host.append(tabs, el('p', 'note', 'Corte: ' + fc(C.corte) + ' · Programa: ' + (C.programa || '—')));
     const cuerpo = el('div', 'cn-cuerpo'); host.append(cuerpo);
-    if (st.tab === 'viajes') viajes(cuerpo, C); else if (st.tab === 'depositos') depositos(cuerpo, C); else archivos(cuerpo, C);
+    if (st.tab === 'calendario') calendario(cuerpo, C); else if (st.tab === 'viajes') viajes(cuerpo, C); else if (st.tab === 'depositos') depositos(cuerpo, C); else archivos(cuerpo, C);
     if ((C.avisos || []).length) { const ul = el('ul', 'cn-avisos'); C.avisos.forEach((a) => ul.append(el('li', null, a))); host.append(el('h4', 'cn-h', 'Avisos de la corrida'), ul); }
   }
   window.dash.draw('conciTodo', (host) => { hostG = host; pintar(); });

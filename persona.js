@@ -586,6 +586,7 @@
   }
 
   window.__ppVend = { get inicioVendedor() { return inicioVendedor; }, get buscadorClientes() { return buscadorClientes; } };
+  window.__ppAlm = { get viajesRecibidos() { return viajesRecibidos; }, get pdfRemision() { return pdfRemision; } };   // solo para pruebas
   function inicioVendedor(P) {
     const w = el('div', 'pp-vend');
     const sl = (P.slides || []).map((x) => x.slide);
@@ -623,81 +624,168 @@
   /* ---------- Viajes recibidos (Willy, 17-dic-2026): almacén cuenta lo que bajó de cada viaje del Programa ----------
      Solo cajas, nunca pesos. En la noche se cruza contra el Programa de Franquicias y el estado de cuenta de Heineken. */
   const leerB64 = (file) => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => mal(new Error('No se pudo leer el archivo')); r.readAsDataURL(file); });
+  // PDF con la misma estructura que la nota de remisión, con lo que capturó almacén (documento interno de CPN)
+  let _jspdf = null;
+  const cargaJsPDF = () => _jspdf || (_jspdf = new Promise((ok, mal) => { if (window.jspdf) return ok(window.jspdf); const sc = document.createElement('script'); sc.src = 'jspdf.umd.min.js?v=1'; sc.onload = () => ok(window.jspdf); sc.onerror = () => mal(new Error('No se pudo cargar el PDF')); document.head.append(sc); }));
+  const imgB64 = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => { try { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); ok([c.toDataURL('image/png'), i.naturalWidth / i.naturalHeight]); } catch (e) { ok(null); } }; i.onerror = () => ok(null); i.src = src; });
+  async function pdfRemision(R) {
+    const { jsPDF } = await cargaJsPDF();
+    const d = new jsPDF({ unit: 'mm', format: 'letter' }); const W = 215.9, M = 14, X2 = W - M;
+    const fdmy = (f) => (f ? String(f).slice(8, 10) + '.' + String(f).slice(5, 7) + '.' + String(f).slice(0, 4) : '—');
+    const ahora = new Date(R.capturado || Date.now()); const hh = ahora.toTimeString().slice(0, 8);
+    d.setLineWidth(0.5); d.rect(M, 10, W - 2 * M, 250);
+    const lg = await imgB64('logo-cpn.png'); if (lg) d.addImage(lg[0], 'PNG', M + 4, 13, 22 * lg[1] > 40 ? 40 : 22 * lg[1], 22 * lg[1] > 40 ? 40 / lg[1] : 22);
+    d.setFont('helvetica', 'normal'); d.setFontSize(11); d.text('Fecha: ' + fdmy(ahora.toISOString().slice(0, 10)) + ' Hora: ' + hh, X2 - 4, 18, { align: 'right' });
+    d.setFont('helvetica', 'bold'); d.setFontSize(14); d.text('NOTA DE REMISIÓN', X2 - 4, 26, { align: 'right' });
+    d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.text('Captura de recepción de almacén · documento interno de CPN', X2 - 4, 31, { align: 'right' });
+    let y = 40; d.setFontSize(10); d.setFont('helvetica', 'normal');
+    d.text('VENDEDOR/EXPEDIDOR:', M + 4, y); d.setFont('helvetica', 'bold'); d.text('CERVECERÍA CUAUHTÉMOC MOCTEZUMA, S.A. DE C.V.', M + 4, y + 6); d.setFont('helvetica', 'normal');
+    d.text('Según la nota de remisión física que llegó con el viaje', M + 4, y + 11);
+    const banda = (t, yy) => { d.setLineWidth(0.4); d.line(M, yy, X2, yy); d.setFont('helvetica', 'bold'); d.setFontSize(13); d.text(t, W / 2, yy + 6, { align: 'center' }); d.line(M, yy + 9, X2, yy + 9); d.setFont('helvetica', 'normal'); d.setFontSize(10); return yy + 9; };
+    y = banda('DATOS GENERALES', 56) + 7;
+    d.text('ORIGEN:', M + 4, y); d.text(R.origen || '—', M + 4, y + 6);
+    d.text('COMPRADOR/DESTINATARIO:', W / 2 + 2, y); d.setFont('helvetica', 'bold'); d.text('COMERCIALIZADORA DE PIEDRAS NEGRAS', W / 2 + 2, y + 6); d.setFont('helvetica', 'normal'); d.text('Almacén ' + (R.almacen || ''), W / 2 + 2, y + 11);
+    y += 20; d.setFillColor(255, 210, 235); d.rect(M + 3, y - 4.5, 72, 6.5, 'F'); d.setFont('helvetica', 'bold'); d.text('Fecha de Embarque: ' + fdmy(R.fechaEmbarque), M + 4, y); d.setFont('helvetica', 'normal');
+    y = banda('DATOS DE TRANSPORTE', y + 5) + 7;
+    const par = (k, v, x, yy, rosa) => { if (rosa) { d.setFillColor(255, 210, 235); d.rect(x - 1, yy - 4.5, d.getTextWidth(k + ' ' + v) + 3, 6.5, 'F'); } d.setFont('helvetica', 'bold'); d.text(k, x, yy); const w = d.getTextWidth(k + ' '); d.setFont('helvetica', 'normal'); d.text(String(v || '—'), x + w, yy); };
+    par('Pedido del cliente:', R.pedido, W / 2 + 2, y, true); par('Número de Entrega:', R.entrega, M + 4, y);
+    par('Pedido p/pago:', R.pedidoPago, W / 2 + 2, y + 7); par('Recibió:', (R.recibio || '') + ' · ' + (R.almacen || ''), M + 4, y + 7);
+    y = banda('DETALLE DE ENVÍO', y + 12) + 7;
+    const cx = [M + 3, M + 30, M + 118, M + 150, X2 - 4];
+    d.setFont('helvetica', 'bold'); d.setFontSize(10);
+    [['Código/Material', cx[0], 'left', true], ['Descripción del Material', cx[1], 'left', true], ['Tarimas', cx[3], 'right', true], ['Cajas/Piezas', cx[4], 'right', false]].forEach(([t, x, al, rosa]) => { if (rosa) { const w = d.getTextWidth(t); d.setFillColor(255, 210, 235); d.rect(al === 'right' ? x - w - 1 : x - 1, y - 4.5, w + 2, 6.5, 'F'); } d.text(t, x, y, { align: al }); });
+    d.setFont('helvetica', 'normal'); y += 9; let tt = 0, tc = 0;
+    R.renglones.forEach((r) => {
+      const desc = d.splitTextToSize(r.descripcion || '', 84);
+      d.text(String(r.codigo), cx[0], y); d.text(desc, cx[1], y); d.text(r.esTarima ? '0.000' : Number(r.tarimas || 0).toFixed(3), cx[3], y, { align: 'right' });
+      d.text(Number(r.cajas || 0).toLocaleString('es-MX'), cx[4], y, { align: 'right' }); tt += r.esTarima ? 0 : Number(r.tarimas || 0); tc += Number(r.cajas || 0);
+      y += Math.max(8, desc.length * 5 + 3);
+    });
+    d.setLineWidth(0.2); d.line(cx[2] - 4, y - 3, X2 - 3, y - 3); d.setFont('helvetica', 'bold'); d.text('Total:', cx[2] - 2, y + 2); d.text(tt.toFixed(3), cx[3], y + 2, { align: 'right' }); d.text(tc.toLocaleString('es-MX'), cx[4], y + 2, { align: 'right' }); d.setFont('helvetica', 'normal');
+    y += 12;
+    if (R.programa && R.programa.length) {
+      d.setFontSize(9); d.setTextColor(90); d.text('Contra el Programa de Franquicias:', M + 4, y); y += 5;
+      R.programa.forEach((x) => { d.text('• ' + x, M + 6, y); y += 4.5; }); d.setTextColor(0); d.setFontSize(10); y += 2;
+    }
+    if (R.nota) { d.setFontSize(9.5); d.text(d.splitTextToSize('Nota: ' + R.nota, W - 2 * M - 8), M + 4, y); d.setFontSize(10); }
+    d.line(M + 20, 245, M + 85, 245); d.line(X2 - 85, 245, X2 - 20, 245); d.setFontSize(9);
+    d.text('Recibió (almacén)', M + 52, 250, { align: 'center' }); d.text('Entregó (operador)', X2 - 52, 250, { align: 'center' });
+    d.setFontSize(7.5); d.setTextColor(120); d.text('Generado en la app Rutas CPN el ' + ahora.toLocaleString('es-MX') + '. Copia de lo capturado por almacén; el original es la nota de remisión física.', W / 2, 257, { align: 'center' });
+    d.save('Remision ' + R.pedido + ' ' + fdmy(R.fechaEmbarque) + '.pdf');
+  }
+
   async function viajesRecibidos(P) {
-    const VR = P.viajesRec || { viajes: [] };
+    const VR = P.viajesRec || { viajes: [], catalogo: {} };
+    const CAT = VR.catalogo || {};
     const w = el('div', 'vr');
     const hechos = {};
     try { (await rpc('mis_archivos', { p_clave: clave() })).filter((x) => x.tipo === 'viaje_recibido').forEach((x) => { const k = String((x.datos || {}).pedido || ''); if (k && !hechos[k]) hechos[k] = x; }); }
     catch (e) { w.append(el('p', 'pp-err', 'No pude ver lo que ya capturaste: ' + e.message)); }
-    const cuerpo = el('div', 'vr');
-    const lista = () => {
-      cuerpo.replaceChildren();
-      cuerpo.append(el('p', 'pp-mia', 'Elige el viaje que llegó, cuenta lo que bajó del camión y guárdalo. Si traes la remisión o una foto, súbela también. En la noche se revisa contra el Programa de Franquicias.'));
-      const V = VR.viajes || [];
-      const pend = V.filter((v) => v.fechaReal && !(hechos[v.pedido] || v.capturado));
-      const vienen = V.filter((v) => !v.fechaReal);
-      const hech = V.filter((v) => hechos[v.pedido] || v.capturado);
-      const tarjeta = (v, cls, txt) => {
-        const b = el('button', 'vr-card ' + cls); b.type = 'button';
-        b.append(el('b', null, 'Viaje ' + v.pedido + (v.entrega ? ' · entrega ' + v.entrega : '')), el('span', null, (v.fechaReal ? 'Salió ' + dia(v.fechaReal) : 'Programado ' + dia(v.fechaPlan)) + ' · ' + Number(v.cajas || 0).toLocaleString('es-MX') + ' cajas'),
-          el('small', null, (v.productos || []).map((x) => x.producto).join(' · ')), el('small', null, txt));
-        b.addEventListener('click', () => abrir(v)); return b;
-      };
-      cuerpo.append(el('h4', null, 'Por capturar (' + pend.length + ')'));
-      const L1 = el('div', 'vr-lista'); pend.forEach((v) => L1.append(tarjeta(v, 'pend', 'Toca para capturar lo que bajó'))); if (!pend.length) L1.append(el('p', 'pp-mia', 'No hay viajes pendientes de capturar.')); cuerpo.append(L1);
-      if (vienen.length) { cuerpo.append(el('h4', null, 'Vienen en camino o programados')); const L3 = el('div', 'vr-lista'); vienen.slice(0, 6).forEach((v) => L3.append(tarjeta(v, '', 'Cuando llegue, captúralo aquí'))); cuerpo.append(L3); }
-      cuerpo.append(el('h4', null, 'Ya capturados'));
-      const L2 = el('div', 'vr-lista');
-      hech.slice(0, 15).forEach((v) => L2.append(tarjeta(v, v.cuadra === 'dif' ? 'dif' : v.cuadra === 'ok' ? 'ok' : '', v.cuadra === 'dif' ? 'Lo que contaste no cuadra con el Programa: revísalo' : v.cuadra === 'ok' ? 'Cuadra con el Programa' : 'Capturado ' + (hechos[v.pedido] ? hora(hechos[v.pedido].subido_en) : '') + ' · se revisa en la noche')));
-      if (!hech.length) L2.append(el('p', 'pp-mia', 'Todavía no has capturado ninguno.'));
-      cuerpo.append(L2);
-      const otro = el('button', 'pp-btn', 'Otro viaje (no está en la lista)'); otro.type = 'button'; otro.addEventListener('click', () => abrir(null)); cuerpo.append(otro);
-      if (VR.generado) cuerpo.append(el('p', 'pp-mia', 'Viajes del Programa al ' + hora(VR.generado) + '.'));
+    const PROG = Object.fromEntries((VR.viajes || []).map((v) => [String(v.pedido), v]));
+    const nombreYo = (st.yo && st.yo.nombre) || '';
+    const almacenDe = () => ((st.yo || {}).rol === 'almacen_mix' ? 'Mixtequilla' : 'Piedras Negras');
+    const remDe = (dat, cuando) => {
+      const v = PROG[String(dat.pedido)];
+      const prog = v ? v.productos.map((x) => { const r = (dat.productos || []).find((q) => String(q.material) === String(x.material)); const t = r ? Number(r.tarimas || 0) : 0; return (x.producto + ': Programa ' + x.tarimas + ' tarimas, se capturaron ' + t + (t === x.tarimas ? ' (cuadra)' : ' (NO CUADRA)')); }) : [];
+      return { pedido: dat.pedido, entrega: dat.entrega, pedidoPago: dat.pedidoPago, fechaEmbarque: dat.fechaEmbarque || dat.fecha, almacen: dat.almacen, recibio: nombreYo, nota: dat.nota, capturado: cuando, programa: prog,
+        renglones: (dat.productos || []).map((q) => ({ codigo: q.material, descripcion: q.producto, tarimas: q.tarimas, cajas: q.cajas, esTarima: String(q.material) === '171015' })) };
     };
-    const abrir = (v) => {
+    const cuerpo = el('div', 'vr');
+    const lista = (aviso) => {
       cuerpo.replaceChildren();
-      const f = el('form', 'vr-form');
-      const volver = el('button', 'pp-volver', '‹ Volver'); volver.type = 'button'; volver.addEventListener('click', lista);
-      f.append(volver, el('h4', null, v ? 'Viaje ' + v.pedido + (v.entrega ? ' · entrega ' + v.entrega : '') : 'Otro viaje'));
-      let inPed = null;
-      if (!v) { inPed = el('input'); inPed.type = 'text'; inPed.inputMode = 'numeric'; inPed.placeholder = 'Número de viaje, pedido o remisión'; f.append(inPed); }
-      let selA = null;
-      if (st.yo.rol === 'almacen_pn') { selA = el('select'); selA.setAttribute('aria-label', 'Almacén'); ['Piedras Negras', 'Mixtequilla'].forEach((x) => { const o = el('option', null, 'Llegó a ' + x); o.value = x; selA.append(o); }); f.append(selA); }
-      const fe = el('input'); fe.type = 'date'; fe.value = new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10); fe.setAttribute('aria-label', 'Fecha en que llegó'); f.append(el('label', 'pp-mia', 'Fecha en que llegó'), fe);
-      const inputs = [];
-      if (v) {
-        f.append(el('p', 'pp-mia', 'Escribe las cajas que bajaron de cada producto. Ya viene lo del Programa: cámbialo solo si contaste distinto.'));
-        const cab = el('div', 'vr-prod'); cab.append(el('b', null, 'Producto'), el('b', 'esp', 'Programa'), el('b', 'esp', 'Bajó')); f.append(cab);
-        v.productos.forEach((x) => {
-          const r = el('div', 'vr-prod'); const i = el('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = '0'; i.value = String(x.cajas); i.setAttribute('aria-label', 'Cajas de ' + x.producto);
-          i.addEventListener('input', () => r.classList.toggle('dif', Number(i.value) !== Number(x.cajas)));
-          r.append(el('span', null, x.producto), el('span', 'esp', Number(x.cajas).toLocaleString('es-MX')), i); f.append(r); inputs.push([x, i]);
-        });
+      if (aviso) cuerpo.append(aviso);
+      const nuevo = el('button', 'pp-btn vr-nuevo', '＋ Capturar nota de remisión'); nuevo.type = 'button'; nuevo.addEventListener('click', () => abrir(null)); cuerpo.append(nuevo);
+      cuerpo.append(el('p', 'pp-mia', 'Cuando llegue un viaje, captura lo que viene marcado en la nota de remisión: pedido del cliente, fecha de embarque y, por cada producto, el código y las tarimas. La descripción sale sola. Al guardar puedes descargarla en PDF.'));
+      const pend = (VR.viajes || []).filter((v) => v.fechaReal && !(hechos[v.pedido] || v.capturado));
+      if (pend.length) {
+        cuerpo.append(el('h4', null, 'Viajes que ya salieron y faltan de capturar (' + pend.length + ')'));
+        const L = el('div', 'vr-lista');
+        pend.forEach((v) => { const b = el('button', 'vr-card pend'); b.type = 'button'; b.append(el('b', null, 'Pedido ' + v.pedido), el('span', null, 'Salió ' + dia(v.fechaReal) + (v.entrega ? ' · entrega ' + v.entrega : '')), el('small', null, 'Toca para capturar su remisión')); b.addEventListener('click', () => abrir(v)); L.append(b); });
+        cuerpo.append(L);
       }
-      const lab = el('label', 'pp-file'); const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*,.pdf,.xlsx,.xls,.csv'; const nomb = el('span', null, v ? 'Remisión o foto (opcional)' : 'Remisión o foto del viaje');
-      lab.append(inp, el('b', null, 'Elegir archivo o tomar foto'), nomb); inp.addEventListener('change', () => { nomb.textContent = (inp.files && inp.files[0]) ? inp.files[0].name : 'Ningún archivo elegido'; }); f.append(lab);
-      const nota = el('textarea'); nota.rows = 2; nota.placeholder = 'Nota (producto dañado, faltante, sobrante…)'; f.append(nota);
-      const msg = el('p', 'pp-mia'); const b = el('button', 'pp-btn', 'Guardar viaje recibido'); b.type = 'submit'; f.append(b, msg);
-      f.addEventListener('submit', async (ev) => {
-        ev.preventDefault();
-        const pedido = v ? v.pedido : String(inPed.value || '').trim();
-        if (!pedido) { msg.textContent = 'Escribe el número de viaje.'; return; }
-        const file = inp.files && inp.files[0];
-        if (!v && !file) { msg.textContent = 'Para un viaje que no está en la lista, sube la remisión o una foto.'; return; }
-        if (file && file.size > 10 * 1024 * 1024) { msg.textContent = 'El archivo es muy grande (máximo 10 MB).'; return; }
-        if (inputs.some(([, i]) => i.value === '' || Number(i.value) < 0)) { msg.textContent = 'Revisa las cajas: no pueden ir vacías.'; return; }
-        b.disabled = true; b.textContent = 'Guardando…'; msg.textContent = '';
-        try {
-          const b64 = file ? await leerB64(file) : '';
-          const datos = { pedido, entrega: v ? v.entrega : '', almacen: selA ? selA.value : (st.yo.rol === 'almacen_mix' ? 'Mixtequilla' : 'Piedras Negras'), fecha: fe.value, nota: nota.value.trim(),
-            productos: inputs.map(([x, i]) => ({ material: x.material, producto: x.producto, cajas: Number(i.value) })) };
-          await rpc('subir_archivo', { p_clave: clave(), p_tipo: 'viaje_recibido', p_nombre: file ? file.name : 'captura viaje ' + pedido, p_mime: file ? (file.type || '') : '', p_contenido: b64, p_datos: datos });
-          hechos[pedido] = { subido_en: new Date().toISOString(), datos };
-          const dif = inputs.filter(([x, i]) => Number(i.value) !== Number(x.cajas)).length;
-          lista(); cuerpo.prepend(el('p', 'pp-ok', 'Listo, se guardó el viaje ' + pedido + (dif ? '. Marcaste diferencia en ' + dif + ' producto' + (dif > 1 ? 's' : '') + '.' : '. Cuadra con el Programa.')));
-        } catch (e) { msg.textContent = e.message; b.disabled = false; b.textContent = 'Guardar viaje recibido'; }
+      const H = Object.values(hechos).sort((a, b) => String(b.subido_en).localeCompare(String(a.subido_en)));
+      cuerpo.append(el('h4', null, 'Remisiones capturadas'));
+      const L2 = el('div', 'vr-lista');
+      H.slice(0, 20).forEach((x) => {
+        const dat = x.datos || {}; const v = (VR.viajes || []).find((q) => q.pedido === String(dat.pedido)); const cu = v && v.cuadra;
+        const c = el('div', 'vr-card ' + (cu === 'dif' ? 'dif' : cu === 'ok' ? 'ok' : ''));
+        c.append(el('b', null, 'Pedido ' + dat.pedido + ' · ' + (dat.almacen || '')), el('span', null, 'Embarque ' + dia(dat.fechaEmbarque || dat.fecha) + ' · ' + (dat.productos || []).filter((q) => String(q.material) !== '171015').reduce((a, q) => a + Number(q.tarimas || 0), 0) + ' tarimas · capturada ' + hora(x.subido_en)),
+          el('small', null, cu === 'dif' ? 'No cuadra con el Programa de Franquicias: revísala' : cu === 'ok' ? 'Cuadra con el Programa de Franquicias' : 'Se revisa contra el Programa esta noche'));
+        const fila = el('div', 'vr-acc');
+        const bp = el('button', 'pp-btn', 'Descargar PDF'); bp.type = 'button'; bp.addEventListener('click', async () => { bp.disabled = true; try { await pdfRemision(remDe(dat, x.subido_en)); } catch (e) { alert(e.message); } bp.disabled = false; });
+        const be = el('button', 'pp-btn sec', 'Corregir'); be.type = 'button'; be.addEventListener('click', () => abrir(PROG[String(dat.pedido)] || null, dat));
+        fila.append(bp, be); c.append(fila); L2.append(c);
       });
-      cuerpo.append(f);
+      if (!H.length) L2.append(el('p', 'pp-mia', 'Todavía no has capturado ninguna.'));
+      cuerpo.append(L2);
+    };
+    const abrir = (v, previo) => {
+      cuerpo.replaceChildren();
+      const f = el('form', 'vr-form vr-rem'); f.noValidate = true;
+      const volver = el('button', 'pp-volver', '‹ Volver'); volver.type = 'button'; volver.addEventListener('click', () => lista()); f.append(volver);
+      const cab = el('div', 'vr-remcab'); cab.append(el('b', null, 'NOTA DE REMISIÓN'), el('small', null, 'Copia lo que viene marcado en rosa')); f.append(cab);
+      const campo = (lbl, inp, rosa) => { const l = el('label', 'vr-campo' + (rosa ? ' rosa' : '')); l.append(el('span', null, lbl), inp); return l; };
+      const inPed = el('input'); inPed.type = 'text'; inPed.inputMode = 'numeric'; inPed.placeholder = '9504…'; inPed.value = (previo && previo.pedido) || (v && v.pedido) || '';
+      const dl = el('datalist'); dl.id = 'vr-peds'; (VR.viajes || []).forEach((q) => { const o = el('option'); o.value = q.pedido; o.label = (q.fechaReal ? 'salió ' : 'plan ') + (q.fechaReal || q.fechaPlan); dl.append(o); }); inPed.setAttribute('list', 'vr-peds');
+      const fe = el('input'); fe.type = 'date'; fe.value = (previo && (previo.fechaEmbarque || previo.fecha)) || (v && v.fechaReal) || new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
+      const inEnt = el('input'); inEnt.type = 'text'; inEnt.inputMode = 'numeric'; inEnt.placeholder = '74…'; inEnt.value = (previo && previo.entrega) || (v && v.entrega) || '';
+      const inPP = el('input'); inPP.type = 'text'; inPP.inputMode = 'numeric'; inPP.placeholder = '42… (opcional)'; inPP.value = (previo && previo.pedidoPago) || '';
+      const g1 = el('div', 'vr-grid2'); g1.append(campo('Pedido del cliente', inPed, true), campo('Fecha de embarque', fe, true), campo('Número de entrega', inEnt), campo('Pedido p/pago', inPP)); f.append(g1, dl);
+      const pista = el('p', 'pp-mia'); f.append(pista);
+      let selA = null;
+      if ((st.yo || {}).rol === 'almacen_pn') { selA = el('select'); ['Piedras Negras', 'Mixtequilla'].forEach((x) => { const o = el('option', null, x); o.value = x; selA.append(o); }); if (previo && previo.almacen) selA.value = previo.almacen; f.append(campo('Almacén donde llegó', selA)); }
+      const pon = () => { const q = PROG[inPed.value.trim()]; pista.textContent = q ? 'Está en el Programa: ' + (q.fechaReal ? 'salió ' + dia(q.fechaReal) : 'programado ' + dia(q.fechaPlan)) + ' · ' + q.productos.length + ' producto' + (q.productos.length > 1 ? 's' : '') + '.' : inPed.value.trim() ? 'Ese pedido no viene en el Programa de este mes; captúralo igual y sube la foto de la remisión.' : '';
+        if (q) { if (!inEnt.value) inEnt.value = q.entrega || ''; if (q.fechaReal && !previo) fe.value = q.fechaReal; } };
+      inPed.addEventListener('change', pon); inPed.addEventListener('input', pon); pon();
+      // detalle de envío: código → descripción automática, tarimas → cajas
+      const det = el('div', 'vr-det'); const hd = el('div', 'vr-row vr-hd'); hd.append(el('span', 'rosa', 'Código'), el('span', 'rosa', 'Descripción del material'), el('span', 'rosa num', 'Tarimas'), el('span', 'num', 'Cajas')); det.append(hd);
+      const filas = [];
+      const total = el('div', 'vr-row vr-tot');
+      const sumar = () => { let t = 0, c = 0; filas.forEach((r) => { if (!r.esT()) t += Number(r.tar.value || 0); c += r.cajas(); }); total.replaceChildren(el('span'), el('b', null, 'Total'), el('b', 'num', t.toLocaleString('es-MX', { maximumFractionDigits: 3 })), el('b', 'num', c.toLocaleString('es-MX'))); };
+      const renglon = (cod, tar) => {
+        const r = el('div', 'vr-row'); const ic = el('input'); ic.type = 'text'; ic.inputMode = 'numeric'; ic.placeholder = '139297'; ic.value = cod || '';
+        const ds = el('span', 'vr-desc', ''); const it = el('input'); it.type = 'number'; it.inputMode = 'decimal'; it.step = 'any'; it.min = '0'; it.placeholder = '0'; it.value = tar != null ? tar : '';
+        const cj = el('span', 'num vr-cj', '—'); const x = el('button', 'vr-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Quitar renglón');
+        const o = { r, ic, tar: it, esT: () => ic.value.trim() === '171015', cajas: () => { const k = CAT[ic.value.trim()]; const t = Number(it.value || 0); return o.esT() ? t : Math.round(t * ((k && k.cxp) || 0)); } };
+        const act = () => { const k = CAT[ic.value.trim()]; ds.textContent = ic.value.trim() ? (k ? k.desc : 'Código no encontrado: revísalo') : ''; ds.classList.toggle('mal', !!ic.value.trim() && !k); it.placeholder = o.esT() ? 'piezas' : '0'; const c = o.cajas(); cj.textContent = ic.value.trim() && it.value !== '' ? (k && (k.cxp || o.esT()) ? c.toLocaleString('es-MX') : '—') : '—'; sumar(); };
+        ic.addEventListener('input', act); it.addEventListener('input', act);
+        x.addEventListener('click', () => { r.remove(); filas.splice(filas.indexOf(o), 1); sumar(); });
+        r.append(ic, ds, it, cj, x); det.append(r); filas.push(o); act(); return o;
+      };
+      const ini = previo ? (previo.productos || []).map((q) => [q.material, q.tarimas]) : [[], [], []];
+      ini.forEach((q) => renglon(q[0], q[1]));
+      f.append(det, total);
+      const mas = el('button', 'pp-btn sec', '＋ Otro producto'); mas.type = 'button'; mas.addEventListener('click', () => { const o = renglon(); total.before(o.r); o.ic.focus(); }); f.append(mas);
+      sumar();
+      const lab = el('label', 'pp-file'); const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*,.pdf'; const nomb = el('span', null, 'Foto de la remisión (opcional)');
+      lab.append(inp, el('b', null, 'Tomar foto o elegir archivo'), nomb); inp.addEventListener('change', () => { nomb.textContent = (inp.files && inp.files[0]) ? inp.files[0].name : 'Foto de la remisión (opcional)'; }); f.append(lab);
+      const nota = el('textarea'); nota.rows = 2; nota.placeholder = 'Nota (producto dañado, faltante, sobrante…)'; nota.value = (previo && previo.nota) || ''; f.append(nota);
+      const msg = el('p', 'pp-err'); const b = el('button', 'pp-btn', 'Guardar remisión'); b.type = 'submit'; f.append(b, msg);
+      f.addEventListener('submit', async (ev) => {
+        ev.preventDefault(); msg.textContent = '';
+        const pedido = inPed.value.trim();
+        if (!/^\d{6,12}$/.test(pedido)) { msg.textContent = 'Escribe el pedido del cliente (solo números).'; inPed.focus(); return; }
+        if (!fe.value) { msg.textContent = 'Pon la fecha de embarque.'; return; }
+        const R = filas.filter((o) => o.ic.value.trim() || o.tar.value !== '');
+        if (!R.length) { msg.textContent = 'Captura al menos un producto.'; return; }
+        const malo = R.find((o) => !CAT[o.ic.value.trim()] || o.tar.value === '' || Number(o.tar.value) < 0);
+        if (malo) { msg.textContent = !CAT[malo.ic.value.trim()] ? 'El código ' + (malo.ic.value || '(vacío)') + ' no existe: revísalo.' : 'Pon las tarimas de ' + CAT[malo.ic.value.trim()].desc + '.'; malo.ic.focus(); return; }
+        const file = inp.files && inp.files[0];
+        if (file && file.size > 10 * 1024 * 1024) { msg.textContent = 'La foto es muy grande (máximo 10 MB).'; return; }
+        b.disabled = true; b.textContent = 'Guardando…';
+        try {
+          const datos = { pedido, entrega: inEnt.value.trim(), pedidoPago: inPP.value.trim(), fechaEmbarque: fe.value, fecha: fe.value, almacen: selA ? selA.value : almacenDe(), nota: nota.value.trim(),
+            productos: R.map((o) => { const k = o.ic.value.trim(); const t = Number(o.tar.value); return o.esT() ? { material: k, producto: CAT[k].desc, tarimas: 0, cajas: t } : { material: k, producto: CAT[k].desc, tarimas: t, cajas: o.cajas() }; }) };
+          await rpc('subir_archivo', { p_clave: clave(), p_tipo: 'viaje_recibido', p_nombre: file ? file.name : 'remision ' + pedido, p_mime: file ? (file.type || '') : '', p_contenido: file ? await leerB64(file) : '', p_datos: datos });
+          const cuando = new Date().toISOString(); hechos[pedido] = { subido_en: cuando, datos };
+          const q = PROG[pedido]; let txt = 'Se guardó la remisión del pedido ' + pedido + '.';
+          if (q) { const dif = q.productos.filter((x) => { const r = datos.productos.find((z) => String(z.material) === String(x.material)); return !r || Number(r.tarimas) !== Number(x.tarimas); }).length; txt += dif ? ' Ojo: ' + dif + ' producto' + (dif > 1 ? 's no cuadran' : ' no cuadra') + ' con el Programa de Franquicias.' : ' Cuadra con el Programa de Franquicias.'; }
+          const av = el('div', 'vr-ok'); av.append(el('p', 'pp-ok', txt));
+          const bp = el('button', 'pp-btn', 'Descargar PDF'); bp.type = 'button'; bp.addEventListener('click', async () => { bp.disabled = true; try { await pdfRemision(remDe(datos, cuando)); } catch (e) { alert(e.message); } bp.disabled = false; }); av.append(bp);
+          lista(av);
+        } catch (e) { msg.textContent = e.message; b.disabled = false; b.textContent = 'Guardar remisión'; }
+      });
+      cuerpo.append(f); if (!inPed.value) inPed.focus();
     };
     lista(); w.append(cuerpo);
     return w;

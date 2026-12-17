@@ -814,11 +814,41 @@
     lab.append(inp, el('b', null, 'Elegir archivos'), nomb); inp.addEventListener('change', () => { const n = (inp.files || []).length; nomb.textContent = n ? (n === 1 ? inp.files[0].name : n + ' archivos') : 'Ningún archivo elegido'; });
     const msg = el('p', 'pp-mia'); const b = el('button', 'pp-btn', 'Subir'); b.type = 'submit';
     f.append(sel, ayuda, lab, b, msg); caja.append(f); w.append(caja);
+    // (Willy, 17-dic-2026) cuentas por pagar que captura la contadora (la nómina no va: es variable)
+    const cx = el('section', 'card'); cx.append(el('h3', null, 'Cuentas por pagar'), el('p', 'pp-mia', 'Captura aquí lo que hay que pagar (proveedores, servicios, impuestos, créditos). La nómina no va. La encargada de banca lo verá en su lista para marcarlo como pagado.'));
+    const fx = el('form', 'vr-form'); const g = el('div', 'vr-grid2');
+    const campo = (lbl, inp) => { const l = el('label', 'vr-campo'); l.append(el('span', null, lbl), inp); return l; };
+    const iPr = el('input'); iPr.type = 'text'; iPr.placeholder = 'Proveedor';
+    const iCo = el('input'); iCo.type = 'text'; iCo.placeholder = 'Concepto (renta, luz, IMSS…)';
+    const iIm = el('input'); iIm.type = 'number'; iIm.step = '0.01'; iIm.min = '0'; iIm.inputMode = 'decimal';
+    const iVe = el('input'); iVe.type = 'date';
+    const iFa = el('input'); iFa.type = 'text'; iFa.placeholder = 'Folio de factura (opcional)';
+    g.append(campo('Proveedor', iPr), campo('Concepto', iCo), campo('Importe', iIm), campo('Vence', iVe), campo('Factura', iFa));
+    const mx = el('p', 'pp-err'); const bx = el('button', 'pp-btn', 'Agregar cuenta por pagar'); bx.type = 'submit';
+    fx.append(g, bx, mx); cx.append(fx);
+    const lx = el('div'); cx.append(lx);
+    const pintaCxp = (L) => {
+      lx.replaceChildren(); const C = (L || []).filter((x) => x.tipo === 'cxp');
+      if (!C.length) { lx.append(el('p', 'pp-mia', 'Todavía no hay cuentas capturadas.')); return; }
+      const ul = el('ul', 'pp-ult'); C.slice(0, 25).forEach((x) => { const d = x.datos || {}; ul.append(el('li', null, d.proveedor + ' · ' + (d.concepto || '') + ' · $' + Number(d.importe || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 }) + ' · vence ' + dia(d.vence))); }); lx.append(ul);
+    };
+    fx.addEventListener('submit', async (ev) => {
+      ev.preventDefault(); mx.textContent = '';
+      if (!iPr.value.trim() || !(Number(iIm.value) > 0) || !iVe.value) { mx.textContent = 'Pon proveedor, importe y fecha de vencimiento.'; return; }
+      if (/n[oó]mina/i.test(iCo.value + ' ' + iPr.value)) { mx.textContent = 'La nómina no se captura aquí.'; return; }
+      bx.disabled = true;
+      try {
+        await rpc('subir_archivo', { p_clave: clave(), p_tipo: 'cxp', p_nombre: iPr.value.trim() + ' ' + iVe.value, p_mime: '', p_contenido: '', p_datos: { proveedor: iPr.value.trim(), concepto: iCo.value.trim(), importe: Number(iIm.value), vence: iVe.value, factura: iFa.value.trim() } });
+        [iPr, iCo, iIm, iVe, iFa].forEach((x) => { x.value = ''; }); await pintaHist();
+      } catch (e) { mx.textContent = e.message; } finally { bx.disabled = false; }
+    });
+    w.append(cx);
     const hist = el('section', 'card'); w.append(hist);
     const pintaHist = async () => {
       hist.replaceChildren(el('h3', null, 'Lo que ya subiste'));
       let L = [];
       try { L = await rpc('mis_archivos', { p_clave: clave() }); } catch (e) { hist.append(el('p', 'pp-err', e.message)); return; }
+      pintaCxp(L); L = L.filter((x) => x.tipo !== 'cxp');
       // calendario: lunes y jueves (movimientos) y día 7 (estados de cuenta), últimas 4 semanas
       const cal = el('div', 'vr-cal'); const hoyS = hoyD.toISOString().slice(0, 10);
       for (let i = 28; i >= 0; i--) {

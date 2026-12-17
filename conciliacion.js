@@ -218,6 +218,15 @@
       const est = banco ? 'banco' : v.pasos.pagado === 'nobanco' ? 'nobanco' : m ? 'marcado' : 'pendiente';
       return { v, vence, importe, m, est };
     }).sort((a, b) => a.vence.localeCompare(b.vence));
+    // cuentas por pagar que capturó la contadora (sin nómina)
+    if (!st.subidos && !st.subCargando) { st.subCargando = true; rpcA('admin_archivos', { p_dias: 120 }).then((L) => { st.subidos = L || []; }).catch(() => { st.subidos = []; }).finally(() => { st.subCargando = false; pintar(); }); }
+    const NOCHE = Object.fromEntries(((C.cxp || {}).filas || []).map((z) => ['cxp:' + z.id, z]));
+    (st.subidos || []).filter((x) => x.tipo === 'cxp').forEach((x) => {
+      const d = x.datos || {}; const k = 'cxp:' + x.id; const n = NOCHE[k]; const m = st.marcas && st.marcas[k];
+      const est = n && n.estado === 'banco' ? 'banco' : n && n.estado === 'nobanco' && m ? 'nobanco' : m ? 'marcado' : 'pendiente';
+      L.push({ v: { pedido: k, fechaReal: null, cajas: null, cargo: null, cxp: d }, vence: d.vence || hoyISO(), importe: Number(d.importe || 0), m, est });
+    });
+    L.sort((a, b) => a.vence.localeCompare(b.vence));
     const pend = L.filter((x) => x.est === 'pendiente');
     const hs = hoyISO();
     const res = el('div', 'cal-res');
@@ -232,9 +241,11 @@
     const fila = (x) => {
       const r = el('div', 'pg-r ' + x.est + (x.est === 'pendiente' && x.vence < hs ? ' venc' : ''));
       const izq = el('div', 'pg-i');
-      izq.append(el('b', null, 'Viaje ' + x.v.pedido), el('span', null, 'Embarcó ' + fc(x.v.fechaReal) + ' · ' + n0(x.v.cajas) + ' cajas' + (x.v.cargo ? ' · doc ' + x.v.cargo.documento : '')),
-        el('small', null, (x.v.cargo ? 'Vence ' : 'Vence aprox. ') + fc(x.vence) + (x.est === 'pendiente' && x.vence < hs ? ' · VENCIDO' : x.est === 'pendiente' && x.vence <= masDias(hs, 2) ? ' · por vencer' : '')));
-      const imp = el('div', 'pg-imp'); imp.append(el('b', null, $$(x.importe)), el('small', null, x.v.cargo ? 'cargo de Heineken' : 'con la nota de precios'));
+      if (x.v.cxp) izq.append(el('b', null, x.v.cxp.proveedor), el('span', null, (x.v.cxp.concepto || 'Cuenta por pagar') + (x.v.cxp.factura ? ' · factura ' + x.v.cxp.factura : '') + ' · capturó la contadora'));
+      else izq.append(el('b', null, 'Viaje ' + x.v.pedido), el('span', null, 'Embarcó ' + fc(x.v.fechaReal) + ' · ' + n0(x.v.cajas) + ' cajas' + (x.v.cargo ? ' · doc ' + x.v.cargo.documento : '')));
+      izq.append(
+        el('small', null, (x.v.cargo || x.v.cxp ? 'Vence ' : 'Vence aprox. ') + fc(x.vence) + (x.est === 'pendiente' && x.vence < hs ? ' · VENCIDO' : x.est === 'pendiente' && x.vence <= masDias(hs, 2) ? ' · por vencer' : '')));
+      const imp = el('div', 'pg-imp'); imp.append(el('b', null, $$(x.importe)), el('small', null, x.v.cxp ? 'proveedor' : x.v.cargo ? 'cargo de Heineken' : 'con la nota de precios'));
       const der = el('div', 'pg-d');
       if (x.est === 'pendiente' && st.editando !== x.v.pedido) {
         const b = el('button', 'pg-btn', 'Pagado'); b.type = 'button'; b.addEventListener('click', () => { st.editando = x.v.pedido; pintar(); }); der.append(b);

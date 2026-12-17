@@ -9,18 +9,27 @@
   const $$ = (x) => (x == null ? '—' : '$' + Number(x).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const DIA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-  const fc = (f) => { if (!f) return '—'; const d = new Date(String(f).slice(0, 10) + 'T12:00:00'); return DIA[d.getDay()] + ' ' + d.getDate() + ' ' + MES[d.getMonth()]; };
+  const fc = (f) => { if (!f) return '—'; const d = new Date(String(f).slice(0, 10) + 'T12:00:00'); return DIA[d.getDay()] + ' ' + d.getDate() + ' ' + MES[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); };
   const COL = { verde: ['Cuadra', 'cn-v'], naranja: ['Falta un paso', 'cn-n'], rojo: ['Diferencia', 'cn-r'] };
   const st = { tab: 'calendario', mes: null, ev: null, evDato: null, filtro: { viajes: null, depositos: null }, ruta: '', abierto: {} };
 
   function datos() { const d = window.dash.data('conciliacion'); if (!d || d.status !== 'ok') return null; return Array.isArray(d.data) ? d.data[0] : d.data; }
   const punto = (e) => el('span', 'cn-dot ' + (COL[e] || ['', ''])[1], '');
 
+  // cifras de arriba: una sola tira, la primera es la que manda
+  function cifras(host, L) {
+    const g = el('dl', 'cn-kpi');
+    L.filter(Boolean).forEach(([t, v, sm, tono]) => { const d = el('div', tono ? 'k-' + tono : null); d.append(el('dt', null, t), el('dd', null, v), el('p', null, sm || '')); g.append(d); });
+    host.append(g);
+  }
+  const SVG = { viaje: 'M2 7h11v9H2zM13 10h4l3 3v3h-7zM6.5 18.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM16.5 18.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', pagar: 'M12 19V5M6 11l6-6 6 6', cobrar: 'M12 5v14M6 13l6 6 6-6' };
+  const ico = (t) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', SVG[t] || ''); v.append(p); return v; };
+
   function semaforo(host, R, key, txt) {
     const g = el('div', 'cn-sem');
     ['rojo', 'naranja', 'verde'].forEach((k) => {
       const b = el('button', 'cn-t ' + COL[k][1]); b.type = 'button'; b.setAttribute('aria-pressed', String(st.filtro[key] === k));
-      b.append(el('b', null, n0(R[k] || 0)), el('span', null, COL[k][0]), el('small', null, txt[k]));
+      const c = el('span', null, ''); c.append(punto(k), document.createTextNode(COL[k][0])); b.append(c, el('b', null, n0(R[k] || 0)), el('small', null, txt[k]));
       b.addEventListener('click', () => { st.filtro[key] = st.filtro[key] === k ? null : k; pintar(); });
       g.append(b);
     });
@@ -131,55 +140,62 @@
   }
 
   /* ---------- Calendario: viajes del Programa (lo que manda Bryan), pagos a Heineken y cobros de cadenas ---------- */
-  const ICO = { viaje: '🚚', pagar: '↑', cobrar: '↓' };
   const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const corto = (x) => (x == null ? '' : '$' + (Math.abs(x) >= 1e6 ? (x / 1e6).toFixed(2) + ' M' : Math.round(x / 1000).toLocaleString('es-MX') + ' mil'));
+  const TONO = (e) => (e.estado === 'rojo' ? 'bad' : e.estado === 'verde' ? 'ok' : e.estado === 'vetado' ? 'mut' : e.estado === 'programado' ? 'info' : 'warn');
   function chip(e) {
-    const b = el('button', 'ev ' + e.tipo + ' ' + (e.estado || '')); b.type = 'button';
-    const k = e.fecha + e.tipo + e.titulo; b.setAttribute('aria-pressed', String(st.ev === k));
-    b.append(el('i', null, ICO[e.tipo] || '•'), el('span', null, e.titulo + (e.tipo !== 'viaje' && e.monto ? ' · ' + corto(e.monto) : '')));
-    b.title = e.titulo + ' · ' + (e.sub || '') + (e.monto ? ' · ' + $$(e.monto) : '');
-    b.addEventListener('click', () => { st.ev = st.ev === k ? null : k; st.evDato = e; pintar(); });
+    const b = el('span', 'ce t-' + TONO(e));
+    b.append(ico(e.tipo), el('span', 'ce-t', e.heineken && e.tipo === 'pagar' ? (/envase/i.test(e.titulo) ? 'Envase' : 'Heineken') : e.titulo.replace(/^(Pagar|Pagado|Cobrar|Cobrado) /, '').replace(/^viaje/, 'Viaje')));
+    if (e.tipo !== 'viaje' && e.monto) b.append(el('span', 'ce-m', corto(e.monto)));
     return b;
   }
+  function detalleDia(f, L) {
+    const w = el('div', 'cd'); const h = el('header'); h.append(el('b', null, fc(f)));
+    const x = el('button', null, 'Cerrar'); x.type = 'button'; x.addEventListener('click', () => { st.dia = null; pintar(); }); h.append(x); w.append(h);
+    L.forEach((e) => {
+      const d = el('div', 'cd-r t-' + TONO(e)); const t = el('div');
+      t.append(el('b', null, e.titulo), el('span', null, (e.sub || '').replace(/\d{4}-\d{2}-\d{2}/g, (x) => fc(x))), el('small', null, e.pedido ? 'Pedido ' + e.pedido + ' · sus 5 pasos están en la pestaña Viajes Heineken' : ''));
+      const m = el('div', 'cd-m'); if (e.monto) m.append(el('b', null, $$(e.monto)), el('small', null, e.tipo === 'viaje' ? 'con la nota de precios' : (e.estado === 'verde' ? { pagar: 'pagado', cobrar: 'cobrado' } : { pagar: 'por pagar', cobrar: 'por cobrar' })[e.tipo]));
+      d.append(ico(e.tipo), t, m); w.append(d);
+    });
+    return w;
+  }
   function calendario(host, C) {
-    const K = C.calendario || { eventos: [] }; const E = K.eventos || [];
-    const hoy = new Date(); hoy.setHours(12, 0, 0, 0); const hs = iso(hoy);
-    const en = (a, b) => E.filter((e) => e.fecha >= a && e.fecha <= b);
-    const d14 = iso(new Date(hoy.getTime() + 13 * 864e5));
-    const prox = en(hs, d14);
-    const H = C.heineken; // (17-dic, Willy) solo lo que dice el último aviso de veto, sin estimados
-    const cobrar = prox.filter((e) => e.tipo === 'cobrar' && e.estado !== 'verde').reduce((a, e) => a + (e.monto || 0), 0);
-    const viajesP = prox.filter((e) => e.tipo === 'viaje');
-    const vencidos = E.filter((e) => e.estado === 'rojo' && e.tipo !== 'viaje' && !e.heineken && e.fecha < hs);
-    const res = el('div', 'cal-res');
-    const caja = (cls, k, v, sm) => { const d = el('div', cls); d.append(el('span', null, k), el('b', null, v), el('small', null, sm)); res.append(d); };
-    caja('c-v', 'Viajes próximos 14 días', String(viajesP.length), viajesP.filter((e) => e.estado === 'vetado').length ? viajesP.filter((e) => e.estado === 'vetado').length + ' vetados por crédito' : 'del Programa de Franquicias');
-    caja('c-p', 'Saldo vencido con Heineken', H ? corto(H.vencido) : '—', H ? H.nVencidos + ' cargo' + (H.nVencidos === 1 ? '' : 's') + ' · aviso de veto del ' + fc(H.fecha) : 'falta el aviso de veto');
-    caja('c-c', 'Por cobrar a cadenas (14 días)', K.hayFacturas ? corto(cobrar) : '—', K.hayFacturas ? 'OXXO 45 · 3B y Aurrera 30 días hábiles' : 'falta la relación de facturas');
-    caja('c-n', 'Otros vencidos (sin Heineken)', String(vencidos.length), vencidos.length ? corto(vencidos.reduce((a, e) => a + (e.monto || 0), 0)) + ' sin resolver' : 'nada vencido');
-    host.append(res);
-    if (st.ev && st.evDato) { const e = st.evDato; const d = el('div', 'cal-det'); d.append(el('b', null, (ICO[e.tipo] || '') + ' ' + e.titulo + ' · ' + fc(e.fecha)), el('span', null, e.sub || ''), el('span', null, e.monto ? (e.tipo === 'viaje' ? 'Valor con la nota de precios: ' : 'Importe: ') + $$(e.monto) : '')); if (e.pedido) d.append(el('small', 'note', 'Pedido ' + e.pedido + ' · ábrelo en la pestaña Viajes para ver sus 5 pasos')); host.append(d); }
-    const ley = el('div', 'cal-ley');
-    [['#E3EDFB', 'Viaje programado'], ['#DDF3E6', 'Viaje que cuadra / pagado / cobro'], ['#FDEBD3', 'Falta un paso'], ['#F8DCD8', 'Pago a Heineken o diferencia'], ['#EDEDED', 'Vetado por crédito']].forEach(([c, t]) => { const sp = el('span'); const i = el('i'); i.style.background = c; sp.append(i, document.createTextNode(t)); ley.append(sp); });
-    host.append(ley);
-    // mes completo
+    const K = C.calendario || { eventos: [] }; const E = K.eventos || []; const H = C.heineken; // (17-dic, Willy) solo lo que dice el último aviso de veto
+    const hoy = new Date(); hoy.setHours(12, 0, 0, 0); const hs = iso(hoy); const d14 = iso(new Date(hoy.getTime() + 13 * 864e5));
+    const prox = E.filter((e) => e.fecha >= hs && e.fecha <= d14); const suma = (L) => L.reduce((a, e) => a + (e.monto || 0), 0);
+    const cob = prox.filter((e) => e.tipo === 'cobrar' && e.estado !== 'verde');
+    const otros = E.filter((e) => e.estado === 'rojo' && e.tipo !== 'viaje' && !e.heineken && e.fecha < hs);
+    const vj = prox.filter((e) => e.tipo === 'viaje'); const vet = vj.filter((e) => e.estado === 'vetado').length;
+    cifras(host, [
+      ['Saldo vencido con Heineken', H ? $$(H.vencido) : '—', H ? H.nVencidos + ' cargo' + (H.nVencidos === 1 ? '' : 's') + ' · aviso de veto del ' + fc(H.fecha) : 'falta el aviso de veto', H && H.vencido > 0 ? 'bad' : 'ok'],
+      ['Por cobrar a cadenas, 14 días', K.hayFacturas ? corto(suma(cob)) : '—', K.hayFacturas ? cob.length + ' facturas' : 'falta la relación de facturas'],
+      ['Cobros y cuentas vencidas', otros.length ? corto(suma(otros)) : '$0', otros.length ? otros.length + ' sin resolver, sin contar Heineken' : 'nada vencido', otros.length ? 'bad' : null],
+      ['Viajes, 14 días', String(vj.length), vet ? vet + ' detenido' + (vet === 1 ? '' : 's') + ' por crédito' : 'del Programa de Franquicias']]);
     const m0 = st.mes || hs.slice(0, 7); const [yy, mm] = m0.split('-').map(Number);
-    const box = el('div', 'cal-mes'); const nav = el('nav');
-    const mv = (k) => { const d = new Date(yy, mm - 1 + k, 1); st.mes = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); pintar(); };
-    const a = el('button', null, '‹'); a.type = 'button'; a.setAttribute('aria-label', 'Mes anterior'); a.addEventListener('click', () => mv(-1));
-    const b = el('button', null, '›'); b.type = 'button'; b.setAttribute('aria-label', 'Mes siguiente'); b.addEventListener('click', () => mv(1));
-    nav.append(a, el('b', null, ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][mm - 1] + ' ' + yy), b); box.append(nav);
-    const g = el('div', 'cal-g'); ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].forEach((d) => g.append(el('div', 'dn', d)));
-    const p1 = new Date(yy, mm - 1, 1, 12); const off = (p1.getDay() + 6) % 7; const ini = new Date(p1.getTime() - off * 864e5);
+    const box = el('div', 'cm'); const nav = el('nav');
+    const mv = (k) => { const d = new Date(yy, mm - 1 + k, 1); st.mes = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); st.dia = null; pintar(); };
+    const bt = (t, l, k) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-label', l); b.addEventListener('click', () => mv(k)); return b; };
+    const ley = el('div', 'cm-ley');
+    [['viaje', 'Viaje'], ['pagar', 'Hay que pagar'], ['cobrar', 'Nos pagan']].forEach(([k, t]) => { const sp = el('span'); sp.append(ico(k), document.createTextNode(t)); ley.append(sp); });
+    [['bad', 'Vencido o no cuadra'], ['warn', 'Pendiente'], ['ok', 'Listo'], ['mut', 'Detenido por crédito']].forEach(([k, t]) => { const sp = el('span', 't-' + k); sp.append(el('i'), document.createTextNode(t)); ley.append(sp); });
+    nav.append(bt('‹', 'Mes anterior', -1), el('h4', null, ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][mm - 1] + ' ' + yy), bt('›', 'Mes siguiente', 1), ley); box.append(nav);
+    const g = el('div', 'cm-g'); ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].forEach((d) => g.append(el('div', 'cm-n', d)));
+    const p1 = new Date(yy, mm - 1, 1, 12); const ini = new Date(yy, mm - 1, 1 - (p1.getDay() + 6) % 7, 12); let abre = null;
     for (let i = 0; i < 42; i++) {
-      const d = new Date(ini.getTime() + i * 864e5); if (i >= 35 && d.getMonth() !== mm - 1) break; const f = iso(d);
-      const c = el('div', 'c' + (d.getMonth() !== mm - 1 ? ' fuera' : '') + (f === hs ? ' hoy' : '')); c.append(el('span', null, String(d.getDate())));
-      E.filter((e) => e.fecha === f).forEach((e) => c.append(chip(e)));
-      g.append(c);
+      const d = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + i, 12); if (i >= 35 && i % 7 === 0 && d.getMonth() !== mm - 1) break;
+      const f = iso(d); const L = E.filter((e) => e.fecha === f);
+      const c = el(L.length ? 'button' : 'div', 'cm-d' + (d.getMonth() !== mm - 1 ? ' fuera' : '') + (f === hs ? ' hoy' : ''));
+      c.append(el('span', 'cm-k', String(d.getDate())));
+      if (L.length) {
+        c.type = 'button'; c.setAttribute('aria-expanded', String(st.dia === f)); c.setAttribute('aria-label', fc(f) + ': ' + L.map((e) => e.titulo + (e.monto ? ' ' + corto(e.monto) : '')).join(', '));
+        c.addEventListener('click', () => { st.dia = st.dia === f ? null : f; pintar(); }); L.forEach((e) => c.append(chip(e)));
+      }
+      g.append(c); if (st.dia === f && L.length) abre = detalleDia(f, L);
+      if (i % 7 === 6 && abre) { g.append(abre); abre = null; }
     }
     box.append(g); host.append(box);
-    host.append(el('p', 'note', 'Viajes: del Programa de Franquicias que llega cada día. Pagos a Heineken: solo los cargos del último aviso de veto; los viajes que no han llegado no cuentan como deuda. Cobros: de la relación de facturas que sube la contadora, con vencimiento en días hábiles.'));
+    host.append(el('p', 'note', 'Toca un día para ver el detalle. Heineken: solo los cargos del último aviso de veto; los viajes que no han llegado no cuentan como deuda.'));
   }
 
   /* ---------- Por pagar (Willy, 17-dic-2026): la encargada de banca marca "Pagado"; la noche lo confirma con los movimientos del banco ---------- */
@@ -226,29 +242,29 @@
     });
     L.sort((a, b) => a.vence.localeCompare(b.vence));
     const pend = L.filter((x) => x.est === 'pendiente');
-    const hs = hoyISO();
-    const res = el('div', 'cal-res');
-    const caja = (cls, k, v, sm) => { const d = el('div', cls); d.append(el('span', null, k), el('b', null, v), el('small', null, sm)); res.append(d); };
-    caja('c-p', 'Por pagar', corto(pend.reduce((a, x) => a + (x.importe || 0), 0)), pend.length + ' cuentas, con proveedores');
-    caja('c-p', 'Saldo vencido con Heineken', H ? corto(H.vencido) : '—', H ? H.nVencidos + ' cargos · aviso de veto del ' + fc(H.fecha) : 'falta el aviso de veto');
-    caja('c-n', 'Marcados, por confirmar', String(L.filter((x) => x.est === 'marcado').length), 'se confirman al subir movimientos');
-    caja('c-c', 'Confirmados en el banco', String(L.filter((x) => x.est === 'banco').length), L.filter((x) => x.est === 'nobanco').length ? L.filter((x) => x.est === 'nobanco').length + ' marcados que no aparecen' : 'todo en orden');
-    host.append(res);
+    const hs = hoyISO(); const tot = (A) => A.reduce((a, x) => a + (x.importe || 0), 0); const nMar = L.filter((x) => x.est === 'marcado').length; const nNo = L.filter((x) => x.est === 'nobanco').length;
+    const pHei = pend.filter((x) => !x.v.prov && !x.v.cxp); const pProv = pend.filter((x) => x.v.prov); const pCxp = pend.filter((x) => x.v.cxp);
+    cifras(host, [
+      ['Saldo vencido con Heineken', H ? $$(H.vencido) : '—', H ? H.nVencidos + ' cargos · aviso de veto del ' + fc(H.fecha) : 'falta el aviso de veto', H && H.vencido > 0 ? 'bad' : 'ok'],
+      ['Heineken, por vencer', H ? corto(H.porVencer) : '—', 'del mismo aviso'],
+      ['Proveedores', corto(tot(pProv.concat(pCxp))), pProv.length + pCxp.length + ' cuentas'],
+      ['Pagados, por confirmar', String(nMar), nNo ? nNo + ' no aparecen en el banco' : 'se confirman con los movimientos', nNo ? 'bad' : null]]);
     if (st.marcasErr) host.append(el('p', 'cn-alerta', st.marcasErr));
     host.append(el('p', 'note', 'Cuando pagues un viaje dale "Pagado". En la noche, con los movimientos del banco que subas, se confirma solo: verde si aparece el cargo en el banco, rojo si no aparece.'));
-    const fila = (x) => {
+    const fila = (x, corta) => {
       const r = el('div', 'pg-r ' + x.est + (x.est === 'pendiente' && x.vence < hs && !x.v.prov ? ' venc' : ''));
       const izq = el('div', 'pg-i');
-      if (x.v.prov) izq.append(el('b', null, x.v.prov.proveedor), el('span', null, (x.v.prov.concepto || '') + (x.v.prov.folio ? ' · ' + x.v.prov.folio : '') + ' · relación de proveedores'));
+      if (x.v.prov && corta === true) izq.append(el('b', null, x.v.prov.folio || 'Sin folio'), el('span', null, x.v.prov.concepto || ''));
+      else if (x.v.prov) izq.append(el('b', null, x.v.prov.proveedor), el('span', null, (x.v.prov.concepto || '') + (x.v.prov.folio ? ' · ' + x.v.prov.folio : '') + ' · relación de proveedores'));
       else if (x.v.cxp) izq.append(el('b', null, x.v.cxp.proveedor), el('span', null, (x.v.cxp.concepto || 'Cuenta por pagar') + (x.v.cxp.factura ? ' · factura ' + x.v.cxp.factura : '') + ' · capturó la contadora'));
       else if (x.v.hei) izq.append(el('b', null, 'Heineken · ' + (x.v.hei.concepto || 'Cargo')), el('span', null, 'Embarcó ' + fc(x.v.hei.fechaEmbarque) + ' · pedido ' + x.v.hei.pedidoPago + ' · doc ' + x.v.hei.documento));
       else izq.append(el('b', null, 'Viaje ' + x.v.pedido), el('span', null, 'Embarcó ' + fc(x.v.fechaReal) + ' · ' + n0(x.v.cajas) + ' cajas' + (x.v.cargo ? ' · doc ' + x.v.cargo.documento : '')));
       izq.append(
-        el('small', null, (x.v.prov ? 'En la relación del ' : x.v.cargo || x.v.cxp ? 'Vence ' : 'Vence aprox. ') + fc(x.vence) + (x.est === 'pendiente' && x.vence < hs ? ' · VENCIDO' : x.est === 'pendiente' && x.vence <= masDias(hs, 2) ? ' · por vencer' : '')));
+        el('small', null, (x.v.prov ? 'En la relación del ' : x.v.cargo || x.v.cxp ? 'Vence ' : 'Vence aprox. ') + fc(x.vence) + (x.v.prov ? '' : x.est === 'pendiente' && x.vence < hs ? ' · vencido' : x.est === 'pendiente' && x.vence <= masDias(hs, 2) ? ' · por vencer' : '')));
       const imp = el('div', 'pg-imp'); imp.append(el('b', null, $$(x.importe)), el('small', null, x.v.prov || x.v.cxp ? 'proveedor' : x.v.cargo ? 'cargo de Heineken' : 'con la nota de precios'));
       const der = el('div', 'pg-d');
       if (x.est === 'pendiente' && st.editando !== x.v.pedido) {
-        const b = el('button', 'pg-btn', 'Pagado'); b.type = 'button'; b.addEventListener('click', () => { st.editando = x.v.pedido; pintar(); }); der.append(b);
+        const b = el('button', 'pg-btn out', 'Pagado'); b.type = 'button'; b.addEventListener('click', () => { st.editando = x.v.pedido; pintar(); }); der.append(b);
       } else if (x.est === 'pendiente') {
         const f = el('form', 'pg-f'); const fe = el('input'); fe.type = 'date'; fe.value = hs; fe.setAttribute('aria-label', 'Fecha de pago');
         const im = el('input'); im.type = 'number'; im.step = '0.01'; im.value = String(x.importe || ''); im.setAttribute('aria-label', 'Importe pagado');
@@ -259,15 +275,31 @@
         f.addEventListener('submit', async (ev) => { ev.preventDefault(); ok.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.v.pedido, documento: x.v.cargo ? x.v.cargo.documento : '', importe: im.value, fecha_pago: fe.value, referencia: rf.value.trim(), nota: x.v.prov ? x.v.prov.proveedor + ' · ' + (x.v.prov.folio || '') : x.v.cxp ? x.v.cxp.proveedor + ' · ' + (x.v.cxp.concepto || '') : x.v.hei ? 'Heineken ' + (x.v.hei.concepto || '') + ' doc ' + x.v.hei.documento : 'Viaje ' + x.v.pedido } }); st.marcas[x.v.pedido] = { pedido: x.v.pedido, importe: Number(im.value), fecha_pago: fe.value, referencia: rf.value.trim() }; st.editando = null; pintar(); } catch (e) { msg.textContent = e.message; ok.disabled = false; } });
         der.append(f);
       } else {
-        const t = x.excel ? '✓ Pagado según la relación' : x.est === 'banco' ? '✓ Confirmado en el banco' : x.est === 'nobanco' ? '✗ Marcado pagado, NO aparece en el banco' : '⏳ Pagado el ' + fc(x.m.fecha_pago) + ' · se confirma con los movimientos';
+        const t = x.excel ? '✓ Pagado según la relación' : x.est === 'banco' ? '✓ Confirmado en el banco' : x.est === 'nobanco' ? '✗ Marcado pagado, NO aparece en el banco' : 'Pagado el ' + fc(x.m.fecha_pago) + ' · se confirma con los movimientos';
         der.append(el('span', 'pg-est', t));
         if (x.est === 'marcado' || x.est === 'nobanco') { const u = el('button', 'pg-btn sec', 'Deshacer'); u.type = 'button'; u.addEventListener('click', async () => { u.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.v.pedido, anular: true } }); delete st.marcas[x.v.pedido]; pintar(); } catch (e) { u.disabled = false; alert(e.message); } }); der.append(u); }
       }
       r.append(izq, imp, der); return r;
     };
-    const sec = (t, A) => { if (!A.length) return; host.append(el('h4', 'cn-h', t + ' (' + A.length + ')')); const w = el('div', 'pg-l'); A.forEach((x) => w.append(fila(x))); host.append(w); };
+    const titulo = (t, A) => { const h = el('div', 'cn-sec'); h.append(el('h4', null, t), el('span', null, A.length + (A.length === 1 ? ' cuenta' : ' cuentas')), el('b', null, $$(tot(A)))); return h; };
+    const sec = (t, A) => { if (!A.length) return; const w = el('div', 'pg-l'); A.forEach((x) => w.append(fila(x))); host.append(titulo(t, A), w); };
+    // proveedores: un renglón por proveedor; al tocarlo se abren sus facturas
+    const secProv = (A) => {
+      if (!A.length) return; const P = {}; A.forEach((x) => { (P[x.v.prov.proveedor] = P[x.v.prov.proveedor] || []).push(x); });
+      const w = el('div', 'pg-l');
+      Object.entries(P).sort((a, b) => tot(b[1]) - tot(a[1])).forEach(([n, Z]) => {
+        if (Z.length === 1) { w.append(fila(Z[0])); return; }
+        const k = 'p' + n; const ab = !!st.abierto[k]; const b = el('button', 'pg-g'); b.type = 'button'; b.setAttribute('aria-expanded', String(ab));
+        b.append(el('b', null, n), el('span', null, Z.length + ' facturas'), el('b', 'pg-gm', $$(tot(Z)))); b.addEventListener('click', () => { st.abierto[k] = !ab; pintar(); }); w.append(b);
+        if (ab) { const q = el('div', 'pg-fs'); Z.forEach((x) => q.append(fila(x, true))); w.append(q); }
+      });
+      host.append(titulo('Proveedores', A), w);
+    };
     if (!st.marcas) host.append(el('p', 'note', 'Cargando lo que ya marcaste…'));
-    sec('Por pagar', pend);
+    sec('Heineken, vencido', pHei.filter((x) => x.vence < hs));
+    sec('Heineken, por vencer', pHei.filter((x) => x.vence >= hs));
+    sec('Cuentas que capturó la contadora', pCxp);
+    secProv(pProv);
     sec('Marcado pagado: no aparece en el banco', L.filter((x) => x.est === 'nobanco'));
     sec('Pagados, por confirmar con el banco', L.filter((x) => x.est === 'marcado'));
     sec('Confirmados en el banco', L.filter((x) => x.est === 'banco'));
@@ -280,18 +312,15 @@
     const X = (C.cxc || { filas: [] }).filas.map((c) => { const m = st.marcas && st.marcas[c.key]; const est = c.estado === 'cobrado' || c.estado === 'banco' ? 'banco' : c.estado === 'nobanco' && m ? 'nobanco' : m ? 'marcado' : 'pendiente'; return { c, m, est }; });
     const hs = hoyISO();
     const pend = X.filter((x) => x.est === 'pendiente');
-    const res = el('div', 'cal-res');
-    const caja = (cls, k, v, sm) => { const d = el('div', cls); d.append(el('span', null, k), el('b', null, v), el('small', null, sm)); res.append(d); };
-    ['OXXO', 'Tiendas 3B', 'Bodega Aurrera'].forEach((cad) => { const P = pend.filter((x) => x.c.cadena === cad); const V = P.filter((x) => (x.c.vence || '') < hs); caja(V.length ? 'c-p' : 'c-c', cad, corto(P.reduce((a, x) => a + (x.c.importe || 0), 0)), P.length + ' por cobrar' + (V.length ? ' · ' + V.length + ' vencidas' : '')); });
-    caja('c-n', 'Marcadas, por confirmar', String(X.filter((x) => x.est === 'marcado').length), 'se confirman con los movimientos');
-    host.append(res);
+    const nMar = X.filter((x) => x.est === 'marcado').length;
+    cifras(host, ['OXXO', 'Tiendas 3B', 'Bodega Aurrera'].map((cad) => { const P = pend.filter((x) => x.c.cadena === cad); const V = P.filter((x) => (x.c.vence || '') < hs); const sm = (A) => A.reduce((a, x) => a + (x.c.importe || 0), 0); return [cad, $$(sm(P)), P.length + (P.length === 1 ? ' factura' : ' facturas') + (V.length ? ' · ' + corto(sm(V)) + ' vencido' : ''), V.length ? 'warn' : null]; }).concat([['Cobradas, por confirmar', String(nMar), 'se confirman con los movimientos']]));
     const ar = (C.cxc || {}).archivos || {}; host.append(el('p', 'note', Object.keys(ar).length ? 'De tus archivos: ' + Object.values(ar).join(', ') + '. Cuando cobres, dale "Cobrado"; en la noche se busca el depósito en el banco.' : 'Sube en "Subir archivos" los saldos de OXXO, 3B y Bodega Aurrera.'));
     const fila = (x) => {
       const r = el('div', 'pg-r ' + (x.est === 'pendiente' && (x.c.vence || '') < hs ? 'venc' : x.est));
-      const izq = el('div', 'pg-i'); izq.append(el('b', null, x.c.cadena + ' · ' + x.c.folio), el('span', null, (x.c.nota || '') + (x.c.programado ? ' · dicen que pagan el ' + fc(x.c.programado) : '')), el('small', null, 'Vence ' + fc(x.c.vence) + ((x.c.vence || '') < hs && x.est === 'pendiente' ? ' · VENCIDA' : '')));
+      const izq = el('div', 'pg-i'); izq.append(el('b', null, x.c.cadena + ' · ' + x.c.folio), el('span', null, (x.c.nota || '') + (x.c.programado ? ' · dicen que pagan el ' + fc(x.c.programado) : '')), el('small', null, 'Vence ' + fc(x.c.vence) + ((x.c.vence || '') < hs && x.est === 'pendiente' ? ' · vencida' : '')));
       const imp = el('div', 'pg-imp'); imp.append(el('b', null, $$(x.c.importe)), el('small', null, 'por cobrar'));
       const der = el('div', 'pg-d');
-      if (x.est === 'pendiente' && st.editando !== x.c.key) { const b = el('button', 'pg-btn', 'Cobrado'); b.type = 'button'; b.addEventListener('click', () => { st.editando = x.c.key; pintar(); }); der.append(b); }
+      if (x.est === 'pendiente' && st.editando !== x.c.key) { const b = el('button', 'pg-btn out', 'Cobrado'); b.type = 'button'; b.addEventListener('click', () => { st.editando = x.c.key; pintar(); }); der.append(b); }
       else if (x.est === 'pendiente') {
         const f = el('form', 'pg-f'); const fe = el('input'); fe.type = 'date'; fe.value = hs; const im = el('input'); im.type = 'number'; im.step = '0.01'; im.value = String(x.c.importe || '');
         const rf = el('input'); rf.type = 'text'; rf.placeholder = 'Referencia (opcional)'; const ok = el('button', 'pg-btn', 'Guardar'); ok.type = 'submit'; const no = el('button', 'pg-btn sec', 'Cancelar'); no.type = 'button'; no.addEventListener('click', () => { st.editando = null; pintar(); });
@@ -299,13 +328,14 @@
         f.addEventListener('submit', async (ev) => { ev.preventDefault(); ok.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.c.key, importe: im.value, fecha_pago: fe.value, referencia: rf.value.trim(), nota: x.c.cadena + ' · ' + x.c.folio } }); st.marcas[x.c.key] = { pedido: x.c.key, importe: Number(im.value), fecha_pago: fe.value }; st.editando = null; pintar(); } catch (e) { msg.textContent = e.message; ok.disabled = false; } });
         der.append(f);
       } else {
-        der.append(el('span', 'pg-est', x.c.estado === 'cobrado' ? '✓ Cobrada ' + (x.c.fechaCobro ? 'el ' + fc(x.c.fechaCobro) : '') + ' (tu archivo)' : x.est === 'banco' ? '✓ Depósito confirmado en el banco' : x.est === 'nobanco' ? '✗ Marcada cobrada, NO aparece el depósito' : '⏳ Cobrada el ' + fc(x.m.fecha_pago) + ' · se confirma con los movimientos'));
+        der.append(el('span', 'pg-est', x.c.estado === 'cobrado' ? '✓ Cobrada ' + (x.c.fechaCobro ? 'el ' + fc(x.c.fechaCobro) : '') + ' (tu archivo)' : x.est === 'banco' ? '✓ Depósito confirmado en el banco' : x.est === 'nobanco' ? '✗ Marcada cobrada, NO aparece el depósito' : 'Cobrada el ' + fc(x.m.fecha_pago) + ' · se confirma con los movimientos'));
         if (x.est === 'marcado' || x.est === 'nobanco') { const u = el('button', 'pg-btn sec', 'Deshacer'); u.type = 'button'; u.addEventListener('click', async () => { u.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.c.key, anular: true } }); delete st.marcas[x.c.key]; pintar(); } catch (e) { u.disabled = false; alert(e.message); } }); der.append(u); }
       }
       r.append(izq, imp, der); return r;
     };
-    const sec = (t, A) => { if (!A.length) return; host.append(el('h4', 'cn-h', t + ' (' + A.length + ')')); const w = el('div', 'pg-l'); A.sort((a, b) => (a.c.vence || '').localeCompare(b.c.vence || '')).forEach((x) => w.append(fila(x))); host.append(w); };
-    sec('Por cobrar', pend);
+    const sec = (t, A) => { if (!A.length) return; const h = el('div', 'cn-sec'); h.append(el('h4', null, t), el('span', null, A.length + (A.length === 1 ? ' factura' : ' facturas')), el('b', null, $$(A.reduce((a, x) => a + (x.c.importe || 0), 0)))); host.append(h); const w = el('div', 'pg-l'); A.sort((a, b) => (a.c.vence || '').localeCompare(b.c.vence || '')).forEach((x) => w.append(fila(x))); host.append(w); };
+    sec('Vencidas', pend.filter((x) => (x.c.vence || '') < hs));
+    sec('Por cobrar', pend.filter((x) => (x.c.vence || '') >= hs));
     sec('Marcada cobrada: no aparece el depósito', X.filter((x) => x.est === 'nobanco'));
     sec('Cobradas, por confirmar con el banco', X.filter((x) => x.est === 'marcado'));
     sec('Cobradas (últimos 60 días)', X.filter((x) => x.est === 'banco'));
@@ -377,7 +407,7 @@
     [['calendario', 'Calendario'], ['pagar', 'Por pagar'], ['cobrar', 'Por cobrar'], ['viajes', 'Viajes Heineken'], ['depositos', 'Depósitos de rutas'], ['historial', 'Historial'], ['subir', 'Subir archivos']].forEach(([k, t]) => {
       const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(st.tab === k)); b.addEventListener('click', () => { st.tab = k; pintar(); }); tabs.append(b);
     });
-    host.append(tabs, el('p', 'note', 'Corte: ' + fc(C.corte) + ' · Programa: ' + (C.programa || '—')));
+    host.append(tabs, el('p', 'note', 'Datos al ' + fc(C.corte) + (C.depositos && C.depositos.cobertura ? ' · Bancos: ' + Object.entries(C.depositos.cobertura).map(([b, f]) => b + ' ' + (f ? 'al ' + fc(f) : 'falta')).join(', ') : '')));
     const cuerpo = el('div', 'cn-cuerpo'); host.append(cuerpo);
     if (st.tab === 'calendario') calendario(cuerpo, C); else if (st.tab === 'pagar') porPagar(cuerpo, C); else if (st.tab === 'cobrar') porCobrar(cuerpo, C); else if (st.tab === 'historial') historial(cuerpo, C); else if (st.tab === 'subir') subir(cuerpo, C); else if (st.tab === 'viajes') viajes(cuerpo, C); else if (st.tab === 'depositos') depositos(cuerpo, C); else archivos(cuerpo, C);
     if ((C.avisos || []).length) { const ul = el('ul', 'cn-avisos'); C.avisos.forEach((a) => ul.append(el('li', null, a))); host.append(el('h4', 'cn-h', 'Avisos de la corrida'), ul); }

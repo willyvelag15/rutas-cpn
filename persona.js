@@ -794,7 +794,7 @@
   /* ---------- Página de la contadora (Willy, 17-dic-2026): sube los archivos del banco y de Heineken ----------
      Movimientos del banco: lunes y jueves. Estados de cuenta: el día 7 de cada mes. */
   const TIPOS_CONT = [
-    ['movimientos', 'Movimientos del banco', 'Lunes y jueves. Santander: el archivo CSV de Consulta de movimientos (no el PDF). Azteca: el Excel o PDF.'],
+    ['movimientos', 'Movimientos del banco', 'Lunes y jueves. Elige el banco y sube los movimientos de esa cuenta. Santander: CSV o el PDF de Consulta de movimientos. Azteca: Excel o PDF.'],
     ['edo_banco', 'Estado de cuenta del banco', 'El día 7 de cada mes, el PDF del mes anterior de Santander y de Azteca.'],
     ['edo_heineken', 'Estado de cuenta de Heineken', 'Cuando llegue: el PDF o Excel con los documentos pendientes.'],
     ['proveedores', 'Relación de proveedores', 'El Excel de la relación de proveedores completo (cuenta la hoja más reciente).'],
@@ -811,10 +811,13 @@
     const sel = el('select'); sel.setAttribute('aria-label', 'Qué archivo es'); TIPOS_CONT.forEach(([k, t]) => { const o = el('option', null, t); o.value = k; sel.append(o); });
     if (dm === 7) sel.value = 'edo_banco';
     const ayuda = el('p', 'pp-mia'); const pon = () => { ayuda.textContent = (TIPOS_CONT.find((x) => x[0] === sel.value) || [])[2] || ''; }; sel.addEventListener('change', pon); pon();
+    // (Willy, 17-dic-2026) de qué banco son los movimientos
+    const ban = el('select'); ban.setAttribute('aria-label', 'De qué banco es'); [['', 'Elige el banco'], ['Santander', 'Santander'], ['Azteca', 'Banco Azteca'], ['Citibanamex', 'Citibanamex']].forEach(([k, t]) => { const o = el('option', null, t); o.value = k; ban.append(o); });
+    const verBan = () => { ban.hidden = sel.value !== 'movimientos'; ban.style.display = ban.hidden ? 'none' : ''; }; sel.addEventListener('change', verBan); verBan();
     const lab = el('label', 'pp-file'); const inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.csv,.xlsx,.xls,.pdf,image/*'; const nomb = el('span', null, 'Ningún archivo elegido');
     lab.append(inp, el('b', null, 'Elegir archivos'), nomb); inp.addEventListener('change', () => { const n = (inp.files || []).length; nomb.textContent = n ? (n === 1 ? inp.files[0].name : n + ' archivos') : 'Ningún archivo elegido'; });
     const msg = el('p', 'pp-mia'); const b = el('button', 'pp-btn', 'Subir'); b.type = 'submit';
-    f.append(sel, ayuda, lab, b, msg); caja.append(f); w.append(caja);
+    f.append(sel, ban, ayuda, lab, b, msg); caja.append(f); w.append(caja);
     // (Willy, 17-dic-2026) cuentas por pagar que captura la contadora (la nómina no va: es variable)
     const cx = el('section', 'card'); cx.append(el('h3', null, 'Cuentas por pagar'), el('p', 'pp-mia', 'Captura aquí lo que hay que pagar (proveedores, servicios, impuestos, créditos). La nómina no va. La encargada de banca lo verá en su lista para marcarlo como pagado.'));
     const fx = el('form', 'vr-form'); const g = el('div', 'vr-grid2');
@@ -880,13 +883,13 @@
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault(); const files = [...(inp.files || [])];
       if (!files.length) { msg.textContent = 'Elige el archivo primero.'; return; }
-      if (sel.value === 'movimientos' && files.some((x) => /santander/i.test(x.name) && /\.pdf$/i.test(x.name))) { msg.textContent = 'De Santander sube el CSV, no el PDF: el PDF no se puede leer bien.'; return; }
+      if (sel.value === 'movimientos' && !ban.value) { msg.textContent = 'Elige de qué banco son los movimientos.'; return; }
       b.disabled = true; let n = 0;
       try {
         for (const file of files) {
           if (file.size > 10 * 1024 * 1024) throw new Error(file.name + ' es muy grande (máximo 10 MB).');
           b.textContent = 'Subiendo ' + (n + 1) + ' de ' + files.length + '…';
-          await rpc('subir_archivo', { p_clave: clave(), p_tipo: sel.value, p_nombre: file.name, p_mime: file.type || '', p_contenido: await leerB64(file), p_datos: {} }); n++;
+          await rpc('subir_archivo', { p_clave: clave(), p_tipo: sel.value, p_nombre: file.name, p_mime: file.type || '', p_contenido: await leerB64(file), p_datos: sel.value === 'movimientos' ? { banco: ban.value } : {} }); n++;
         }
         msg.textContent = 'Listo, se ' + (n > 1 ? 'subieron ' + n + ' archivos' : 'subió el archivo') + '. Esta noche se concilia.'; inp.value = ''; nomb.textContent = 'Ningún archivo elegido'; await pintaHist();
       } catch (e) { msg.textContent = (n ? 'Se subieron ' + n + '. ' : '') + e.message; }

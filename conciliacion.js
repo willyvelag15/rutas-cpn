@@ -114,7 +114,7 @@
       host.append(el('h4', 'cn-h', 'Depósitos en efectivo que no empatan con ninguna liquidación (' + S.length + ')'));
       host.append(tabla([['Día'], ['Referencia'], ['Importe', 'num'], ['Descripción']], S.slice(0, 60).map((d) => ({ celdas: [fc(d.fecha), d.ref, $$(d.importe), d.desc] }))));
     }
-    host.append(el('p', 'note', 'Se empatan los depósitos en efectivo seguidos del mismo día cuya suma da lo liquidado (±$1), hasta 2 días hábiles después. Si no sale ruta por ruta pero el total del día cuadra, queda en verde como depósito conjunto. Últimos movimientos del banco: ' + fc(D.ultimoMovimiento) + '.'));
+    host.append(el('p', 'note', 'Se empatan los depósitos en efectivo seguidos del mismo día cuya suma da lo liquidado (±$1), hasta 2 días hábiles después. Si no sale ruta por ruta pero el total del día cuadra, queda en verde como depósito conjunto. Movimientos subidos hasta: ' + (D.cobertura ? Object.entries(D.cobertura).map(([b, f]) => b + ' ' + (f ? fc(f) : 'falta')).join(' · ') : fc(D.ultimoMovimiento)) + '.'));
   }
 
   /* ---------- Archivos de la contadora ---------- */
@@ -331,21 +331,24 @@
   }
 
   /* ---------- Subir archivos desde el admin (la encargada de banca): movimientos lunes y jueves, estados de cuenta el día 7 ---------- */
-  const TIPOS = [['movimientos', 'Movimientos del banco', 'Lunes y jueves. Santander: el CSV de Consulta de movimientos (no el PDF). Azteca: Excel o PDF.'], ['edo_banco', 'Estado de cuenta del banco', 'El día 7 de cada mes, el PDF del mes anterior.'], ['edo_heineken', 'Estado de cuenta de Heineken', 'El PDF o Excel con los documentos pendientes.'], ['proveedores', 'Relación de proveedores', 'Tu Excel de la relación de proveedores, completo (cuenta la hoja más reciente). La nómina no se toma.'], ['facturas', 'Saldos de cadenas (OXXO, 3B, Bodega Aurrera)', 'Tus Excel de SALDO ADEUDO OXXO, SALDO ADEUDO 3B y SALDO BODEGA AURRERA, tal cual los llevas. Puedes subir los tres juntos.'], ['pagos', 'Comprobantes de pago', 'Pagos a Heineken y a proveedores.']];
+  const TIPOS = [['movimientos', 'Movimientos del banco', 'Lunes y jueves. Elige el banco y sube los movimientos de esa cuenta. Santander: CSV o el PDF de Consulta de movimientos. Azteca: Excel o PDF.'], ['edo_banco', 'Estado de cuenta del banco', 'El día 7 de cada mes, el PDF del mes anterior.'], ['edo_heineken', 'Estado de cuenta de Heineken', 'El PDF o Excel con los documentos pendientes.'], ['proveedores', 'Relación de proveedores', 'Tu Excel de la relación de proveedores, completo (cuenta la hoja más reciente). La nómina no se toma.'], ['facturas', 'Saldos de cadenas (OXXO, 3B, Bodega Aurrera)', 'Tus Excel de SALDO ADEUDO OXXO, SALDO ADEUDO 3B y SALDO BODEGA AURRERA, tal cual los llevas. Puedes subir los tres juntos.'], ['pagos', 'Comprobantes de pago', 'Pagos a Heineken y a proveedores.']];
   const leer64 = (file) => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => mal(new Error('No se pudo leer el archivo')); r.readAsDataURL(file); });
   function subir(host, C) {
     const f = el('form', 'up-f');
     const sel = el('select', 'cn-sel'); sel.setAttribute('aria-label', 'Qué archivo es'); TIPOS.forEach(([k, t]) => { const o = el('option', null, t); o.value = k; sel.append(o); });
     const dm = new Date().getDate(); if (dm === 7) sel.value = 'edo_banco';
     const ayuda = el('p', 'note'); const pon = () => { ayuda.textContent = (TIPOS.find((x) => x[0] === sel.value) || [])[2] || ''; }; sel.addEventListener('change', pon); pon();
+    // (Willy, 17-dic-2026) de qué banco son los movimientos
+    const ban = el('select', 'cn-sel'); ban.setAttribute('aria-label', 'De qué banco es'); [['', 'Elige el banco'], ['Santander', 'Santander'], ['Azteca', 'Banco Azteca'], ['Citibanamex', 'Citibanamex']].forEach(([k, t]) => { const o = el('option', null, t); o.value = k; ban.append(o); });
+    const verBan = () => { ban.hidden = sel.value !== 'movimientos'; ban.style.display = ban.hidden ? 'none' : ''; }; sel.addEventListener('change', verBan); verBan();
     const inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.csv,.xlsx,.xls,.pdf,image/*';
     const b = el('button', 'pg-btn', 'Subir'); b.type = 'submit'; const msg = el('p', 'note');
-    f.append(sel, ayuda, inp, b, msg);
+    f.append(sel, ban, ayuda, inp, b, msg);
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault(); const files = [...(inp.files || [])]; if (!files.length) { msg.textContent = 'Elige el archivo.'; return; }
-      if (sel.value === 'movimientos' && files.some((x) => /santander/i.test(x.name) && /\.pdf$/i.test(x.name))) { msg.textContent = 'De Santander sube el CSV, no el PDF.'; return; }
+      if (sel.value === 'movimientos' && !ban.value) { msg.textContent = 'Elige de qué banco son los movimientos.'; return; }
       b.disabled = true; let n = 0;
-      try { for (const file of files) { if (file.size > 10 * 1024 * 1024) throw new Error(file.name + ' pesa más de 10 MB.'); b.textContent = 'Subiendo ' + (n + 1) + ' de ' + files.length + '…'; await rpcA('subir_archivo', { p_tipo: sel.value, p_nombre: file.name, p_mime: file.type || '', p_contenido: await leer64(file), p_datos: {} }); n++; }
+      try { for (const file of files) { if (file.size > 10 * 1024 * 1024) throw new Error(file.name + ' pesa más de 10 MB.'); b.textContent = 'Subiendo ' + (n + 1) + ' de ' + files.length + '…'; await rpcA('subir_archivo', { p_tipo: sel.value, p_nombre: file.name, p_mime: file.type || '', p_contenido: await leer64(file), p_datos: sel.value === 'movimientos' ? { banco: ban.value } : {} }); n++; }
         msg.textContent = 'Listo: ' + n + ' archivo' + (n > 1 ? 's' : '') + '. Esta noche se concilia.'; inp.value = ''; st.subidos = null; pintar(); }
       catch (e) { msg.textContent = (n ? 'Se subieron ' + n + '. ' : '') + e.message; } finally { b.disabled = false; b.textContent = 'Subir'; }
     });
@@ -362,7 +365,7 @@
       });
     }
     host.append(el('h4', 'cn-h', 'Lo que toca subir'), cal);
-    if (L.length) { const N = Object.fromEntries(TIPOS.map((x) => [x[0], x[1]])); host.append(el('h4', 'cn-h', 'Subidos'), tabla([['Cuándo'], ['Quién'], ['Qué'], ['Archivo']], L.slice(0, 30).map((x) => ({ celdas: [fc(x.subido_en), x.subido_por || '', N[x.tipo] || x.tipo, x.nombre || ''] })))); }
+    if (L.length) { const N = Object.fromEntries(TIPOS.map((x) => [x[0], x[1]])); host.append(el('h4', 'cn-h', 'Subidos'), tabla([['Cuándo'], ['Quién'], ['Qué'], ['Archivo']], L.slice(0, 30).map((x) => ({ celdas: [fc(x.subido_en), x.subido_por || '', (N[x.tipo] || x.tipo) + (x.datos && x.datos.banco ? ' · ' + x.datos.banco : ''), x.nombre || ''] })))); }
   }
 
   let hostG = null;

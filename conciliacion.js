@@ -72,7 +72,7 @@
       (f) => { st.abierto['v' + f.v.pedido] = !st.abierto['v' + f.v.pedido]; pintar(); }));
     const S = V.cargosSinViaje || [];
     if (S.length) {
-      host.append(el('h4', 'cn-h', 'Cargos de Heineken que no empatan con ningún viaje (' + S.length + ')'));
+      host.append(el('h4', 'cn-h', 'Cargos del aviso de veto sin viaje en el Programa de este mes (' + S.length + ')'));
       host.append(tabla([['Documento'], ['Pedido de pago'], ['Embarque'], ['Vence'], ['Importe', 'num']], S.map((c) => ({ celdas: [c.documento, c.pedidoPago, fc(c.fechaEmbarque), fc(c.vence), $$(c.importe)] }))));
     }
     host.append(el('p', 'note', 'Clic en un viaje para ver sus 5 pasos y producto por producto. Último estado de cuenta de Heineken leído: ' + fc(V.ultimoAviso) + '.'));
@@ -148,34 +148,20 @@
     const en = (a, b) => E.filter((e) => e.fecha >= a && e.fecha <= b);
     const d14 = iso(new Date(hoy.getTime() + 13 * 864e5));
     const prox = en(hs, d14);
-    const pagar = prox.filter((e) => e.tipo === 'pagar' && e.estado !== 'verde').reduce((a, e) => a + (e.monto || 0), 0);
+    const H = C.heineken; // (17-dic, Willy) solo lo que dice el último aviso de veto, sin estimados
     const cobrar = prox.filter((e) => e.tipo === 'cobrar' && e.estado !== 'verde').reduce((a, e) => a + (e.monto || 0), 0);
     const viajesP = prox.filter((e) => e.tipo === 'viaje');
-    const vencidos = E.filter((e) => e.estado === 'rojo' && e.tipo !== 'viaje' && e.fecha < hs);
+    const vencidos = E.filter((e) => e.estado === 'rojo' && e.tipo !== 'viaje' && !e.heineken && e.fecha < hs);
     const res = el('div', 'cal-res');
     const caja = (cls, k, v, sm) => { const d = el('div', cls); d.append(el('span', null, k), el('b', null, v), el('small', null, sm)); res.append(d); };
     caja('c-v', 'Viajes próximos 14 días', String(viajesP.length), viajesP.filter((e) => e.estado === 'vetado').length ? viajesP.filter((e) => e.estado === 'vetado').length + ' vetados por crédito' : 'del Programa de Franquicias');
-    caja('c-p', 'Por pagar a Heineken (14 días)', corto(pagar), 'crédito de ' + (K.creditoHeineken || 7) + ' días');
+    caja('c-p', 'Saldo vencido con Heineken', H ? corto(H.vencido) : '—', H ? H.nVencidos + ' cargo' + (H.nVencidos === 1 ? '' : 's') + ' · aviso de veto del ' + fc(H.fecha) : 'falta el aviso de veto');
     caja('c-c', 'Por cobrar a cadenas (14 días)', K.hayFacturas ? corto(cobrar) : '—', K.hayFacturas ? 'OXXO 45 · 3B y Aurrera 30 días hábiles' : 'falta la relación de facturas');
-    caja('c-n', 'Vencidos', String(vencidos.length), vencidos.length ? corto(vencidos.reduce((a, e) => a + (e.monto || 0), 0)) + ' sin resolver' : 'nada vencido');
+    caja('c-n', 'Otros vencidos (sin Heineken)', String(vencidos.length), vencidos.length ? corto(vencidos.reduce((a, e) => a + (e.monto || 0), 0)) + ' sin resolver' : 'nada vencido');
     host.append(res);
     if (st.ev && st.evDato) { const e = st.evDato; const d = el('div', 'cal-det'); d.append(el('b', null, (ICO[e.tipo] || '') + ' ' + e.titulo + ' · ' + fc(e.fecha)), el('span', null, e.sub || ''), el('span', null, e.monto ? (e.tipo === 'viaje' ? 'Valor con la nota de precios: ' : 'Importe: ') + $$(e.monto) : '')); if (e.pedido) d.append(el('small', 'note', 'Pedido ' + e.pedido + ' · ábrelo en la pestaña Viajes para ver sus 5 pasos')); host.append(d); }
-    // franja de 14 días
-    host.append(el('h4', 'cn-h', 'Próximos 14 días'));
-    const strip = el('div', 'cal-strip');
-    for (let i = -1; i < 14; i++) {
-      const d = new Date(hoy.getTime() + i * 864e5); const f = iso(d); const L = E.filter((e) => e.fecha === f);
-      const c = el('div', 'cal-d' + (f === hs ? ' hoy' : '') + (d.getDay() === 0 ? ' fin' : ''));
-      const h = el('header'); h.append(el('b', null, String(d.getDate())), el('span', null, f === hs ? 'hoy' : DIA[d.getDay()] + ' ' + MES[d.getMonth()])); c.append(h);
-      L.forEach((e) => c.append(chip(e)));
-      const neto = L.reduce((a, e) => a + (e.tipo === 'cobrar' ? (e.monto || 0) : e.tipo === 'pagar' && e.estado !== 'verde' ? -(e.monto || 0) : 0), 0);
-      if (neto) c.append(el('div', 'neto ' + (neto < 0 ? 'm' : 'p'), (neto < 0 ? '− ' : '+ ') + corto(Math.abs(neto))));
-      strip.append(c);
-    }
-    host.append(strip);
     const ley = el('div', 'cal-ley');
     [['#E3EDFB', 'Viaje programado'], ['#DDF3E6', 'Viaje que cuadra / pagado / cobro'], ['#FDEBD3', 'Falta un paso'], ['#F8DCD8', 'Pago a Heineken o diferencia'], ['#EDEDED', 'Vetado por crédito']].forEach(([c, t]) => { const sp = el('span'); const i = el('i'); i.style.background = c; sp.append(i, document.createTextNode(t)); ley.append(sp); });
-    { const sp = el('span'); const i = el('i'); i.style.border = '1px dashed #C0392B'; sp.append(i, document.createTextNode('Pago estimado (aún sin cargo)')); ley.append(sp); }
     host.append(ley);
     // mes completo
     const m0 = st.mes || hs.slice(0, 7); const [yy, mm] = m0.split('-').map(Number);
@@ -189,12 +175,11 @@
     for (let i = 0; i < 42; i++) {
       const d = new Date(ini.getTime() + i * 864e5); if (i >= 35 && d.getMonth() !== mm - 1) break; const f = iso(d);
       const c = el('div', 'c' + (d.getMonth() !== mm - 1 ? ' fuera' : '') + (f === hs ? ' hoy' : '')); c.append(el('span', null, String(d.getDate())));
-      E.filter((e) => e.fecha === f).slice(0, 4).forEach((e) => c.append(chip(e)));
-      const mas = E.filter((e) => e.fecha === f).length - 4; if (mas > 0) c.append(el('small', 'note', '+' + mas + ' más'));
+      E.filter((e) => e.fecha === f).forEach((e) => c.append(chip(e)));
       g.append(c);
     }
     box.append(g); host.append(box);
-    host.append(el('p', 'note', 'Viajes: del Programa de Franquicias que llega cada día. Pagos: el vencimiento del cargo de Heineken o, si todavía no hay cargo, ' + (K.creditoHeineken || 7) + ' días después del embarque (línea punteada). Cobros: de la relación de facturas que sube la contadora, con vencimiento en días hábiles.'));
+    host.append(el('p', 'note', 'Viajes: del Programa de Franquicias que llega cada día. Pagos a Heineken: solo los cargos del último aviso de veto; los viajes que no han llegado no cuentan como deuda. Cobros: de la relación de facturas que sube la contadora, con vencimiento en días hábiles.'));
   }
 
   /* ---------- Por pagar (Willy, 17-dic-2026): la encargada de banca marca "Pagado"; la noche lo confirma con los movimientos del banco ---------- */
@@ -210,7 +195,8 @@
     cargaMarcas();
     const V = (C.viajes || { filas: [] }).filas;
     const cred = (C.calendario || {}).creditoHeineken || 7;
-    const L = V.map((v) => {
+    const H = C.heineken;
+    const L = V.filter((v) => v.cargo || v.pasos.pagado === 'ok' || v.pasos.pagado === 'nobanco' || (st.marcas && st.marcas[v.pedido])).map((v) => {
       const vence = (v.cargo && v.cargo.vence) || masDias(v.fechaReal, cred);
       const importe = (v.cargo && v.cargo.importe) || v.valuacion;
       const m = st.marcas && st.marcas[v.pedido];
@@ -218,6 +204,12 @@
       const est = banco ? 'banco' : v.pasos.pagado === 'nobanco' ? 'nobanco' : m ? 'marcado' : 'pendiente';
       return { v, vence, importe, m, est };
     }).sort((a, b) => a.vence.localeCompare(b.vence));
+    // cargos del último aviso de veto sin viaje en el Programa del mes
+    ((C.viajes || {}).cargosSinViaje || []).filter((z) => z.key).forEach((z) => {
+      const m = st.marcas && st.marcas[z.key];
+      const est = z.estado === 'banco' ? 'banco' : z.estado === 'nobanco' && m ? 'nobanco' : m ? 'marcado' : 'pendiente';
+      L.push({ v: { pedido: z.key, hei: z, cargo: z }, vence: z.vence, importe: z.importe, m, est });
+    });
     // cuentas por pagar que capturó la contadora (sin nómina)
     if (!st.subidos && !st.subCargando) { st.subCargando = true; rpcA('admin_archivos', { p_dias: 120 }).then((L) => { st.subidos = L || []; }).catch(() => { st.subidos = []; }).finally(() => { st.subCargando = false; pintar(); }); }
     const NOCHE = Object.fromEntries(((C.cxp || {}).filas || []).map((z) => ['cxp:' + z.id, z]));
@@ -237,8 +229,8 @@
     const hs = hoyISO();
     const res = el('div', 'cal-res');
     const caja = (cls, k, v, sm) => { const d = el('div', cls); d.append(el('span', null, k), el('b', null, v), el('small', null, sm)); res.append(d); };
-    caja('c-p', 'Por pagar', corto(pend.reduce((a, x) => a + (x.importe || 0), 0)), pend.length + ' viaje' + (pend.length === 1 ? '' : 's'));
-    caja('c-p', 'Vencidos sin pagar', String(pend.filter((x) => x.vence < hs).length), corto(pend.filter((x) => x.vence < hs).reduce((a, x) => a + (x.importe || 0), 0)));
+    caja('c-p', 'Por pagar', corto(pend.reduce((a, x) => a + (x.importe || 0), 0)), pend.length + ' cuentas, con proveedores');
+    caja('c-p', 'Saldo vencido con Heineken', H ? corto(H.vencido) : '—', H ? H.nVencidos + ' cargos · aviso de veto del ' + fc(H.fecha) : 'falta el aviso de veto');
     caja('c-n', 'Marcados, por confirmar', String(L.filter((x) => x.est === 'marcado').length), 'se confirman al subir movimientos');
     caja('c-c', 'Confirmados en el banco', String(L.filter((x) => x.est === 'banco').length), L.filter((x) => x.est === 'nobanco').length ? L.filter((x) => x.est === 'nobanco').length + ' marcados que no aparecen' : 'todo en orden');
     host.append(res);
@@ -249,6 +241,7 @@
       const izq = el('div', 'pg-i');
       if (x.v.prov) izq.append(el('b', null, x.v.prov.proveedor), el('span', null, (x.v.prov.concepto || '') + (x.v.prov.folio ? ' · ' + x.v.prov.folio : '') + ' · relación de proveedores'));
       else if (x.v.cxp) izq.append(el('b', null, x.v.cxp.proveedor), el('span', null, (x.v.cxp.concepto || 'Cuenta por pagar') + (x.v.cxp.factura ? ' · factura ' + x.v.cxp.factura : '') + ' · capturó la contadora'));
+      else if (x.v.hei) izq.append(el('b', null, 'Heineken · ' + (x.v.hei.concepto || 'Cargo')), el('span', null, 'Embarcó ' + fc(x.v.hei.fechaEmbarque) + ' · pedido ' + x.v.hei.pedidoPago + ' · doc ' + x.v.hei.documento));
       else izq.append(el('b', null, 'Viaje ' + x.v.pedido), el('span', null, 'Embarcó ' + fc(x.v.fechaReal) + ' · ' + n0(x.v.cajas) + ' cajas' + (x.v.cargo ? ' · doc ' + x.v.cargo.documento : '')));
       izq.append(
         el('small', null, (x.v.prov ? 'En la relación del ' : x.v.cargo || x.v.cxp ? 'Vence ' : 'Vence aprox. ') + fc(x.vence) + (x.est === 'pendiente' && x.vence < hs ? ' · VENCIDO' : x.est === 'pendiente' && x.vence <= masDias(hs, 2) ? ' · por vencer' : '')));
@@ -263,7 +256,7 @@
         const ok = el('button', 'pg-btn', 'Guardar'); ok.type = 'submit'; const no = el('button', 'pg-btn sec', 'Cancelar'); no.type = 'button'; no.addEventListener('click', () => { st.editando = null; pintar(); });
         const msg = el('small', 'cn-alerta');
         f.append(fe, im, rf, ok, no, msg);
-        f.addEventListener('submit', async (ev) => { ev.preventDefault(); ok.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.v.pedido, documento: x.v.cargo ? x.v.cargo.documento : '', importe: im.value, fecha_pago: fe.value, referencia: rf.value.trim(), nota: x.v.prov ? x.v.prov.proveedor + ' · ' + (x.v.prov.folio || '') : x.v.cxp ? x.v.cxp.proveedor + ' · ' + (x.v.cxp.concepto || '') : 'Viaje ' + x.v.pedido } }); st.marcas[x.v.pedido] = { pedido: x.v.pedido, importe: Number(im.value), fecha_pago: fe.value, referencia: rf.value.trim() }; st.editando = null; pintar(); } catch (e) { msg.textContent = e.message; ok.disabled = false; } });
+        f.addEventListener('submit', async (ev) => { ev.preventDefault(); ok.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.v.pedido, documento: x.v.cargo ? x.v.cargo.documento : '', importe: im.value, fecha_pago: fe.value, referencia: rf.value.trim(), nota: x.v.prov ? x.v.prov.proveedor + ' · ' + (x.v.prov.folio || '') : x.v.cxp ? x.v.cxp.proveedor + ' · ' + (x.v.cxp.concepto || '') : x.v.hei ? 'Heineken ' + (x.v.hei.concepto || '') + ' doc ' + x.v.hei.documento : 'Viaje ' + x.v.pedido } }); st.marcas[x.v.pedido] = { pedido: x.v.pedido, importe: Number(im.value), fecha_pago: fe.value, referencia: rf.value.trim() }; st.editando = null; pintar(); } catch (e) { msg.textContent = e.message; ok.disabled = false; } });
         der.append(f);
       } else {
         const t = x.excel ? '✓ Pagado según la relación' : x.est === 'banco' ? '✓ Confirmado en el banco' : x.est === 'nobanco' ? '✗ Marcado pagado, NO aparece en el banco' : '⏳ Pagado el ' + fc(x.m.fecha_pago) + ' · se confirma con los movimientos';

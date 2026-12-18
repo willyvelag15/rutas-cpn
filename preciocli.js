@@ -14,7 +14,7 @@
   const nomLista = (P, id) => (id && id !== '0' && P.listasDesc[id] ? P.listasDesc[id].nombre.replace(/^BASE (DE )?BONI?FICACION /i, '').replace(/\s+/g, ' ').trim() : 'Sin lista de descuento');
   // grupo de bonificación por el nombre de la lista: "PV 11.5 Y 9.5" → [11.5, 9.5], "CUARTO 17" → [17]
   const tiers = (P, id) => { if (!id || id === '0' || !P.listasDesc[id] || !P.listasDesc[id].vigente) return []; const m = (P.listasDesc[id].nombre.match(/\d+(\.\d+)?/g) || []).map(Number).filter((n) => n >= 5 && n <= 30); return m.length ? m : (P.listasDesc[id].canal === 'Centro de consumo' ? [9.5] : []); };
-  const nombreCli = (P, id) => { const c = P.clientes[id] || ['']; return window.cpnCli ? window.cpnCli({ clienteId: id, cliente: c[0] }) : '#' + id + ' · ' + c[0]; };
+  const nombreCli = (P, id) => { const c = P.clientes[id] || ['']; return window.cpnCli ? window.cpnCli({ clienteId: id, cliente: c[0], prop: c[5] || '' }) : '#' + id + ' · ' + c[0] + (c[5] ? ' · ' + c[5] : ''); };
 
   function precioDe(P, cid, sku, cajas) {
     const c = P.clientes[cid]; if (!c) return null;
@@ -37,7 +37,7 @@
 
     // ---------- filtros ----------
     const fil = el('div', 'filtros');
-    const lq = el('label', 'buscar', 'Cliente'); const iq = el('input', 'sel'); iq.type = 'search'; iq.placeholder = 'Número o nombre (p. ej. 1030)'; iq.value = st.q; iq.id = 'pc-q';
+    const lq = el('label', 'buscar', 'Cliente'); const iq = el('input', 'sel'); iq.type = 'search'; iq.placeholder = 'Número, negocio o dueño (p. ej. 1030)'; iq.value = st.q; iq.id = 'pc-q';
     let tmr; iq.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => { st.q = iq.value; const exacto = P.clientes[iq.value.trim()] ? iq.value.trim() : null; st.cli = exacto; st.todos = false; dash.draw('precioCli'); const n = document.getElementById('pc-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); });
     lq.append(iq);
     const ll = el('label', null, 'Lista de descuento'); const sl = el('select', 'sel'); sl.append(new Option('Todas', ''));
@@ -64,7 +64,7 @@
       if (st.ruta && c[1] !== st.ruta) return false;
       if (st.bon === '0' && c[3] && c[3] !== '0' && P.listasDesc[c[3]] && P.listasDesc[c[3]].vigente) return false;
       if (st.bon && st.bon !== '0' && !tiers(P, c[3]).includes(Number(st.bon))) return false;
-      if (q && !(id.includes(q) || c[0].toLowerCase().includes(q))) return false;
+      if (q && !(id.includes(q) || c[0].toLowerCase().includes(q) || String(c[5] || '').toLowerCase().includes(q))) return false;
       return true;
     });
 

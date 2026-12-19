@@ -59,6 +59,86 @@
     return w;
   }
 
+  // ---- Inventario por día con fecha real (Willy, 18-dic-2026) ----
+  const pronR = () => { const d = dash.data('pron_rubi'); return d && d.status === 'ok' && d.data && d.data.length ? d.data[0] : null; };
+  const pronMix = () => {
+    const P = pronR(); const d = dash.data('dias_mix'); const M = d && d.status === 'ok' && d.data && d.data.length ? d.data[0] : null;
+    if (!P || !M || !M.ventaDiaMix) return null;
+    const alm = {}; (M.filas || []).forEach((x) => { alm[x.clave] = x.almacen || 0; });
+    const cat = {}; (P.invRep || []).forEach((x) => { cat[String(x.clave)] = x; });
+    const ks = new Set([...Object.keys(cat), ...Object.keys(M.ventaDiaMix), ...Object.keys(alm)]);
+    const invRep = [...ks].map((k) => { const b = cat[k] || {}; return { clave: k, sku: b.sku || '', producto: b.producto || k, almacen: alm[k] || 0, camiones: 0, cxt: b.cxt || 0, ventaDia: M.ventaDiaMix[k] || 0, lxc: b.lxc || 0, facMes: b.facMes || 1 }; });
+    return { generado: P.generado, fecha: M.fecha || P.fecha, inventarioArchivo: M.archivo || '', invRep };
+  };
+  const cuandoR = (s) => new Date(s).toLocaleString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const diasDesde = (s) => { const a = new Date(s); a.setHours(0, 0, 0, 0); const b = new Date(); b.setHours(0, 0, 0, 0); return Math.round((b - a) / 864e5); };
+  const sbClave = () => (window.CPN && window.CPN.sbAdmin) || null;
+  const cacheF = {};
+  async function lista() {
+    if (st.lista) return st.lista;
+    const L = await window.cpnRpc('mis_inventarios', { p_clave: sbClave() });
+    st.lista = ((L && L.data) || L || []).filter((x) => /\.xls[xm]?$/i.test(x.nombre || '')).sort((a, b) => Date.parse(b.subido_en) - Date.parse(a.subido_en));
+    return st.lista;
+  }
+  async function leerInv(x) {
+    if (cacheF[x.id]) return cacheF[x.id];
+    const f = await window.cpnRpc('admin_inventario', { p_clave: sbClave(), p_id: x.id }); const v = (f && f.data) || f;
+    const bin = atob(v.contenido); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    cacheF[x.id] = window.CPN_INVREP.leer(new Blob([a])); return cacheF[x.id];
+  }
+  st.selDia = st.selDia || {}; st.selCmp = st.selCmp || {};
+  function porDia(ced) {
+    const w = el('div');
+    const P = ced === 'Piedras Negras' ? pronR() : pronMix();
+    w.append(el('p', 'note', ced === 'Piedras Negras' ? 'Inventarios de Piedras Negras que subió Rubí, contra la venta diaria de toda la empresa en el mes.' : 'Inventarios de Mixtequilla que subió Joselin (o Rubí), contra la venta diaria de las rutas 4 y 6 en el mes (incluye el Oxxo y el 3B que surte la 4).'));
+    const box = el('div'); w.append(box);
+    if (!sbClave() || !window.cpnRpc) { box.append(el('p', 'note', 'Entra como administrador para ver los inventarios que subieron.')); return w; }
+    box.append(el('p', 'note', 'Cargando los inventarios que subieron…'));
+    lista().then(async (Lall) => {
+      const L = Lall.filter((x) => x.almacen === ced);
+      box.replaceChildren();
+      if (!L.length) { box.append(el('p', 'note', 'Todavía no han subido inventarios de ' + ced + '.')); return; }
+      const ult = L[0], dd = diasDesde(ult.subido_en);
+      const tl = el('div', 'pr-tiles'); const t = (k, v, s2, c) => { const d = el('div', 'ht' + (c ? ' ' + c : '')); d.append(el('span', null, k), el('b', null, v)); if (s2) d.append(el('small', null, s2)); tl.append(d); };
+      t('Último inventario que subieron', cuandoR(ult.subido_en), ult.nombre);
+      t('Antigüedad', dd === 0 ? 'de hoy' : dd === 1 ? 'de ayer' : 'hace ' + dd + ' días', dd >= 2 ? 'No han subido inventario nuevo: los días de inventario están calculados con un conteo viejo.' : '', dd >= 2 ? 'bad' : dd === 1 ? 'warn' : 'ok');
+      box.append(tl);
+      const bar = el('div', 'vc-bar');
+      const mk = (lab, val, conNada) => { const lb = el('label', 'note', lab + ' '); const s2 = el('select', 'vc-sel'); if (conNada) s2.append(new Option('No comparar', '')); L.forEach((x) => { const o = new Option(cuandoR(x.subido_en) + ' · ' + x.nombre, x.id); o.selected = String(x.id) === String(val); s2.append(o); }); lb.append(s2); bar.append(lb); return s2; };
+      const sel = st.selDia[ced] || ult.id; const iSel = L.findIndex((x) => String(x.id) === String(sel));
+      const cmpDef = st.selCmp[ced] !== undefined ? st.selCmp[ced] : (L[iSel + 1] ? L[iSel + 1].id : '');
+      const sD = mk('Inventario del día', sel, false), sC = mk('Comparar contra', cmpDef, true);
+      sD.addEventListener('change', () => { st.selDia[ced] = sD.value; delete st.selCmp[ced]; pintar(); });
+      sC.addEventListener('change', () => { st.selCmp[ced] = sC.value; pintar(); });
+      box.append(bar);
+      const mov = el('div'); const rep = el('div'); box.append(mov, rep);
+      const x = L.find((y) => String(y.id) === String(sel)) || ult; const xc = L.find((y) => String(y.id) === String(cmpDef));
+      rep.append(el('p', 'note', 'Leyendo ' + x.nombre + '…'));
+      try {
+        const A = await leerInv(x);
+        rep.replaceChildren();
+        if (P) window.CPN_INVREP.render(rep, P, { archivo: x.nombre + ' (subido ' + cuandoR(x.subido_en) + ')', cuando: Date.parse(x.subido_en), porClave: A.porClave, nombres: A.nombres });
+        else rep.append(el('p', 'note', 'Falta la venta diaria: aparece con la actualización de la noche.'));
+        if (xc) {
+          const B = await leerInv(xc);
+          const nom = Object.assign({}, B.nombres, A.nombres); (P && P.invRep || []).forEach((r) => { if (!nom[r.clave]) nom[r.clave] = r.producto; });
+          const ks = new Set([...Object.keys(A.porClave), ...Object.keys(B.porClave)]);
+          let F = [...ks].map((k) => ({ k, p: nom[k] || k, a: B.porClave[k] || 0, b: A.porClave[k] || 0 })).map((r) => Object.assign(r, { d: r.b - r.a })).filter((r) => r.a || r.b);
+          if (st.q) F = F.filter((r) => String(r.p).toLowerCase().includes(st.q) || r.k.includes(st.q));
+          F.sort((m, n) => Math.abs(n.d) - Math.abs(m.d));
+          const ta = F.reduce((s2, r) => s2 + r.a, 0), tb = F.reduce((s2, r) => s2 + r.b, 0);
+          const t2 = el('div', 'pr-tiles'); const tt = (k, v, s2, c) => { const d = el('div', 'ht' + (c ? ' ' + c : '')); d.append(el('span', null, k), el('b', null, v)); if (s2) d.append(el('small', null, s2)); t2.append(d); };
+          tt('Cajas el ' + fd(xc.subido_en), n0(ta), xc.nombre); tt('Cajas el ' + fd(x.subido_en), n0(tb), x.nombre); tt('Cambio', (tb - ta >= 0 ? '+' : '') + n0(tb - ta), 'cajas en almacén', tb < ta ? 'warn' : 'ok');
+          tt('Productos que se movieron', n0(F.filter((r) => r.d).length), 'de ' + n0(F.length));
+          mov.append(el('h4', null, 'Cómo se movió el almacén'), t2, el('p', 'note', 'Diferencia de cajas en almacén entre los dos inventarios (entradas de viajes menos lo que se cargó a las rutas). De mayor a menor movimiento.'),
+            tabla([['Producto'], ['Clave'], ['Cajas ' + fd(xc.subido_en), 'num'], ['Cajas ' + fd(x.subido_en), 'num'], ['Diferencia', 'num']], F.map((r) => [r.p, r.k, n0(r.a), n0(r.b), (r.d > 0 ? '+' : '') + n0(r.d)])));
+          if (x.nombre === xc.nombre || JSON.stringify(A.porClave) === JSON.stringify(B.porClave)) mov.prepend(el('p', 'note', 'Ojo: los dos inventarios traen exactamente las mismas cajas: parece el mismo archivo subido dos veces.'));
+        }
+      } catch (err) { rep.replaceChildren(el('p', 'note', 'No se pudo leer el inventario: ' + err.message)); }
+    }).catch((err) => { box.replaceChildren(el('p', 'note', 'No se pudo leer la lista de inventarios: ' + err.message)); });
+    return w;
+  }
+
   let E = null;
   function pintar() {
     if (!E) return; E.replaceChildren();
@@ -70,13 +150,11 @@
     bar.append(tabs, q); E.append(bar);
     // (Willy, 25-nov-2026) los dos almacenes con el mismo reporte que imprimen Rubí y Joselin (último Excel subido, de más a menos venta);
     // se quitó de Almacén para no repetirlo. Los contenedores se guardan para no volver a bajar el Excel cada vez que se pinta.
-    st.hosts = st.hosts || {};
-    if (st.tab === 'pn' || st.tab === 'mix') {
-      const k = st.tab === 'pn' ? 'almInv' : 'almInvMix';
-      if (!st.hosts[k]) { st.hosts[k] = el('div'); st.hosts[k].setAttribute('data-draw', k); }
-      E.append(el('p', 'note', st.tab === 'pn' ? 'Último inventario de Piedras Negras que subió Rubí, contra la venta diaria de toda la empresa en el mes.' : 'Último inventario de Mixtequilla que subió Joselin (o Rubí), contra la venta diaria de las rutas 4 y 6 en el mes (incluye el Oxxo y el 3B que surte la 4).'), st.hosts[k]);
-      dash.draw(k);
-    } else E.append(rutas());
+    // (Willy, 18-dic-2026) "necesito que me pongas la fecha real" y "filtrar por día para ver cómo se mueve":
+    // se lee la lista de inventarios que de verdad subieron Rubí y Joselin (Supabase, con su fecha y hora de subida),
+    // se elige el día, se ve el reporte de ese inventario y cómo se movió contra otro día.
+    if (st.tab === 'pn' || st.tab === 'mix') E.append(porDia(st.tab === 'pn' ? 'Piedras Negras' : 'Mixtequilla'));
+    else E.append(rutas());
   }
 
   dash.draw('inventariosTodo', (e) => { E = e; pintar(); });

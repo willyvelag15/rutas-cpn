@@ -324,6 +324,6 @@
     svg.append('g').selectAll('text').data(m).join('text').attr('x', (r) => x(r.mes) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text((r) => MES[r.mes - 1]);
     const lg = d3.select(host).append('div').attr('class', 'legend');
     [['Bonificación', '#C98A0B'], ['Promoción', '#E2B04A'], ['Gasto por Hl', 'var(--color-bad)']].forEach(([t, c]) => { const s = lg.append('span'); s.append('i').style('background', c); s.append('span').text(t); });
-    const ult = m[m.length - 1]; if (ult && ult.hl < 2000) host.append(el('p', 'note', MES[ult.mes - 1].replace(/^./, (c) => c.toUpperCase()) + ' todavía no está completo en el archivo de Heineken.'));
+    const ult = m[m.length - 1]; if (ult && (ult.parcial != null ? ult.parcial : ult.hl < 2000)) host.append(el('p', 'note', MES[ult.mes - 1].replace(/^./, (c) => c.toUpperCase()) + ' todavía no está completo en el archivo de Heineken.'));
   });
 })();

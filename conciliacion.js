@@ -405,12 +405,12 @@
     const C = datos();
     if (!C) { host.append(el('p', 'note', 'La conciliación aparece después de la corrida de la noche.')); return; }
     const tabs = el('div', 'cn-tabs');
-    [['calendario', 'Calendario'], ['pagar', 'Por pagar'], ['cobrar', 'Por cobrar'], ['viajes', 'Viajes Heineken'], ['depositos', 'Depósitos de rutas'], ['historial', 'Historial'], ['subir', 'Subir archivos']].forEach(([k, t]) => {
+    [['calendario', 'Calendario'], ['pagar', 'Por pagar'], ['cobrar', 'Por cobrar'], ['viajes', 'Viajes Heineken'], ['depositos', 'Depósitos de rutas'], ['gv', 'Gasto variable'], ['historial', 'Historial'], ['subir', 'Subir archivos']].forEach(([k, t]) => {
       const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(st.tab === k)); b.addEventListener('click', () => { st.tab = k; pintar(); }); tabs.append(b);
     });
     host.append(tabs, el('p', 'note', 'Datos al ' + fc(C.corte) + (C.depositos && C.depositos.cobertura ? ' · Bancos: ' + Object.entries(C.depositos.cobertura).map(([b, f]) => b + ' ' + (f ? 'al ' + fc(f) : 'falta')).join(', ') : '')));
     const cuerpo = el('div', 'cn-cuerpo'); host.append(cuerpo);
-    if (st.tab === 'calendario') calendario(cuerpo, C); else if (st.tab === 'pagar') porPagar(cuerpo, C); else if (st.tab === 'cobrar') porCobrar(cuerpo, C); else if (st.tab === 'historial') historial(cuerpo, C); else if (st.tab === 'subir') subir(cuerpo, C); else if (st.tab === 'viajes') viajes(cuerpo, C); else if (st.tab === 'depositos') depositos(cuerpo, C); else archivos(cuerpo, C);
+    if (st.tab === 'gv') { if (window.CPN_GV) window.CPN_GV(cuerpo, pintar); else cuerpo.append(el('p', 'note', 'Cargando…')); } else if (st.tab === 'calendario') calendario(cuerpo, C); else if (st.tab === 'pagar') porPagar(cuerpo, C); else if (st.tab === 'cobrar') porCobrar(cuerpo, C); else if (st.tab === 'historial') historial(cuerpo, C); else if (st.tab === 'subir') subir(cuerpo, C); else if (st.tab === 'viajes') viajes(cuerpo, C); else if (st.tab === 'depositos') depositos(cuerpo, C); else archivos(cuerpo, C);
     if ((C.avisos || []).length) { const ul = el('ul', 'cn-avisos'); C.avisos.forEach((a) => ul.append(el('li', null, a))); host.append(el('h4', 'cn-h', 'Avisos de la corrida'), ul); }
   }
   window.dash.draw('conciTodo', (host) => { hostG = host; pintar(); });

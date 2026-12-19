@@ -86,7 +86,7 @@
     const bin = atob(v.contenido); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
     cacheF[x.id] = window.CPN_INVREP.leer(new Blob([a])); return cacheF[x.id];
   }
-  st.selDia = st.selDia || {}; st.selCmp = st.selCmp || {};
+  st.selDia = st.selDia || {};
   function porDia(ced) {
     const w = el('div');
     const P = ced === 'Piedras Negras' ? pronR() : pronMix();
@@ -104,36 +104,42 @@
       t('Antigüedad', dd === 0 ? 'de hoy' : dd === 1 ? 'de ayer' : 'hace ' + dd + ' días', dd >= 2 ? 'No han subido inventario nuevo: los días de inventario están calculados con un conteo viejo.' : '', dd >= 2 ? 'bad' : dd === 1 ? 'warn' : 'ok');
       box.append(tl);
       const bar = el('div', 'vc-bar');
-      const mk = (lab, val, conNada) => { const lb = el('label', 'note', lab + ' '); const s2 = el('select', 'vc-sel'); if (conNada) s2.append(new Option('No comparar', '')); L.forEach((x) => { const o = new Option(cuandoR(x.subido_en) + ' · ' + x.nombre, x.id); o.selected = String(x.id) === String(val); s2.append(o); }); lb.append(s2); bar.append(lb); return s2; };
-      const sel = st.selDia[ced] || ult.id; const iSel = L.findIndex((x) => String(x.id) === String(sel));
-      const cmpDef = st.selCmp[ced] !== undefined ? st.selCmp[ced] : (L[iSel + 1] ? L[iSel + 1].id : '');
-      const sD = mk('Inventario del día', sel, false), sC = mk('Comparar contra', cmpDef, true);
-      sD.addEventListener('change', () => { st.selDia[ced] = sD.value; delete st.selCmp[ced]; pintar(); });
-      sC.addEventListener('change', () => { st.selCmp[ced] = sC.value; pintar(); });
-      box.append(bar);
-      const mov = el('div'); const rep = el('div'); box.append(mov, rep);
-      const x = L.find((y) => String(y.id) === String(sel)) || ult; const xc = L.find((y) => String(y.id) === String(cmpDef));
+      const sel = st.selDia[ced] || ult.id;
+      const lb = el('label', 'note', 'Inventario del día '); const sD = el('select', 'vc-sel');
+      L.forEach((x) => { const o = new Option(cuandoR(x.subido_en) + ' · ' + x.nombre, x.id); o.selected = String(x.id) === String(sel); sD.append(o); });
+      sD.addEventListener('change', () => { st.selDia[ced] = sD.value; pintar(); });
+      lb.append(sD); bar.append(lb); box.append(bar);
+      const rep = el('div'); const mov = el('div'); box.append(rep, mov);
+      const x = L.find((y) => String(y.id) === String(sel)) || ult;
       rep.append(el('p', 'note', 'Leyendo ' + x.nombre + '…'));
       try {
         const A = await leerInv(x);
         rep.replaceChildren();
         if (P) window.CPN_INVREP.render(rep, P, { archivo: x.nombre + ' (subido ' + cuandoR(x.subido_en) + ')', cuando: Date.parse(x.subido_en), porClave: A.porClave, nombres: A.nombres });
         else rep.append(el('p', 'note', 'Falta la venta diaria: aparece con la actualización de la noche.'));
-        if (xc) {
-          const B = await leerInv(xc);
-          const nom = Object.assign({}, B.nombres, A.nombres); (P && P.invRep || []).forEach((r) => { if (!nom[r.clave]) nom[r.clave] = r.producto; });
-          const ks = new Set([...Object.keys(A.porClave), ...Object.keys(B.porClave)]);
-          let F = [...ks].map((k) => ({ k, p: nom[k] || k, a: B.porClave[k] || 0, b: A.porClave[k] || 0 })).map((r) => Object.assign(r, { d: r.b - r.a })).filter((r) => r.a || r.b);
-          if (st.q) F = F.filter((r) => String(r.p).toLowerCase().includes(st.q) || r.k.includes(st.q));
-          F.sort((m, n) => Math.abs(n.d) - Math.abs(m.d));
-          const ta = F.reduce((s2, r) => s2 + r.a, 0), tb = F.reduce((s2, r) => s2 + r.b, 0);
-          const t2 = el('div', 'pr-tiles'); const tt = (k, v, s2, c) => { const d = el('div', 'ht' + (c ? ' ' + c : '')); d.append(el('span', null, k), el('b', null, v)); if (s2) d.append(el('small', null, s2)); t2.append(d); };
-          tt('Cajas el ' + fd(xc.subido_en), n0(ta), xc.nombre); tt('Cajas el ' + fd(x.subido_en), n0(tb), x.nombre); tt('Cambio', (tb - ta >= 0 ? '+' : '') + n0(tb - ta), 'cajas en almacén', tb < ta ? 'warn' : 'ok');
-          tt('Productos que se movieron', n0(F.filter((r) => r.d).length), 'de ' + n0(F.length));
-          mov.append(el('h4', null, 'Cómo se movió el almacén'), t2, el('p', 'note', 'Diferencia de cajas en almacén entre los dos inventarios (entradas de viajes menos lo que se cargó a las rutas). De mayor a menor movimiento.'),
-            tabla([['Producto'], ['Clave'], ['Cajas ' + fd(xc.subido_en), 'num'], ['Cajas ' + fd(x.subido_en), 'num'], ['Diferencia', 'num']], F.map((r) => [r.p, r.k, n0(r.a), n0(r.b), (r.d > 0 ? '+' : '') + n0(r.d)])));
-          if (x.nombre === xc.nombre || JSON.stringify(A.porClave) === JSON.stringify(B.porClave)) mov.prepend(el('p', 'note', 'Ojo: los dos inventarios traen exactamente las mismas cajas: parece el mismo archivo subido dos veces.'));
-        }
+        // Cajas día por día (Willy, 18-dic-2026: "solo quiero ver por día y ver cómo se mueven las cajas")
+        mov.append(el('p', 'note', 'Leyendo los inventarios de los otros días…'));
+        const D = L.slice(0, 10).reverse();   // del más viejo al más nuevo
+        const R = await Promise.all(D.map((y) => leerInv(y).catch(() => ({ porClave: {}, nombres: {} }))));
+        const nom = {}; R.forEach((r) => Object.assign(nom, r.nombres)); (P && P.invRep || []).forEach((r) => { if (!nom[r.clave]) nom[r.clave] = r.producto; });
+        const ks = new Set(); R.forEach((r) => Object.keys(r.porClave).forEach((k) => ks.add(k)));
+        const last = R.length - 1;
+        let F = [...ks].map((k) => ({ k, p: nom[k] || k, v: R.map((r) => r.porClave[k] || 0) })).filter((r) => r.v.some((v) => v));
+        if (st.q) F = F.filter((r) => String(r.p).toLowerCase().includes(st.q) || r.k.includes(st.q));
+        F.sort((m, n) => n.v[last] - m.v[last]);
+        mov.replaceChildren(el('h4', null, 'Cómo se mueven las cajas, día por día'),
+          el('p', 'note', 'Cajas en almacén de cada producto en cada inventario que subieron (del más viejo al más nuevo). Rojo = bajó contra el inventario anterior; verde = subió (llegó viaje).'));
+        const tw = el('div', 'tblwrap'); const t = el('table', 'cpn-t'); const h = el('tr');
+        h.append(el('th', null, 'Producto'));
+        D.forEach((y) => h.append(el('th', 'num', fd(y.subido_en))));
+        t.append(el('thead')); t.tHead.append(h); const tb = el('tbody');
+        const tot = R.map((_, i) => F.reduce((s2, r) => s2 + r.v[i], 0));
+        [{ p: 'TOTAL CAJAS', v: tot, b: true }].concat(F).forEach((r) => {
+          const tr = el('tr'); const c0 = el('td', null, r.p); if (r.b) c0.style.fontWeight = '700'; tr.append(c0);
+          r.v.forEach((v, i) => { const td = el('td', 'num', n0(v)); if (r.b) td.style.fontWeight = '700'; if (i > 0 && v !== r.v[i - 1]) { td.style.color = v < r.v[i - 1] ? '#e5484d' : '#30a46c'; td.title = (v > r.v[i - 1] ? '+' : '') + n0(v - r.v[i - 1]) + ' contra el anterior'; } tr.append(td); });
+          tb.append(tr);
+        });
+        t.append(tb); tw.append(t); mov.append(tw);
       } catch (err) { rep.replaceChildren(el('p', 'note', 'No se pudo leer el inventario: ' + err.message)); }
     }).catch((err) => { box.replaceChildren(el('p', 'note', 'No se pudo leer la lista de inventarios: ' + err.message)); });
     return w;

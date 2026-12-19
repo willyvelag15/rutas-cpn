@@ -146,7 +146,7 @@
     const ol = el('ol', 'acciones hal-lista'); const n = st.masB ? L.length : Math.min(10, L.length);
     L.slice(0, n).forEach((b) => item(ol, b.ruta, cpnCli(b),
       F.money(b.gasto) + ' de bonificación y promoción por ' + hl(b.hl) + ' Hl: ' + F.money(b.gastoHl) + ' por Hl contra ' + F.money(b.rutaGastoHl) + ' de su ruta (' + (b.exceso >= 0 ? F.money(b.exceso) + ' de más' : F.money(-b.exceso) + ' de menos') + ').',
-      'Volumen ' + signo(b.tendencia) + ' (ago-oct contra ene-jul) · margen ' + F.money(b.margenMes) + ' al mes · ' + b.visitasMes + ' días con visita al mes' + (b.hallazgos ? ' · sale ' + b.hallazgos + (b.hallazgos === 1 ? ' vez' : ' veces') + ' en Hallazgos' : ''),
+      'Volumen ' + signo(b.tendencia) + ' (' + (b.tendTxt || 'contra el año pasado') + (b.hlAnio != null ? ': ' + Math.round(b.hlAnio).toLocaleString('es-MX') + ' contra ' + Math.round(b.hlAnioPasado).toLocaleString('es-MX') + ' Hl' : '') + ') · margen ' + F.money(b.margenMes) + ' al mes · ' + b.visitasMes + ' días con visita al mes' + (b.hallazgos ? ' · sale ' + b.hallazgos + (b.hallazgos === 1 ? ' vez' : ' veces') + ' en Hallazgos' : ''),
       st.bon === 'Recibe de más y no crece' ? 'Bajarle el apoyo o pedir que crezca; revisar a quién le vende.' : st.bon === 'No deja: cuesta más visitarlo' ? 'Pasarlo a visita cada 15 días o a pedido por teléfono.' : st.bon === 'Crece con poca bonificación' ? 'Cuidarlo: es buen cliente para premiar con promoción.' : null,
       b.hallazgos ? ['bad', 'Hallazgos'] : null));
     if (!L.length) ol.append(el('li', null, 'Ningún cliente en este grupo.'));

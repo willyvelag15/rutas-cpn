@@ -87,14 +87,18 @@ i.cn-v{background:var(--color-ok)}i.cn-n{background:var(--color-warn)}i.cn-r{bac
     const K = M.kpi;
     const t = el('div', 'gv-tit'); t.append(el('h3', null, M.nombre), el('span', 'gv-badge', M.estado)); host.append(t);
     const difTono = K.dif == null ? null : Math.abs(K.dif) <= 5 ? null : K.dif < 0 ? 'bad' : 'warn';
+    const mcRecl = (M.reclamos || []).filter((r) => /^Pago: margen/.test(r.concepto)).reduce((a, r) => a + r.monto, 0);
+    const difKpi = (M.estado === 'cerrado' && mcRecl > 5)
+      ? ['Por reclamar a Heineken', sg((K.dif || 0) - mcRecl), Math.abs(K.dif || 0) <= 5 ? 'con sus números el pago cuadra, pero descontó ' + $0(mcRecl) + ' de margen de más' : 'pagó de menos ' + $0(-(K.dif || 0)) + ' + margen de más ' + $0(mcRecl), 'bad']
+      : null;
     kpis(host, [
-      M.estado !== 'cerrado' ? ['Diferencia (facturado − debido)', 'En proceso', M.proyeccion ? 'complemento esperado ' + sg(M.proyeccion.complemento) : 'se revisa con el complemento', 'warn'] : ['Diferencia (facturado − debido)', K.dif == null ? 'Pendiente' : Math.abs(K.dif) <= 5 ? 'Cuadra' : sg(K.dif), K.dif == null ? 'falta el cálculo de Angélica' : Math.abs(K.dif) <= 5 ? 'se cobró lo que tocaba' : K.dif < 0 ? 'Heineken pagó de menos' : 'Heineken pagó de más', difTono],
+      difKpi ? difKpi : M.estado !== 'cerrado' ? ['Diferencia (facturado − debido)', 'En proceso', M.proyeccion ? 'complemento esperado ' + sg(M.proyeccion.complemento) : 'se revisa con el complemento', 'warn'] : ['Diferencia (facturado − debido)', K.dif == null ? 'Pendiente' : Math.abs(K.dif) <= 5 ? 'Cuadra' : sg(K.dif), K.dif == null ? 'falta el cálculo de Angélica' : Math.abs(K.dif) <= 5 ? 'se cobró lo que tocaba' : K.dif < 0 ? 'Heineken pagó de menos' : 'Heineken pagó de más', difTono],
       ['Debió pagar Heineken', K.debido == null ? (M.proyeccion ? '≈ ' + $0(M.proyeccion.debido) : '—') : $0(K.debido), K.debido == null ? 'estimado con el cierre de Monse' : 'promociones + bonificación arriba del margen'],
       ['Se facturó', $0(K.facturado), 'anticipo + complemento'],
       ['Gasto del corte de Monse', $0(K.gastoMonse), 'Heineken reconoce ' + $0(K.gastoHei)],
     ]);
     kpis(host, [
-      ['Margen comercial que descontó', $0(K.mcHei), 'viajes × nota de precios: ' + $0(K.mcViajes)],
+      ['Margen comercial que descontó', $0(K.mcHei), 'viajes del cierre × nota de precios: ' + $0(K.mcViajes), mcRecl > 5 ? 'bad' : null],
       ['Bonificaciones', $0(K.bonif), 'corte de Monse: ' + $0(K.bonifMonse)],
       ['Promociones', $0(K.promo), 'corte de Monse: ' + $0(K.promoMonse)],
       ['Pidió facturar Angélica', $0(K.pidio), ''],

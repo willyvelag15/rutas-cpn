@@ -75,6 +75,12 @@
     if (!pron || !repDe(pron).length) { cont.append(el('p', 'pp-mia', 'El reporte de días de inventario aparece cuando hay datos de venta.')); return; }
     let obj = 15; try { const g = Number(localStorage.getItem('cpn-invrep-obj')); if (g > 0) obj = g; } catch (e) { /* */ }
     const D = filas(pron, src);
+    // (24-dic-2026, Willy) flechita en "Días de inventario": 1er clic de menos a más días, 2o clic al revés (también para Imprimir y Excel)
+    let ord = ''; try { ord = localStorage.getItem('cpn-invrep-ord') || ''; } catch (e) { /* */ }
+    if (ord) {
+      const k = (f) => (f.dias == null ? Infinity : f.dias);
+      D.R = D.R.slice().sort((a, b) => (ord === 'asc' ? k(a) - k(b) : (a.dias == null) - (b.dias == null) || k(b) - k(a)));
+    }
     const cab = el('div', 'ir-cab');
     const tit = el('div'); tit.append(el('b', null, 'Días de inventario'), el('small', null, (src && src.archivo ? src.archivo : pron.inventarioArchivo) + ' · ' + fechaEs(D.hoy) + ' · inventario = solo almacén (lo que trae el Excel) · venta diaria del mes · mes = ' + D.mesNombre + ' (' + D.diasMes + ' días de venta' + (D.mesNombre === 'diciembre' ? ', con el aumento de diciembre del año pasado' : '') + ')'));
     const acc = el('div', 'ir-acc');
@@ -85,7 +91,13 @@
     acc.append(lo, bP, bX); cab.append(tit, acc);
     const ley = el('div', 'pr-ley'); [['#e5484d', 'menos de 7 días'], ['#E9B949', 'menos de ' + obj + ' días'], ['#30a46c', obj + ' días o más']].forEach(([c, t]) => { const x = el('span'); const i = el('i'); i.style.background = c; x.append(i, document.createTextNode(t)); ley.append(x); });
     const tw = el('div', 'tblwrap ir-tw'); const tb = el('table', 'cpn-t pr-t ir-t');
-    const COLS = COLSF(); const hd = el('tr'); COLS.forEach((x, i) => hd.append(el('th', i > 2 ? 'num' : null, x))); tb.append(el('thead')); tb.tHead.append(hd);
+    const COLS = COLSF(); const hd = el('tr'); COLS.forEach((x, i) => {
+      if (i !== 8) { hd.append(el('th', i > 2 ? 'num' : null, x)); return; }
+      const th = el('th', 'num ir-ord' + (ord ? ' on' : '')); th.title = ord === 'asc' ? 'De menos a más días · clic para al revés' : ord === 'desc' ? 'De más a menos días · clic para de menos a más' : 'Clic para acomodar de menos a más días';
+      th.append(document.createTextNode(x + ' '), el('span', 'ir-fl', ord === 'asc' ? '▲' : ord === 'desc' ? '▼' : '⇅'));
+      th.addEventListener('click', () => { const n = ord === 'asc' ? 'desc' : 'asc'; try { localStorage.setItem('cpn-invrep-ord', n); } catch (e) { /* */ } render(cont, pron, src); });
+      hd.append(th);
+    }); tb.append(el('thead')); tb.tHead.append(hd);
     const bd = el('tbody'); const T = { sem: 0, semHl: 0, mes: 0, mesHl: 0, vdHl: 0 };
     D.R.forEach((f) => { const tr = el('tr'); celdas(f).forEach((v, i) => tr.append(el('td', (i > 2 ? 'num' : i === 2 ? 'pr-desc' : '') + (i === 8 ? ' pr-' + sem(f.dias, obj) : ''), v))); bd.append(tr); T.sem += f.sem; T.semHl += f.semHl; T.mes += f.mes; T.mesHl += f.mesHl; T.vdHl += f.vdHl; });
     const CT = D.R.reduce((s, f) => s + (cto(f) == null ? 0 : cto(f) * f.inv), 0);

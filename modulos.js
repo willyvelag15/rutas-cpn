@@ -63,31 +63,39 @@
   }
 
   dash.draw('hoyFecha', (e) => { const x = datosHoy(); e.textContent = x ? 'venta del ' + F.largo(x.t.fecha) : '—'; });
+  // (24-dic-2026, Willy: "el número grande no me dice nada") HOY rediseñado: dónde va el mes contra la meta y el calendario,
+  // cómo nos fue ayer y qué falta, sin frases de adorno
+  const MESN = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const estadoMes = (m) => { const r = m.esperado ? m.avance / m.esperado : 1; return r >= 1 ? ['ok', 'Al ritmo de la meta'] : r >= 0.9 ? ['warn', 'Un poco abajo del ritmo'] : ['bad', 'Abajo del ritmo de la meta']; };
   dash.draw('hoyTitulo', (e) => {
-    const x = datosHoy(); if (!x) { e.textContent = '—'; return; }
-    const r = x.m.proyeccion / x.m.metaHl;
-    // Willy (17-nov-2026): el mensaje grande debe verse como oportunidad, no como regaño
-    const falta = Math.max(0, x.m.metaHl - x.m.proyeccion);
-    e.textContent = r >= 1 ? 'Vamos directo a la meta del mes' : r >= 0.95 ? 'Estamos a un empujón de la meta' : 'Hay ' + F.int(falta) + ' Hl de oportunidad este mes';
+    const x = datosHoy(); e.replaceChildren(); if (!x) { e.textContent = '—'; return; }
+    const mes = MESN[new Date(x.t.fecha + 'T12:00').getMonth()];
+    const [cls, txt] = estadoMes(x.m);
+    e.append(document.createTextNode(mes.replace(/^./, (c) => c.toUpperCase()) + ' va en ' + F.int(x.m.hlMes) + ' de ' + F.int(x.m.metaHl) + ' Hl'), el('span', 'hoy-chip ' + cls, txt));
   });
   dash.draw('hoyTake', (e) => {
-    const x = datosHoy(); if (!x) { e.textContent = '—'; return; }
-    const quedan = Math.max(0, 25 - (x.m.diasTrans || 0));
-    const extra = Math.max(0, (x.m.faltaPorDia || 0) - x.t.hl);
-    const mes = new Date(x.t.fecha + 'T12:00').toLocaleDateString('es-MX', { month: 'long' });
-    let txt = 'Ayer vendimos ' + hl(x.t.hl) + ' Hl (' + money(x.t.venta) + ') y nos dejaron ' + money(x.margenAyer) + ' de margen. ';
-    if (x.m.proyeccion >= x.m.metaHl) txt += 'A este ritmo cerramos ' + mes + ' en ' + hl(x.m.proyeccion) + ' Hl: ¡a sostenerlo!';
-    else txt += 'Con este ritmo ya aseguramos ' + hl(x.m.proyeccion) + ' Hl; si en los ' + quedan + ' días que quedan vendemos ' + hl(x.m.faltaPorDia) + ' Hl por día' +
-      (extra > 0 ? ' (' + hl(extra) + ' más que ayer)' : '') + ', llegamos a los ' + F.int(x.m.metaHl) + ' Hl.';
-    e.textContent = txt;
+    const x = datosHoy(); e.replaceChildren(); if (!x) { e.textContent = '—'; return; }
+    const m = x.m; const cap = (v) => Math.max(0, Math.min(100, v * 100));
+    const bar = el('div', 'hoy-bar'); const fill = el('i', 'hoy-fill'); fill.style.width = cap(m.avance) + '%';
+    const proy = el('i', 'hoy-proy'); proy.style.width = cap(m.proyeccion / m.metaHl) + '%';
+    const cal = el('em', 'hoy-cal'); cal.style.left = cap(m.esperado) + '%'; cal.title = 'Donde deberíamos ir según el calendario';
+    bar.append(proy, fill, cal);
+    const ley = el('div', 'hoy-ley');
+    [['hoy-sw-fill', 'Llevamos ' + pct(m.avance)], ['hoy-sw-cal', 'Deberíamos ir en ' + pct(m.esperado)], ['hoy-sw-proy', 'A este ritmo cerramos en ' + F.int(m.proyeccion) + ' Hl (' + pct(m.proyeccion / m.metaHl) + ')']]
+      .forEach(([c, t]) => { const sp = el('span'); sp.append(el('i', c), document.createTextNode(t)); ley.append(sp); });
+    e.append(bar, ley);
   });
   dash.draw('hoyTiles', (e) => {
     const x = datosHoy(); e.replaceChildren(); if (!x) return;
-    tile(e, 'Venta de ayer', money(x.t.venta), hl(x.t.hl) + ' Hl');
-    tile(e, 'Margen estimado ayer', money(x.margenAyer), 'antes de gastos');
-    tile(e, 'Gasto variable ayer', money(x.gvAyer), 'bonificación + promoción');
-    tile(e, 'Avance del mes', pct(x.m.avance), 'el calendario va en ' + pct(x.m.esperado));
-    tile(e, 'Ritmo para la meta', hl(x.m.faltaPorDia) + ' Hl', 'por día para llegar a ' + F.int(x.m.metaHl) + ' Hl');
+    const m = x.m; const mesI = new Date(x.t.fecha + 'T12:00').getMonth();
+    const E25 = rows('empresa').find((r) => r.tipo === 'Real' && r.mes === mesI + 1);
+    const base25 = E25 && E25.y2025 && m.esperado ? E25.y2025 * m.esperado : null;
+    const quedan = Math.max(0, 25 - (m.diasTrans || 0));
+    const bloque = (tit, filas) => { const b = el('div', 'hoy-blk'); b.append(el('h4', null, tit)); filas.filter(Boolean).forEach(([k, v, c]) => { const r = el('div', 'hoy-row'); r.append(el('span', null, k), el('b', c || null, v)); b.append(r); }); e.append(b); };
+    const BD = (rows('bonifdia') || [])[0]; const bd = BD && (BD.dias || []).find((d) => d[0] === x.t.fecha);   // (24-dic) lo que de verdad se dio ayer, de los tickets
+    bloque('Ayer · ' + F.dia(x.t.fecha), [['Venta', money(x.t.venta)], ['Hectolitros', hl(x.t.hl) + ' Hl', m.faltaPorDia && x.t.hl >= m.faltaPorDia ? 'ok' : ''], ['Margen', money(x.margenAyer)], ['Bonificación y promoción', money(bd ? bd[1] + bd[2] : x.gvAyer)]]);
+    bloque('El mes', [['Acumulado', F.int(m.hlMes) + ' Hl'], base25 ? ['Contra el año pasado', (m.hlMes / base25 - 1 >= 0 ? '+' : '') + Math.round((m.hlMes / base25 - 1) * 100) + '% · ' + F.int(base25) + ' Hl', m.hlMes >= base25 ? 'ok' : 'bad'] : null, ['Cierre proyectado', F.int(m.proyeccion) + ' Hl'], E25 && E25.y2025 ? [MESN[mesI].replace(/^./, (c) => c.toUpperCase()) + ' 2025 completo', F.int(E25.y2025) + ' Hl'] : null]);
+    bloque('Para llegar a la meta', [['Faltan', F.int(Math.max(0, m.metaHl - m.hlMes)) + ' Hl'], ['Días de venta que quedan', String(quedan)], ['Hay que vender por día', hl(m.faltaPorDia) + ' Hl', m.faltaPorDia > x.t.hl * 1.5 ? 'bad' : ''], ['Ayer vendimos', hl(x.t.hl) + ' Hl']]);
   });
 
   // (Willy, 29-nov-2026) "Qué hacer hoy" = qué resolver hoy de los hallazgos (nada general de efectividad, meta o atraso)

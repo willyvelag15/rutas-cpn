@@ -1051,6 +1051,13 @@ button.cm-d{cursor:pointer}button.cm-d:hover{background:color-mix(in srgb,var(--
 .cpn-hero .eyebrow { text-transform: uppercase; letter-spacing: 2px; font-size: var(--cds-font-size-caption); color: #F2C75C; margin: 0; }
 .cpn-hero h2 { font-family: var(--font-anthropic-serif); font-weight: 400; margin: 0; font-size: clamp(30px, 5vw, 52px); line-height: 1.05; }
 .cpn-hero .take { margin: 0; color: var(--hero-mut); max-width: 62ch; font-size: var(--cds-font-size-body); }
+.hoy-tit{font-size:clamp(26px,3.4vw,40px)!important;display:flex;flex-wrap:wrap;align-items:center;gap:14px}.hoy-chip{font-family:var(--font-sans,system-ui);font-size:14px;font-weight:600;padding:5px 12px;border-radius:999px;letter-spacing:0}
+.hoy-chip.ok{background:rgba(63,185,80,.22);color:#7ee2a8}.hoy-chip.warn{background:rgba(233,185,73,.22);color:#F2C75C}.hoy-chip.bad{background:rgba(229,72,77,.22);color:#ff9a9d}
+.hoy-prog{display:grid;gap:10px;max-width:900px}.hoy-bar{position:relative;height:16px;border-radius:999px;background:rgba(255,255,255,.12);overflow:visible}.hoy-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}
+.hoy-fill{background:#F2C75C}.hoy-proy{background:rgba(242,199,92,.30)}.hoy-cal{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px}
+.hoy-ley{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--hero-mut)}.hoy-ley span{display:flex;align-items:center;gap:7px}.hoy-ley i{display:inline-block;width:12px;height:12px;border-radius:3px}.hoy-sw-fill{background:#F2C75C}.hoy-sw-proy{background:rgba(242,199,92,.30)}.hoy-sw-cal{background:#fff;width:3px!important}
+.hoy-blks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}.hoy-blk{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px 16px;display:grid;gap:6px}
+.hoy-blk h4{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#F2C75C;font-weight:600}.hoy-row{display:flex;justify-content:space-between;gap:12px;font-size:15px}.hoy-row span{color:var(--hero-mut)}.hoy-row b{font-weight:600;text-align:right}.hoy-row b.ok{color:#7ee2a8}.hoy-row b.bad{color:#ff9a9d}
 .hero-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 12px; }
 .ht { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: var(--cds-radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
 .ht span { font-size: var(--cds-font-size-caption); color: var(--hero-mut); }
@@ -1150,9 +1157,9 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
   <section id="v-hoy" data-vista-sec="hoy">
     <div class="cpn-hero">
       <p class="eyebrow">Hoja del día · <span data-draw="hoyFecha">—</span></p>
-      <h2 data-draw="hoyTitulo">—</h2>
-      <p class="take" data-draw="hoyTake">—</p>
-      <div class="hero-tiles" data-draw="hoyTiles"></div>
+      <h2 class="hoy-tit" data-draw="hoyTitulo">—</h2>
+      <div class="hoy-prog" data-draw="hoyTake">—</div>
+      <div class="hoy-blks" data-draw="hoyTiles"></div>
     </div>
     <div class="grid" style="margin-top: var(--cds-gap-md)">
       <div class="card wide">
@@ -2412,7 +2419,7 @@ dash.calc('alertas', {
   document.querySelectorAll('[data-vista]').forEach((b) => b.addEventListener('click', () => { const a = document.querySelector('.side-l [data-vista="' + b.getAttribute('data-vista') + '"]'); const g = a && a.closest('.side-g'); if (g) pon(g, true); }));
 })();
 </script>
-<script src="modulos.js?v=111"></script>
+<script src="modulos.js?v=112"></script>
 <script src="modulos2.js?v=104"></script>
 <script src="hallazgos.js?v=2"></script>
 <script src="halcentro.js?v=110"></script>

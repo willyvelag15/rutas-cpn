@@ -12,7 +12,7 @@
   const tit = (s) => String(s || '').toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase());
 
   function barras(m25, m26, hasta) {
-    const NS = 'http://www.w3.org/2000/svg'; const W = 720, H = 190, pad = 26;
+    const NS = 'http://www.w3.org/2000/svg'; const W = 1000, H = 150, pad = 26;
     const max = Math.max(1, ...m25, ...m26.slice(0, hasta + 1));
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H + 30}`); svg.setAttribute('class', 'cd-barras'); svg.setAttribute('role', 'img');
     const gw = (W - pad) / 12;
@@ -39,50 +39,71 @@
     const esc = (e) => { if (e.key === 'Escape') cerrar(); };
     document.addEventListener('keydown', esc); fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
 
-    // ---- encabezado ----
-    const cab = el('div', 'cd-cab'); const t = el('div');
-    const neg = C.negocio || (PS && PS.cliente) || id; const prop = info.prop && tit(info.prop) !== neg ? tit(info.prop) : '';
-    t.append(el('h3', null, '#' + id + ' · ' + neg + (prop ? ' · ' + prop : '')),
-      el('small', null, [(PS && PS.ruta) || C.ruta, PS && PS.vendedor, C.estado].filter(Boolean).join(' · ')));
-    const x = el('button', 'pill', 'Cerrar'); x.type = 'button'; x.addEventListener('click', cerrar); cab.append(t, x); caja.append(cab);
+    // ---- encabezado limpio (Willy, 24-dic-2026: "que se conozca al cliente de primera vista") ----
+    const sm = !!(window.CPN && window.CPN.sinMargen) || !!(SRC && SRC.sinMargen);
+    const B = rows('bonifcli').find((b) => String(b.clienteId) === id);
+    const pc = (v) => (v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : '') + Math.round(v * 100) + '%');
+    const pp = (v) => (v == null || !isFinite(v) ? '—' : (Math.round(v * 1000) / 10) + '%');
+    const mon = (v) => '$' + Math.round(v || 0).toLocaleString('es-MX');
+    const ton = (v) => (v == null || !isFinite(v) ? '' : v <= -0.1 ? 'bad' : v < 0 ? 'warn' : 'ok');
+    const DIAS = { lunes: 'lun', martes: 'mar', 'miércoles': 'mié', miercoles: 'mié', jueves: 'jue', viernes: 'vie', 'sábado': 'sáb', sabado: 'sáb' };
 
+    const cab = el('div', 'cd-cab cd-cab2'); const t = el('div');
+    const neg = tit(C.negocio || (PS && PS.cliente) || id); const prop = info.prop && tit(info.prop) !== neg ? tit(info.prop) : '';
+    t.append(el('h3', null, neg), el('small', null, ['#' + id, prop, (PS && PS.ruta) || C.ruta, PS && tit(PS.vendedor)].filter(Boolean).join(' · ')));
+    const der = el('div', 'cd-der');
+    if (C.estado) der.append(el('span', 'pill ' + (/perd|inact|ca[ií]da|riesgo/i.test(C.estado) ? 'bad' : /crec/i.test(C.estado) ? 'ok' : ''), tit(C.estado)));
+    const x = el('button', 'pill', 'Cerrar'); x.type = 'button'; x.addEventListener('click', cerrar); der.append(x); cab.append(t, der); caja.append(cab);
+
+    // etiquetas: qué tipo de negocio es, de un vistazo
+    const alta = info.alta ? String(info.alta).slice(0, 4) : '';
+    const tags = el('div', 'cd-tags');
+    [tit(info.giro || C.giro), [C.segmento, PS && PS.nivel].filter((v) => v && v !== 'No Aplica').filter((v, k, a) => a.indexOf(v) === k).map(tit).join(' · '), tit(info.pob || C.poblacion), tit(info.cond), alta ? 'Cliente desde ' + alta : '']
+      .filter((v) => v && v !== '—').forEach((v) => tags.append(el('span', null, v)));
+    caja.append(tags);
+
+    // 4 números que dicen quién es
+    const hl3 = C.hlMes3, v25 = C.hlMes3 != null && C.hlMes3_2025 ? (C.hlMes3 - C.hlMes3_2025) / C.hlMes3_2025 : null;
+    const kpi = el('div', 'cd-kpis'); const k = (lab, val, sub, cls) => { const d = el('div', 'cd-kpi'); d.append(el('span', null, lab), el('b', null, val)); if (sub) d.append(el('small', cls || null, sub)); kpi.append(d); };
+    if (hl3 != null) k('Compra al mes', n1(hl3) + ' Hl', v25 != null ? pc(v25) + ' contra los mismos meses del año pasado' : 'promedio de 3 meses', ton(v25));
+    if (PS && PS.proyHl != null) k('Este mes', n1(PS.proyHl) + ' Hl', PS.ritmo != null ? pc(PS.ritmo) + ' contra su promedio' : 'proyección', ton(PS.ritmo));
+    if (PS && !sm && PS.margen != null) k('Nos deja este mes', mon(PS.neto != null ? PS.neto : PS.margen), PS.ganamos === false ? 'perdemos con este cliente' : 'margen ' + pp(PS.margenPct), PS.ganamos === false ? 'bad' : '');
+    else if (PS && PS.venta != null) k('Venta del mes', mon(PS.venta), '');
+    if (PS && PS.visitas) { const dl = (PS.diasVisita || []).map((d) => DIAS[String(d).toLowerCase()] || d); const dv = dl.length >= 6 ? 'lun a sáb' : dl.length > 1 ? dl.slice(0, -1).join(', ') + ' y ' + dl[dl.length - 1] : dl.join('');
+      k('Compra cuando lo visitan', (PS.compras || 0) + ' de ' + PS.visitas, (dv ? 'visita ' + dv + ' · ' : '') + 'última ' + fec(C.ultimaCompra || PS.ultimaCompra), PS.compras / PS.visitas < 0.5 ? 'warn' : ''); }
+    else if (C.ultimaCompra) k('Última compra', fec(C.ultimaCompra), C.mesesConCompra != null ? 'compró ' + C.mesesConCompra + ' de 12 meses' : '');
+    if (kpi.children.length) caja.append(kpi);
+
+    // qué hacer con él (máximo lo importante)
+    const acc = [];
+    if (PS && PS.rutaNum && C.rutaNum && Number(C.rutaNum) !== Number(PS.rutaNum)) acc.push(['warn', Number(C.rutaNum) === 5 ? 'En la megabase es de la Ruta 5: a la Ruta ' + PS.rutaNum + ' solo le cuenta lo que compra por Power Sales.' : 'No cuadra la ruta: megabase Ruta ' + C.rutaNum + ', Power Sales Ruta ' + PS.rutaNum + '.']);
+    [...(PS && PS.riesgos || [])].forEach((r) => acc.push(['bad', r]));
+    if (PS && PS.saturacion != null && PS.saturacion < 0.13) acc.push(['bad', 'Satura poco: ' + pp(PS.saturacion) + ' de su compra es saturación (meta 13%).']);
+    if (!sm && B && B.exceso > 0 && B.gastoHl > B.rutaGastoHl * 1.1) acc.push(['warn', 'Recibe más apoyo que su ruta: ' + mon(B.gastoHl) + ' por Hl contra ' + mon(B.rutaGastoHl) + ' (' + mon(B.exceso) + ' de más en ' + B.corte + ').']);
+    if (!sm && C.perdidaMes > 0) acc.push(['bad', 'Deja de comprar unos ' + mon(C.ventaPerdidaMes) + ' al mes comparado con antes.']);
+    const of = [...new Set([...(C.huecosFoco || []), ...(C.huecos || [])])];
+    [...(PS && PS.oportunidades || [])].filter((r) => !(of.length && /^no compra/i.test(r))).forEach((r) => acc.push(['ok', r]));
+    if (of.length) acc.push(['ok', 'Ofrecerle: ' + of.join(', ') + '.']);
+    if (acc.length) { const box = el('div', 'cd-hacer'); box.append(el('h4', null, 'Qué hacer con este cliente'));
+      const ul = el('ul'); acc.slice(0, 5).forEach(([c, tx]) => ul.append(el('li', c, tx))); box.append(ul); caja.append(box); }
+
+    // todo lo demás, guardado
+    const det = el('details', 'cd-mas'); det.append(el('summary', null, 'Más datos del cliente'));
     const datos = el('div', 'cd-datos');
-    [['Canal', tit(info.canal || C.canal)], ['Giro', tit(info.giro || C.giro)], ['Segmento / nivel', [C.segmento, PS && PS.nivel].filter((v) => v && v !== 'No Aplica').join(' · ')], ['Colonia', tit(info.col || C.colonia)], ['Población', tit(info.pob || C.poblacion)],
-      ['Cliente desde', fec(info.alta)], ['Última compra', fec(C.ultimaCompra || (PS && PS.ultimaCompra))], ['Condición', tit(info.cond)], ['Cadena', tit(info.cadena)], ['Meses con compra (12)', C.mesesConCompra != null ? String(C.mesesConCompra) : ''], ['Marcas', (C.marcas || []).join(', ')]]
-      .filter(([, v]) => v && v !== '—').forEach(([k, v]) => { const d = el('div'); d.append(el('span', null, k), el('b', null, v)); datos.append(d); });
-    caja.append(datos);
-
-    // ---- cómo está el cliente (Willy, 24-nov-2026: bonificación, saturación y caída general) ----
-    { const sm = !!(window.CPN && window.CPN.sinMargen) || !!(SRC && SRC.sinMargen);
-      const B = rows('bonifcli').find((b) => String(b.clienteId) === id);
-      const pc = (v) => (v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : '') + Math.round(v * 100) + '%');
-      const pp = (v) => (v == null || !isFinite(v) ? '—' : (Math.round(v * 1000) / 10) + '%');
-      const mon = (v) => '$' + Math.round(v || 0).toLocaleString('es-MX');
-      const sec = el('section', 'cd-sec'); sec.append(el('h4', null, 'Cómo está el cliente'));
-      const g = el('div', 'pr-tiles cd-salud'); const tl = (k, v, s2, cls) => { const d = el('div', 'ht' + (cls ? ' ' + cls : '')); d.append(el('span', null, k), el('b', null, v)); if (s2) d.append(el('small', null, s2)); g.append(d); };
-      const ton = (v) => (v == null ? '' : v <= -0.1 ? 'bad' : v < 0 ? 'warn' : 'ok');
-      // caída general
-      if (info.m25 && conc) { const mi = Number(conc.corte.slice(5, 7)) - 1; const a = info.m25.slice(0, mi).reduce((x, y) => x + y, 0), b = info.m26.slice(0, mi).reduce((x, y) => x + y, 0); const v = a ? (b - a) / a : null; tl('En el año (ene a ' + MES[mi - 1] + ')', pc(v), n1(b) + ' Hl contra ' + n1(a) + ' Hl', ton(v)); }
-      if (C.hlMes3 != null && C.hlMes3_2025) { const v = (C.hlMes3 - C.hlMes3_2025) / C.hlMes3_2025; tl('Últimos 3 meses vs año pasado', pc(v), n1(C.hlMes3) + ' Hl/mes contra ' + n1(C.hlMes3_2025), ton(v)); }
-      if (C.hlMes3 != null && C.hlMesAntes) { const v = (C.hlMes3 - C.hlMesAntes) / C.hlMesAntes; tl('Últimos 3 meses vs los 3 anteriores', pc(v), n1(C.hlMes3) + ' contra ' + n1(C.hlMesAntes) + ' Hl/mes', ton(v)); }
-      if (PS && PS.prom3Hl) tl('Este mes (proyección)', pc(PS.ritmo), 'va para ' + n1(PS.proyHl) + ' Hl contra ' + n1(PS.prom3Hl) + ' de promedio', ton(PS.ritmo));
-      // saturación
-      if (PS && PS.saturacion != null) { const ref = PS.rutaSatGrandes != null && (PS.hl || 0) >= 20 ? PS.rutaSatGrandes : PS.rutaSat; const v = PS.saturacion - (ref || 0);
-        tl('Saturación del mes', pp(PS.saturacion), 'su ruta ' + pp(PS.rutaSat) + ' · grandes ' + pp(PS.rutaSatGrandes) + ' · chicos ' + pp(PS.rutaSatChicos) + ' (meta 13%)', PS.saturacion < 0.13 ? 'bad' : v < 0 ? 'warn' : 'ok');
-        if ((PS.satSem || []).length) tl('Saturación por semana', PS.satSem.map((x) => pp(x[1])).join(' · '), 'semanas del ' + PS.satSem.map((x) => x[0].slice(8)).join(', ')); }
-      // bonificación y dinero (no para Bere)
-      if (!sm && B) { tl('Bonificación + promoción', pp(B.gi), mon(B.bonif) + ' bonificación + ' + mon(B.promo) + ' promoción de ' + mon(B.ingreso) + ' (' + B.corte + ')', B.gi > 0.2 ? 'warn' : '');
-        tl('Gasto por Hl', mon(B.gastoHl), 'su ruta ' + mon(B.rutaGastoHl) + (B.exceso > 0 ? ' · ' + mon(B.exceso) + ' de más' : ''), B.gastoHl > B.rutaGastoHl * 1.1 ? 'bad' : ''); }
-      if (PS) { tl('Descuento del mes', pp(PS.venta ? (PS.descuento || 0) / PS.venta : 0), mon(PS.descuento) + ' de ' + mon(PS.venta) + ' de venta');
-        if (!sm) tl('Margen del mes', mon(PS.margen), pp(PS.margenPct) + ' · neto ' + mon(PS.neto) + (PS.ganamos ? ' · sí ganamos' : ' · perdemos'), PS.ganamos ? 'ok' : 'bad');
-        tl('Visitas y compras', (PS.compras || 0) + ' de ' + (PS.visitas || 0), 'compras de visitas · visita ' + (PS.diasVisita || []).join(', ') + (PS.proxVisita ? ' · próxima ' + fec(PS.proxVisita) : '')); }
-      if (!sm && C.perdidaMes > 0) tl('Lo que se deja de vender', mon(C.ventaPerdidaMes) + '/mes', 'margen que se pierde ' + mon(C.perdidaMes) + '/mes', 'bad');
-      sec.append(g);
-      const bands = el('div', 'hc-btns'); [...(PS && PS.banderas || [])].forEach((b) => bands.append(el('span', 'pill ' + (/cayendo|riesgo|sin satur|perd/i.test(b) ? 'bad' : /crec/i.test(b) ? 'ok' : 'warn'), b))); if (bands.children.length) sec.append(bands);
-      [...(PS && PS.riesgos || [])].forEach((r) => sec.append(el('p', 'cd-alerta bad', '⚠ ' + r)));
-      [...(PS && PS.oportunidades || [])].forEach((r) => sec.append(el('p', 'cd-alerta ok', '↗ ' + r)));
-      if (PS && C.rutaNum && PS.rutaNum && Number(C.rutaNum) !== Number(PS.rutaNum)) sec.append(el('p', 'cd-alerta warn', Number(C.rutaNum) === 5 ? 'En la megabase este cliente es de la Ruta 5: su historia y la venta capturada a mano son de la Ruta 5 y NO se le cuentan a la Ruta ' + PS.rutaNum + '. A la Ruta ' + PS.rutaNum + ' solo le cuenta lo que compra por Power Sales.' : '⚠ No cuadra la ruta: en la megabase está en Ruta ' + C.rutaNum + ' y en Power Sales en Ruta ' + PS.rutaNum + '.'));
-      if (g.children.length) caja.append(sec); }
+    [['Canal', tit(info.canal || C.canal)], ['Colonia', tit(info.col || C.colonia)], ['Cadena', tit(info.cadena)], ['Cliente desde', fec(info.alta)], ['Meses con compra (12)', C.mesesConCompra != null ? String(C.mesesConCompra) : ''], ['Marcas que compra', (C.marcas || []).join(', ')]]
+      .filter(([, v]) => v && v !== '—').forEach(([kk, v]) => { const d = el('div'); d.append(el('span', null, kk), el('b', null, v)); datos.append(d); });
+    det.append(datos);
+    const g = el('div', 'pr-tiles cd-salud'); const tl = (kk, v, s2, cls) => { const d = el('div', 'ht' + (cls ? ' ' + cls : '')); d.append(el('span', null, kk), el('b', null, v)); if (s2) d.append(el('small', null, s2)); g.append(d); };
+    if (C.hlMes3 != null && C.hlMesAntes) { const v = (C.hlMes3 - C.hlMesAntes) / C.hlMesAntes; tl('Últimos 3 meses vs los 3 anteriores', pc(v), n1(C.hlMes3) + ' contra ' + n1(C.hlMesAntes) + ' Hl/mes', ton(v)); }
+    if (PS && PS.saturacion != null) { tl('Saturación del mes', pp(PS.saturacion), 'su ruta ' + pp(PS.rutaSat) + ' (meta 13%)', PS.saturacion < 0.13 ? 'bad' : '');
+      if ((PS.satSem || []).length) tl('Saturación por semana', PS.satSem.map((y) => pp(y[1])).join(' · '), 'semanas del ' + PS.satSem.map((y) => y[0].slice(8)).join(', ')); }
+    if (!sm && B) { tl('Bonificación + promoción', pp(B.gi), mon(B.bonif + B.promo) + ' de ' + mon(B.ingreso) + ' (' + B.corte + ')');
+      tl('Gasto por Hl', mon(B.gastoHl), 'su ruta ' + mon(B.rutaGastoHl)); }
+    if (PS) tl('Descuento del mes', pp(PS.venta ? (PS.descuento || 0) / PS.venta : 0), mon(PS.descuento) + ' de ' + mon(PS.venta) + ' de venta');
+    if (!sm && PS && PS.margen != null) tl('Margen del mes', mon(PS.margen), pp(PS.margenPct));
+    if (g.children.length) det.append(g);
+    const bands = el('div', 'hc-btns'); [...(PS && PS.banderas || [])].forEach((b) => bands.append(el('span', 'pill ' + (/cayendo|riesgo|sin satur|perd/i.test(b) ? 'bad' : /crec/i.test(b) ? 'ok' : 'warn'), b))); if (bands.children.length) det.append(bands);
+    caja.append(det);
 
     // ---- conciliación del mes ----
     if (conc && (PS ? PS.rutaNum === 5 : C.ruta === 'Ruta 5')) caja.append(el('p', 'cd-conc', 'La Ruta 5 no está en Power Sales: sus números salen solo de la megabase.'));
@@ -130,8 +151,6 @@
     } else sec.append(el('p', 'note', 'No tiene compras en Power Sales este mes' + (!PS && C.ruta === 'Ruta 5' ? ' (la Ruta 5 no está en Power Sales).' : '.')));
     caja.append(sec);
 
-    const of = [...new Set([...(C.huecosFoco || []), ...(C.huecos || [])])];
-    if (of.length) caja.append(el('p', 'cli-of', 'Ofrecer: ' + of.join(', ')));
     fondo.append(caja); document.body.append(fondo); x.focus();
   }
 

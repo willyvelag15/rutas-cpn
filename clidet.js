@@ -69,8 +69,12 @@
     if (info.m25 && info.m26) { const mi = conc ? Number(conc.corte.slice(5, 7)) - 1 : new Date().getMonth(); if (mi >= 1) {
       const a25 = info.m25.slice(0, mi).reduce((x, y) => x + y, 0), a26 = info.m26.slice(0, mi).reduce((x, y) => x + y, 0); const va = a25 ? (a26 - a25) / a25 : null;
       k('En el año (ene a ' + MES[mi - 1] + ')', n1(a26) + ' Hl', va != null ? pc(va) + ' contra ' + n1(a25) + ' Hl del año pasado' : 'sin compras el año pasado', ton(va)); } }
-    if (hl3 != null) k('Compra al mes', n1(hl3) + ' Hl', v25 != null ? pc(v25) + ' contra los mismos meses del año pasado' : 'promedio de 3 meses', ton(v25));
-    if (PS && PS.proyHl != null) k('Este mes', n1(PS.proyHl) + ' Hl', PS.ritmo != null ? pc(PS.ritmo) + ' contra su promedio' : 'proyección', ton(PS.ritmo));
+    // (24-dic, Willy) promedio mensual del año (en lugar de "compra al mes" de 3 meses)
+    if (info.m25 && info.m26) { const mi = conc ? Number(conc.corte.slice(5, 7)) - 1 : new Date().getMonth(); if (mi >= 1) {
+      const p26 = info.m26.slice(0, mi).reduce((x, y) => x + y, 0) / mi, p25 = info.m25.slice(0, mi).reduce((x, y) => x + y, 0) / mi;
+      k('Promedio mensual', n1(p26) + ' Hl', p25 > 0 ? 'año pasado ' + n1(p25) + ' Hl al mes' : 'no compraba el año pasado'); } }
+    else if (hl3 != null) k('Promedio mensual', n1(hl3) + ' Hl', 'últimos 3 meses');
+    if (PS && PS.proyHl != null) k('Este mes', n1(PS.proyHl) + ' Hl', PS.ritmo != null ? pc(PS.ritmo) + ' contra sus últimos 3 meses' : 'proyección', ton(PS.ritmo));
     if (PS && !sm && PS.margen != null) k('Nos deja este mes', mon(PS.neto != null ? PS.neto : PS.margen), PS.ganamos === false ? 'perdemos con este cliente' : 'margen ' + pp(PS.margenPct), PS.ganamos === false ? 'bad' : '');
     else if (PS && PS.venta != null) k('Venta del mes', mon(PS.venta), '');
     if (PS && PS.visitas) { const dl = (PS.diasVisita || []).map((d) => DIAS[String(d).toLowerCase()] || d); const dv = dl.length >= 6 ? 'lun a sáb' : dl.length > 1 ? dl.slice(0, -1).join(', ') + ' y ' + dl[dl.length - 1] : dl.join('');

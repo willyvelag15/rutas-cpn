@@ -20,7 +20,7 @@
       [[m25[i], 'cd-b25', 0], [i <= hasta ? m26[i] : 0, 'cd-b26', 1]].forEach(([v, cls, k]) => {
         const h = (v / max) * (H - 20); const r = document.createElementNS(NS, 'rect');
         r.setAttribute('x', pad + i * gw + 6 + k * (gw / 2 - 4)); r.setAttribute('y', H - h); r.setAttribute('width', gw / 2 - 8); r.setAttribute('height', Math.max(0, h)); r.setAttribute('class', cls); r.setAttribute('rx', 2);
-        const t = document.createElementNS(NS, 'title'); t.textContent = MES[i] + ' ' + (k ? '2026' : '2025') + ': ' + n1(v) + ' Hl'; r.append(t); svg.append(r);
+        if (k && i === hasta) r.setAttribute('opacity', '0.6'); const t = document.createElementNS(NS, 'title'); t.textContent = MES[i] + ' ' + (k ? '2026' + (i === hasta ? ' (en curso, al día)' : '') : '2025') + ': ' + n1(v) + ' Hl'; r.append(t); svg.append(r);
       });
       const tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', pad + i * gw + gw / 2); tx.setAttribute('y', H + 18); tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('class', 'cd-eje'); tx.textContent = MES[i]; svg.append(tx);
     }
@@ -34,6 +34,20 @@
     const info = (CR.info || {})[id] || {};
     const PS = rows('clientes_mes').find((c) => String(c.id) === id);
     const conc = CR.concil;
+    // (24-dic-2026, Willy: "todos los datos reales, al día") el mes en curso entra con lo que lleva a la fecha:
+    // Power Sales del mes (clientes_mes, se baja cada noche) o, si no está en Power Sales (Ruta 5), la megabase.
+    const AL = (() => {
+      const fs = rows('diario').map((r) => r.fecha).filter(Boolean).sort();
+      const corte = (fs.length && fs[fs.length - 1]) || CR.cortePS || CR.corte || new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+      const d = new Date(corte + 'T12:00:00'); const cur = d.getMonth();
+      const hab = (dd) => dd.getDay() !== 0 && !['12-25', '01-01', '05-01', '09-16'].includes(String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0'));
+      let tot = 0, van = 0; for (let x = new Date(d.getFullYear(), cur, 1, 12); x.getMonth() === cur; x.setDate(x.getDate() + 1)) { if (hab(x)) { tot++; if (x <= d) van++; } }
+      if (!info.m26) return { corte, cur, frac: tot ? van / tot : 1 };
+      const m26 = info.m26.slice(); if (PS && PS.hl != null) m26[cur] = PS.hl;
+      const a26 = m26.slice(0, cur + 1).reduce((x, y) => x + y, 0);
+      const a25 = info.m25.slice(0, cur).reduce((x, y) => x + y, 0) + (info.m25[cur] || 0) * (tot ? van / tot : 1);
+      return { corte, cur, frac: tot ? van / tot : 1, m26, a26, a25, txt: 'al ' + d.getDate() + ' ' + MES[cur] };
+    })();
     const fondo = el('div', 'cd-fondo'); const caja = el('div', 'cd-caja'); caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true');
     const cerrar = () => { fondo.remove(); document.removeEventListener('keydown', esc); };
     const esc = (e) => { if (e.key === 'Escape') cerrar(); };
@@ -65,16 +79,15 @@
     // 4 números que dicen quién es
     const hl3 = C.hlMes3, v25 = C.hlMes3 != null && C.hlMes3_2025 ? (C.hlMes3 - C.hlMes3_2025) / C.hlMes3_2025 : null;
     const kpi = el('div', 'cd-kpis'); const k = (lab, val, sub, cls) => { const d = el('div', 'cd-kpi'); d.append(el('span', null, lab), el('b', null, val)); if (sub) d.append(el('small', cls || null, sub)); kpi.append(d); };
-    // (24-dic) acumulado del año contra el mismo periodo del año pasado (meses cerrados de la megabase)
-    if (info.m25 && info.m26) { const mi = conc ? Number(conc.corte.slice(5, 7)) - 1 : new Date().getMonth(); if (mi >= 1) {
-      const a25 = info.m25.slice(0, mi).reduce((x, y) => x + y, 0), a26 = info.m26.slice(0, mi).reduce((x, y) => x + y, 0); const va = a25 ? (a26 - a25) / a25 : null;
-      k('En el año (ene a ' + MES[mi - 1] + ')', n1(a26) + ' Hl', va != null ? pc(va) + ' contra ' + n1(a25) + ' Hl del año pasado' : 'sin compras el año pasado', ton(va)); } }
+    // (24-dic) acumulado del año AL DÍA contra el mismo periodo del año pasado (el mes en curso de 2025 al mismo avance)
+    if (AL.m26) { const va = AL.a25 ? (AL.a26 - AL.a25) / AL.a25 : null;
+      k('En el año (' + AL.txt + ')', n1(AL.a26) + ' Hl', va != null ? pc(va) + ' contra ' + n1(AL.a25) + ' Hl del año pasado a la misma fecha' : 'sin compras el año pasado', ton(va)); }
     // (24-dic, Willy) promedio mensual del año (en lugar de "compra al mes" de 3 meses)
-    if (info.m25 && info.m26) { const mi = conc ? Number(conc.corte.slice(5, 7)) - 1 : new Date().getMonth(); if (mi >= 1) {
+    if (AL.m26 && AL.cur >= 1) { const mi = AL.cur;
       const p26 = info.m26.slice(0, mi).reduce((x, y) => x + y, 0) / mi, p25 = info.m25.slice(0, mi).reduce((x, y) => x + y, 0) / mi;
-      k('Promedio mensual', n1(p26) + ' Hl', p25 > 0 ? 'año pasado ' + n1(p25) + ' Hl al mes' : 'no compraba el año pasado'); } }
+      k('Promedio mensual', n1(p26) + ' Hl', (p25 > 0 ? 'año pasado ' + n1(p25) + ' Hl' : 'no compraba el año pasado') + ' · ene a ' + MES[mi - 1]); }
     else if (hl3 != null) k('Promedio mensual', n1(hl3) + ' Hl', 'últimos 3 meses');
-    if (PS && PS.proyHl != null) k('Este mes', n1(PS.proyHl) + ' Hl', PS.ritmo != null ? pc(PS.ritmo) + ' contra sus últimos 3 meses' : 'proyección', ton(PS.ritmo));
+    if (PS && PS.proyHl != null) k('Este mes, al cierre', n1(PS.proyHl) + ' Hl', 'lleva ' + n1(PS.hl) + ' Hl ' + AL.txt + (PS.ritmo != null ? ' · ' + pc(PS.ritmo) + ' contra sus últimos 3 meses' : ''), ton(PS.ritmo));
     if (PS && !sm && PS.margen != null) k('Nos deja este mes', mon(PS.neto != null ? PS.neto : PS.margen), PS.ganamos === false ? 'perdemos con este cliente' : 'margen ' + pp(PS.margenPct), PS.ganamos === false ? 'bad' : '');
     else if (PS && PS.venta != null) k('Venta del mes', mon(PS.venta), '');
     if (PS && PS.visitas) { const dl = (PS.diasVisita || []).map((d) => DIAS[String(d).toLowerCase()] || d); const dv = dl.length >= 6 ? 'lun a sáb' : dl.length > 1 ? dl.slice(0, -1).join(', ') + ' y ' + dl[dl.length - 1] : dl.join('');
@@ -83,11 +96,11 @@
     if (kpi.children.length) caja.append(kpi);
 
     // resumen del cliente (Willy, 24-dic-2026: en lugar de "qué hacer": su venta, productos y desempeño en pocas líneas)
-    { const R = []; const mi = conc ? Number(conc.corte.slice(5, 7)) - 1 : new Date().getMonth();
+    { const R = []; const mi = AL.cur;
       const nom = neg;
-      if (info.m25 && info.m26 && mi >= 1) { const a26 = info.m26.slice(0, mi).reduce((x, y) => x + y, 0), a25 = info.m25.slice(0, mi).reduce((x, y) => x + y, 0);
-        const mejor = info.m26.slice(0, mi).reduce((b, v, k2) => (v > info.m26[b] ? k2 : b), 0);
-        R.push(nom + ' compra en promedio ' + n1(a26 / mi) + ' Hl al mes. De enero a ' + MES[mi - 1] + ' lleva ' + n1(a26) + ' Hl' + (a25 > 0 ? ', ' + Math.abs(Math.round((a26 - a25) / a25 * 100)) + '% ' + (a26 >= a25 ? 'más' : 'menos') + ' que el año pasado (' + n1(a25) + ' Hl)' : '; el año pasado no compraba') + '. Su mejor mes fue ' + MES[mejor] + ' (' + n1(info.m26[mejor]) + ' Hl).'); }
+      if (AL.m26 && mi >= 1) { const a26 = AL.a26, a25 = AL.a25;
+        const mejor = info.m26.slice(0, mi).reduce((bb, v, k2) => (v > info.m26[bb] ? k2 : bb), 0);
+        R.push(nom + ' compra en promedio ' + n1(info.m26.slice(0, mi).reduce((x, y) => x + y, 0) / mi) + ' Hl al mes. En el año lleva ' + n1(a26) + ' Hl ' + AL.txt + (a25 > 0 ? ', ' + Math.abs(Math.round((a26 - a25) / a25 * 100)) + '% ' + (a26 >= a25 ? 'más' : 'menos') + ' que el año pasado a la misma fecha (' + n1(a25) + ' Hl)' : '; el año pasado no compraba') + '. Su mejor mes fue ' + MES[mejor] + ' (' + n1(info.m26[mejor]) + ' Hl).'); }
       if (CR.filas) { const ci = (CR.clientes || []).findIndex((c) => String(c[0]) === id);
         const per = CR.periodos.find((q) => q.id === (CR.default != null ? CR.default : 0)) || CR.periodos[0]; const ia = 2 + per.id * 2;
         const L = CR.filas.filter((f) => f[0] === ci).map((f) => ({ p: tit(CR.productos[f[1]][1]).replace(/\bXx\b/g, 'XX').replace(/(\d)Ml\b/gi, '$1 ml').replace(/ Ml\b/g, ' ml'), a: f[ia], b: f[ia + 1] })).filter((q) => q.a > 0.001 || q.b > 0.001).sort((a, b) => b.b - a.b);
@@ -143,12 +156,11 @@
     }
 
     // ---- mes a mes ----
-    if (info.m25) {
-      const mi = conc ? Number(conc.corte.slice(5, 7)) - 1 : 10;
-      const s25 = info.m25.slice(0, mi).reduce((a, b) => a + b, 0), s26 = info.m26.slice(0, mi).reduce((a, b) => a + b, 0);
-      const sec = el('section', 'cd-sec'); sec.append(el('h4', null, 'Mes a mes (Hl, megabase)'));
-      const ley = el('p', 'cd-ley'); ley.innerHTML = '<i class="cd-b25"></i> 2025 &nbsp; <i class="cd-b26"></i> 2026 &nbsp;·&nbsp; enero a ' + MES[mi - 1] + ': ' + n1(s26) + ' Hl contra ' + n1(s25) + ' Hl (' + (s25 ? (s26 >= s25 ? '▲ ' : '▼ ') + Math.abs(Math.round((s26 - s25) / s25 * 100)) + '%' : '—') + ')';
-      sec.append(ley, barras(info.m25, info.m26, mi)); caja.append(sec);
+    if (info.m25 && AL.m26) {
+      const sec = el('section', 'cd-sec'); sec.append(el('h4', null, 'Mes a mes (Hl)'));
+      const ley = el('p', 'cd-ley'); const va = AL.a25 ? (AL.a26 - AL.a25) / AL.a25 : null;
+      ley.innerHTML = '<i class="cd-b25"></i> 2025 &nbsp; <i class="cd-b26"></i> 2026 &nbsp;·&nbsp; en el año ' + AL.txt + ': ' + n1(AL.a26) + ' Hl contra ' + n1(AL.a25) + ' Hl (' + (va == null ? '—' : (va >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(va * 100)) + '%') + ') · ' + MES[AL.cur] + ' va ' + AL.txt + (PS ? ' (Power Sales)' : ' (megabase)');
+      sec.append(ley, barras(info.m25, AL.m26, AL.cur)); caja.append(sec);
     }
 
     // ---- productos en el año ----

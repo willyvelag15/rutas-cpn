@@ -107,17 +107,18 @@
     t.append(tb); w.append(t); det.append(w); e.append(det);
   }
 
-  function ficha(e, P, cid) {
+  function ficha(e, P, cid, embed) {
     const c = P.clientes[cid]; const U = (P.ultimo || {})[cid] || {};
-    const top = el('div', 'pc-top');
-    const back = el('button', 'pg-btn sec', '← Todos los clientes'); back.type = 'button'; back.addEventListener('click', () => { st.cli = null; st.q = ''; dash.draw('precioCli'); });
-    top.append(back, el('h4', null, nombreCli(P, cid)));
-    e.append(top);
+    if (!embed) { const top = el('div', 'pc-top');
+      const back = el('button', 'pg-btn sec', '← Todos los clientes'); back.type = 'button'; back.addEventListener('click', () => { st.cli = null; st.q = ''; dash.draw('precioCli'); });
+      top.append(back, el('h4', null, nombreCli(P, cid)));
+      e.append(top); }
+    const redraw = embed ? () => { e.replaceChildren(); ficha(e, P, cid, true); } : () => dash.draw('precioCli');
     const L = P.listasDesc[c[3]];
     const kv = el('div', 'kv');
     [['Ruta', c[1] || '—'], ['Lista de precios', (P.listasPrecio[c[2]] || {}).nombre || '—'], ['Lista de descuento', nomLista(P, c[3]) + (L && !L.vigente ? ' (vencida)' : '')], ['Bonificación', tiers(P, c[3]).map((x) => x + '%').join(' / ') || 'sin bonificación'], ['Promociones activas', String(L && L.vigente ? Object.keys(L.promo).length : 0)]].forEach(([k, v]) => { const d = el('div'); d.append(el('span', null, k), el('b', null, v)); kv.append(d); });
     e.append(kv);
-    const tg = el('label', 'pc-tg'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = st.soloCompra; cb.addEventListener('change', () => { st.soloCompra = cb.checked; dash.draw('precioCli'); }); tg.append(cb, document.createTextNode(' Solo lo que ha comprado (' + Object.keys(U).length + ')'));
+    const tg = el('label', 'pc-tg'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = st.soloCompra; cb.addEventListener('change', () => { st.soloCompra = cb.checked; redraw(); }); tg.append(cb, document.createTextNode(' Solo lo que ha comprado (' + Object.keys(U).length + ')'));
     e.append(tg);
     const lp = (P.listasPrecio[c[2]] || P.listasPrecio['1'] || { items: {} }).items;
     let skus = Object.keys(lp); if (st.soloCompra && Object.keys(U).length) skus = skus.filter((s) => U[s]).concat(Object.keys(U).filter((s) => !lp[s]));
@@ -140,6 +141,8 @@
     });
     t.append(tb); w.append(t); e.append(w);
     e.append(el('p', 'note', 'Precios por caja con IEPS e IVA, como los cobra Power Sales: lista × (1 − bonificación) × (1 − promoción) × 1.4674. La promoción aplica si la compra cae en el rango de cajas que configuró Monse. "Su última compra" = precio por caja del ticket más reciente (mes en curso y el anterior); solo se marca diferencia si la compra es de los últimos 10 días, porque las compras más viejas pudieron llevar promos que ya terminaron.' + (nDif ? ' ' + nDif + ' productos con diferencia en una compra de los últimos 10 días: revisar con Monse si falta o sobra una promo en Power Sales.' : '')));
-    if (L && L.vigente) condiciones(e, P, c[3]);
+    if (L && L.vigente && !embed) condiciones(e, P, c[3]);
   }
+  // (24-dic-2026, Willy) los precios del cliente van en su ficha (CPN_CLIDET)
+  window.CPN_PRECIOCLI = { enFicha: (cont, cid) => { const P = datos(); if (!P || !P.clientes || !P.clientes[String(cid)]) return false; ficha(cont, P, String(cid), true); return true; } };
 })();

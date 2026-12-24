@@ -497,6 +497,9 @@ button.cli.cli-click{font:inherit;color:inherit;text-align:left;width:100%;curso
 .cd-kpi span{font-size:12.5px;color:var(--color-fg-muted)}.cd-kpi b{font-size:28px;line-height:1.15;font-weight:700}.cd-kpi small{font-size:13px;color:var(--color-fg-muted)}.cd-kpi small.ok{color:var(--color-ok)}.cd-kpi small.bad{color:var(--color-bad)}.cd-kpi small.warn{color:#E9B949}
 .cd-hacer{padding:12px 16px;border-radius:12px;background:color-mix(in srgb,var(--color-fg) 4%,transparent)}.cd-hacer h4{margin:0 0 6px;font-size:15px}.cd-hacer ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}.cd-hacer li.bad::marker{color:var(--color-bad)}.cd-hacer li.ok::marker{color:var(--color-ok)}.cd-hacer li.warn::marker{color:#E9B949}
 .cd-resumen p{margin:0 0 6px;font-size:14.5px;line-height:1.5}.cd-resumen p:last-child{margin:0}
+.bd-bars{display:flex;gap:4px;align-items:flex-end;height:180px;margin:14px 0 4px;overflow-x:auto}.bd-col{flex:1 0 34px;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;background:none;border:0;padding:0;color:var(--color-fg-muted);font:inherit;cursor:pointer}
+.bd-col small{font-size:10.5px;white-space:nowrap}.bd-col .bd-v{color:var(--color-fg)}.bd-pila{flex:1;width:70%;display:flex;flex-direction:column;justify-content:flex-end;border-radius:4px;overflow:hidden}.bd-col.on .bd-pila{outline:2px solid #C98A0B;outline-offset:2px}
+.bd-b{background:#C08A2E;display:block}.bd-p{background:#E7C66B;display:block}.bd-sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle}.bd-h{margin:14px 0 6px;font-size:15px}.cd-precios .kv{margin-bottom:8px}
 .cd-mas summary{cursor:pointer;font-size:14px;color:var(--color-fg-muted);padding:4px 0}.cd-mas[open]{display:grid;gap:12px}.cd-mas[open] summary{color:var(--color-fg)}
 .cd-prods{display:grid;gap:6px}.cd-prod{position:relative;display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:6px 10px;border-radius:8px;overflow:hidden;font-size:13.5px;background:color-mix(in srgb,var(--color-fg) 4%,transparent)}
 .cd-prod i{position:absolute;left:0;bottom:0;height:3px;background:var(--color-ok)}.cd-pv{font-weight:700;white-space:nowrap}.cd-pp{white-space:nowrap;font-size:12.5px}.cd-pp.up{color:var(--color-ok)}
@@ -1290,9 +1293,9 @@ table.cpn-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
   <section id="v-bonificacion" data-vista-sec="bonificacion" hidden>
     <div class="grid">
       <div class="card wide">
-        <h3>Precios por cliente</h3>
-        <p class="note">Lo que le cuesta cada producto a cada cliente con la lista de precios y las bonificaciones y promociones que tiene en Power Sales.</p>
-        <div data-draw="precioCli"></div>
+        <h3>Bonificación del mes, al día</h3>
+        <p class="note">Lo que se lleva dado este mes en bonificación y promoción: acumulado, día por día y por cliente. Los precios de cada cliente ahora están en su ficha (pícale al cliente).</p>
+        <div data-draw="bonDia"></div>
       </div>
       <div class="card wide">
         <h3>Bonificación y promoción por mes y por cliente</h3>
@@ -2422,7 +2425,7 @@ dash.calc('alertas', {
 <script src="motum.js?v=87"></script>
 <script src="abasto.js?v=90"></script>
 <script src="crec.js?v=163"></script>
-<script src="clidet.js?v=89"></script>
+<script src="clidet.js?v=90"></script>
 <script src="bonret.js"></script>
 <script src="mercado.js?v=86"></script>
 <script src="supervision.js?v=1"></script>
@@ -2436,7 +2439,8 @@ dash.calc('alertas', {
 <script src="tickets.js"></script>
 <script src="direccion.js?v=2"></script>
 <script src="bonmes.js?v=1"></script>
-<script src="preciocli.js?v=2"></script>
+<script src="preciocli.js?v=3"></script>
+<script src="bondia.js?v=1"></script>
 <script src="oxxoest.js?v=1"></script>
 <script src="costos-inv.js?v=3"></script>
 <script src="equipo.js?v=88"></script>

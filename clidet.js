@@ -167,6 +167,10 @@
       }
     }
 
+    // ---- precios que le quedan (Willy, 24-dic-2026: antes estaban en Bonificación) ----
+    if (window.CPN_PRECIOCLI && !SRC) { const sp = el('section', 'cd-sec cd-precios'); sp.append(el('h4', null, 'Sus precios en Power Sales (por caja, con IEPS e IVA)')); const cont = el('div');
+      if (window.CPN_PRECIOCLI.enFicha(cont, id)) { sp.append(cont); caja.append(sp); } }
+
     // ---- el mes en Power Sales ----
     const sec = el('section', 'cd-sec');
     if (PS && window.CPN_CLI && window.CPN_CLI.detalle) {

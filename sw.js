@@ -1,5 +1,5 @@
 /* Service worker: la app abre rápido y sin señal; los datos siempre se piden nuevos. */
-const CACHE = 'cpn-rutas-v199';
+const CACHE = 'cpn-rutas-v200';
 const SHELL = ['./', 'index.html', 'app.js', 'runtime.js', 'supervision.js', 'conciliacion.js', 'gvconc.js', 'cli-nombre.js', 'd3.min.js', 'leaflet.js', 'leaflet.css', 'mapa-real.js', 'recorridos.js', 'modulos.js?v=112', 'modulos2.js?v=104', 'hallazgos.js', 'halcentro.js', 'pronostico.js', 'invrep.js?v=93', 'crec.js', 'clidet.js?v=91', 'bonret.js', 'mercado.js', 'cierre.js', 'inventarios.js', 'buscador.js', 'filtro.js', 'ventascli.js', 'tickets.js', 'cedis.js', 'clientes-mes.js', 'presentacion.js', 'programa.js', 'html2canvas.min.js', 'motum.js', 'abasto.js', 'direccion.js?v=2', 'bonmes.js?v=1', 'preciocli.js?v=3', 'bondia.js?v=1', 'oxxoest.js?v=1', 'costos-inv.js', 'equipo.js', 'almacen.js', 'persona.js', 'jspdf.umd.min.js', 'manifest.webmanifest', 'icon-192.png', 'logo-cpn.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

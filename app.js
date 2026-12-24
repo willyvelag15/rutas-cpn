@@ -168,6 +168,20 @@
     else if (window.CPN && window.CPN.contadores) { const kc = llaveCont(); if (kc) { try { await entrarCont(kc); } catch (e) {} } }
   });
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
+  // (24-dic-2026) si la página que se abrió es vieja (copia guardada), se recarga sola con la versión nueva, una vez
+  (async () => {
+    try {
+      const vs = (html) => [...html.matchAll(/src="([\w-]+\.js)\?v=(\d+)"/g)].map((m) => m[1] + m[2]).join('|');
+      const actual = vs(document.documentElement.outerHTML);
+      const r = await fetch('index.html?nv=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+      const nuevo = vs(await r.text());
+      if (nuevo && actual && nuevo !== actual && sessionStorage.getItem('cpn-recarga') !== nuevo) {
+        sessionStorage.setItem('cpn-recarga', nuevo);
+        try { const ks = await caches.keys(); await Promise.all(ks.filter((k) => k !== 'cpn-datos').map((k) => caches.delete(k))); } catch (e) { /* */ }
+        location.reload();
+      }
+    } catch (e) { /* sin señal: se queda la copia */ }
+  })();
   arranque();
 })();

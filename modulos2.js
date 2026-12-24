@@ -57,20 +57,30 @@
     const ult = con[con.length - 1];
     const conR = e.filter((r) => r.real != null && !r.parcial && r.y2025);
     const rr2 = conR.reduce((a, r) => a + r.real, 0), r252 = conR.reduce((a, r) => a + r.y2025, 0), tot25 = e.reduce((a, r) => a + (r.y2025 || 0), 0);
-    return { real, meta, cump: meta ? real / meta : 0, vs25: r25 ? rr / r25 - 1 : 0, metaAnual, meses: con.length, ult,
-      rReal: rr2, r25: r252, rVs: r252 ? rr2 / r252 - 1 : 0, rMeses: conR.length, rUlt: conR[conR.length - 1], tot25 };
+    // (24-dic-2026, Willy: "esa parte debe ir al día") se suma el mes en curso a la fecha de corte:
+    // real = Power Sales acumulado (mesRuta TOTAL); híbrida = embarcado del Programa; 2025 y meta al mismo avance del mes
+    const mc = mesEnCurso(); const fila = mc && e.find((x) => x.mes === mc.mes && (x.real == null || x.parcial));
+    let alDia = null, realD = real, metaD = meta, rrD = rr, r25D = r25, rRealD = rr2, r25RD = r252;
+    if (mc && fila && mc.esperado) {
+      const esp = mc.esperado; alDia = { mes: mc.mes, corte: mc.corte, esp };
+      if (fila.y2025) { rRealD += mc.hl; r25RD += fila.y2025 * esp; }
+      if (fila.parcial && fila.real != null) { realD += fila.real; if (fila.meta) metaD += fila.meta * esp; if (fila.y2025) { rrD += fila.real; r25D += fila.y2025 * esp; } }
+    }
+    return { real: realD, meta: metaD, cump: metaD ? realD / metaD : 0, vs25: r25D ? rrD / r25D - 1 : 0, metaAnual, meses: con.length, ult, alDia,
+      rReal: rRealD, r25: r25RD, rVs: r25RD ? rRealD / r25RD - 1 : 0, rMeses: conR.length, rUlt: conR[conR.length - 1], tot25 };
   }
   dash.draw('empTitulo', (x) => { titulos(); const r = resumenEmp(); x.textContent = !r ? '—' : esReal() ? 'Venta real: ' + sign1(r.rVs) + ' contra el año pasado' : 'Venta híbrida: ' + p1(r.cump) + ' de la meta en el año'; });
   dash.draw('empTake', (x) => {
     const r = resumenEmp(); if (!r) { x.textContent = '—'; return; }
-    if (esReal()) { const u = r.rUlt; x.textContent = 'De enero a ' + MES[u.mes - 1] + ' llevamos ' + F.int(r.rReal) + ' Hl contra ' + F.int(r.r25) + ' Hl del mismo periodo de 2025 (' + sign1(r.rVs) + '). ' + MES[u.mes - 1].replace(/^./, (c) => c.toUpperCase()) + ' cerró en ' + sign1(u.real / u.y2025 - 1) + ' contra ' + MES[u.mes - 1] + ' de 2025.'; return; }
-    x.textContent = 'De enero a ' + MES[r.ult.mes - 1] + ' llevamos ' + F.int(r.real) + ' Hl contra ' + F.int(r.meta) + ' de meta (' + sign1(r.cump - 1) + ') y ' + sign1(r.vs25) + ' contra el mismo periodo de 2025. ' + (r.ult ? MES[r.ult.mes - 1].replace(/^./, (c) => c.toUpperCase()) + ' cerró en ' + p1(r.ult.real / r.ult.meta) + ' de su meta.' : '');
+    const hasta = r.alDia ? 'al ' + r.alDia.corte : null;
+    if (esReal()) { const u = r.rUlt; x.textContent = 'De enero ' + (hasta || 'a ' + MES[u.mes - 1]) + ' llevamos ' + F.int(r.rReal) + ' Hl contra ' + F.int(r.r25) + ' Hl del mismo periodo de 2025 (' + sign1(r.rVs) + '). ' + MES[u.mes - 1].replace(/^./, (c) => c.toUpperCase()) + ' cerró en ' + sign1(u.real / u.y2025 - 1) + ' contra ' + MES[u.mes - 1] + ' de 2025.'; return; }
+    x.textContent = 'De enero ' + (hasta || 'a ' + MES[r.ult.mes - 1]) + ' llevamos ' + F.int(r.real) + ' Hl contra ' + F.int(r.meta) + ' de meta' + (hasta ? ' a esta fecha' : '') + ' (' + sign1(r.cump - 1) + ') y ' + sign1(r.vs25) + ' contra el mismo periodo de 2025. ' + (r.ult ? MES[r.ult.mes - 1].replace(/^./, (c) => c.toUpperCase()) + ' cerró en ' + p1(r.ult.real / r.ult.meta) + ' de su meta.' : '');
   });
   dash.draw('empTiles', (x) => {
     x.replaceChildren(); const r = resumenEmp(); if (!r) return;
     if (esReal()) {
-      tile(x, 'Acumulado 2026', F.int(r.rReal) + ' Hl', r.rMeses + ' meses cerrados');
-      tile(x, 'Mismo periodo 2025', F.int(r.r25) + ' Hl', 'enero a ' + MES[r.rUlt.mes - 1]);
+      tile(x, 'Acumulado 2026', F.int(r.rReal) + ' Hl', r.alDia ? 'enero al ' + r.alDia.corte : r.rMeses + ' meses cerrados');
+      tile(x, 'Mismo periodo 2025', F.int(r.r25) + ' Hl', r.alDia ? 'enero al ' + r.alDia.corte + ' de 2025' : 'enero a ' + MES[r.rUlt.mes - 1]);
       tile(x, 'Contra el año pasado', sign1(r.rVs), (r.rReal - r.r25 >= 0 ? '+' : '−') + F.int(Math.abs(r.rReal - r.r25)) + ' Hl');
       tile(x, 'Año 2025 completo', F.int(r.tot25) + ' Hl', 'para igualarlo faltan ' + F.int(Math.max(0, r.tot25 - r.rReal)) + ' Hl');
       const mc = mesEnCurso(); const fila = mc && emp().find((e) => e.mes === mc.mes);
@@ -79,8 +89,8 @@
         tile(x, 'Cierre proyectado', F.int(mc.proy) + ' Hl', fila.y2025 ? sign1(mc.proy / fila.y2025 - 1) + ' contra ' + MES[mc.mes - 1] + ' 2025 (' + F.int(fila.y2025) + ')' : '8 rutas'); }
       return;
     }
-    tile(x, 'Acumulado 2026', F.int(r.real) + ' Hl', r.meses + ' meses cerrados');
-    tile(x, 'Cumplimiento', p1(r.cump), 'de ' + F.int(r.meta) + ' Hl de meta');
+    tile(x, 'Acumulado 2026', F.int(r.real) + ' Hl', r.alDia ? 'enero al ' + r.alDia.corte : r.meses + ' meses cerrados');
+    tile(x, 'Cumplimiento', p1(r.cump), 'de ' + F.int(r.meta) + ' Hl de meta' + (r.alDia ? ' a esta fecha' : ''));
     tile(x, 'Contra 2025', sign1(r.vs25), 'mismo periodo');
     tile(x, 'Meta anual', F.int(r.metaAnual) + ' Hl', 'faltan ' + F.int(Math.max(0, r.metaAnual - r.real)));
     if (window.CPN.empTipo === 'Real') { const nv = novEnCurso(); const mc = mesEnCurso(); if (mc && !emp().some((e) => e.mes === mc.mes && e.real != null && !e.parcial)) {   // (1-dic) si el mes ya cerró en METAS REALES no se repite con Power Sales

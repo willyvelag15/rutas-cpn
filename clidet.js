@@ -82,18 +82,36 @@
     else if (C.ultimaCompra) k('Última compra', fec(C.ultimaCompra), C.mesesConCompra != null ? 'compró ' + C.mesesConCompra + ' de 12 meses' : '');
     if (kpi.children.length) caja.append(kpi);
 
-    // qué hacer con él (máximo lo importante)
-    const acc = [];
-    if (PS && PS.rutaNum && C.rutaNum && Number(C.rutaNum) !== Number(PS.rutaNum)) acc.push(['warn', Number(C.rutaNum) === 5 ? 'En la megabase es de la Ruta 5: a la Ruta ' + PS.rutaNum + ' solo le cuenta lo que compra por Power Sales.' : 'No cuadra la ruta: megabase Ruta ' + C.rutaNum + ', Power Sales Ruta ' + PS.rutaNum + '.']);
-    [...(PS && PS.riesgos || [])].forEach((r) => acc.push(['bad', r]));
-    if (PS && PS.saturacion != null && PS.saturacion < 0.13) acc.push(['bad', 'Satura poco: ' + pp(PS.saturacion) + ' de su compra es saturación (meta 13%).']);
-    if (!sm && B && B.exceso > 0 && B.gastoHl > B.rutaGastoHl * 1.1) acc.push(['warn', 'Recibe más apoyo que su ruta: ' + mon(B.gastoHl) + ' por Hl contra ' + mon(B.rutaGastoHl) + ' (' + mon(B.exceso) + ' de más en ' + B.corte + ').']);
-    if (!sm && C.perdidaMes > 0) acc.push(['bad', 'Deja de comprar unos ' + mon(C.ventaPerdidaMes) + ' al mes comparado con antes.']);
-    const of = [...new Set([...(C.huecosFoco || []), ...(C.huecos || [])])];
-    [...(PS && PS.oportunidades || [])].filter((r) => !(of.length && /^no compra/i.test(r))).forEach((r) => acc.push(['ok', r]));
-    if (of.length) acc.push(['ok', 'Ofrecerle: ' + of.join(', ') + '.']);
-    if (acc.length) { const box = el('div', 'cd-hacer'); box.append(el('h4', null, 'Qué hacer con este cliente'));
-      const ul = el('ul'); acc.slice(0, 5).forEach(([c, tx]) => ul.append(el('li', c, tx))); box.append(ul); caja.append(box); }
+    // resumen del cliente (Willy, 24-dic-2026: en lugar de "qué hacer": su venta, productos y desempeño en pocas líneas)
+    { const R = []; const mi = conc ? Number(conc.corte.slice(5, 7)) - 1 : new Date().getMonth();
+      const nom = neg;
+      if (info.m25 && info.m26 && mi >= 1) { const a26 = info.m26.slice(0, mi).reduce((x, y) => x + y, 0), a25 = info.m25.slice(0, mi).reduce((x, y) => x + y, 0);
+        const mejor = info.m26.slice(0, mi).reduce((b, v, k2) => (v > info.m26[b] ? k2 : b), 0);
+        R.push(nom + ' compra en promedio ' + n1(a26 / mi) + ' Hl al mes. De enero a ' + MES[mi - 1] + ' lleva ' + n1(a26) + ' Hl' + (a25 > 0 ? ', ' + Math.abs(Math.round((a26 - a25) / a25 * 100)) + '% ' + (a26 >= a25 ? 'más' : 'menos') + ' que el año pasado (' + n1(a25) + ' Hl)' : '; el año pasado no compraba') + '. Su mejor mes fue ' + MES[mejor] + ' (' + n1(info.m26[mejor]) + ' Hl).'); }
+      if (CR.filas) { const ci = (CR.clientes || []).findIndex((c) => String(c[0]) === id);
+        const per = CR.periodos.find((q) => q.id === (CR.default != null ? CR.default : 0)) || CR.periodos[0]; const ia = 2 + per.id * 2;
+        const L = CR.filas.filter((f) => f[0] === ci).map((f) => ({ p: tit(CR.productos[f[1]][1]).replace(/\bXx\b/g, 'XX').replace(/(\d)Ml\b/gi, '$1 ml').replace(/ Ml\b/g, ' ml'), a: f[ia], b: f[ia + 1] })).filter((q) => q.a > 0.001 || q.b > 0.001).sort((a, b) => b.b - a.b);
+        const tot = L.reduce((a, q) => a + q.b, 0);
+        if (L.length && tot > 0) { const top = L.slice(0, 2).map((q) => q.p + ' (' + Math.round(q.b / tot * 100) + '%)');
+          const cam = L.filter((q) => q.a > 0.5 && q.b > 0).map((q) => Object.assign(q, { d: (q.b - q.a) / q.a }));
+          const sube = cam.filter((q) => q.d >= 0.1).sort((a, b) => (b.b - b.a) - (a.b - a.a))[0], baja = cam.filter((q) => q.d <= -0.1).sort((a, b) => (a.b - a.a) - (b.b - b.a))[0];
+          const nuevos = L.filter((q) => q.a <= 0.001 && q.b > 0.3).map((q) => q.p);
+          let t2 = 'Compra ' + L.length + ' producto' + (L.length > 1 ? 's' : '') + '; lo principal es ' + top.join(' y ') + '.';
+          if (sube) t2 += ' Lo que más le crece: ' + sube.p + ' (+' + Math.round(sube.d * 100) + '%).';
+          if (baja) t2 += ' Lo que más le cae: ' + baja.p + ' (' + Math.round(baja.d * 100) + '%).';
+          if (nuevos.length) t2 += ' Empezó a comprar ' + nuevos.slice(0, 2).join(' y ') + '.';
+          const of = [...new Set([...(C.huecosFoco || []), ...(C.huecos || [])])]; if (of.length) t2 += ' No compra ' + of.slice(0, 3).join(', ') + '.';
+          R.push(t2); } }
+      if (PS) { let t3 = 'Este mes va para ' + n1(PS.proyHl) + ' Hl' + (PS.ritmo != null ? ', ' + Math.abs(Math.round(PS.ritmo * 100)) + '% ' + (PS.ritmo >= 0 ? 'arriba' : 'abajo') + ' de sus últimos 3 meses' : '') + '.';
+        if (PS.visitas) t3 += ' Compró en ' + (PS.compras || 0) + ' de ' + PS.visitas + ' visitas.';
+        if (PS.saturacion != null) t3 += ' Satura ' + pp(PS.saturacion) + (PS.saturacion >= 0.13 ? ', arriba' : ', abajo') + ' de la meta de 13%.';
+        R.push(t3); }
+      if (!sm && (PS || B)) { let t4 = '';
+        if (PS && PS.margen != null) t4 += 'Nos deja ' + mon(PS.neto != null ? PS.neto : PS.margen) + ' este mes (margen ' + pp(PS.margenPct) + ')' + (PS.ganamos === false ? ' y perdemos con él.' : '.');
+        if (B) t4 += (t4 ? ' ' : '') + 'Recibe ' + mon(B.gastoHl) + ' de bonificación y promoción por Hl' + (B.rutaGastoHl ? ', ' + (B.gastoHl > B.rutaGastoHl * 1.1 ? 'más que' : B.gastoHl < B.rutaGastoHl * 0.9 ? 'menos que' : 'parecido a') + ' su ruta (' + mon(B.rutaGastoHl) + ')' : '') + '.';
+        if (t4) R.push(t4); }
+      if (PS && PS.rutaNum && C.rutaNum && Number(C.rutaNum) !== Number(PS.rutaNum)) R.push(Number(C.rutaNum) === 5 ? 'Ojo: en la megabase es de la Ruta 5; a la Ruta ' + PS.rutaNum + ' solo le cuenta lo que compra por Power Sales.' : 'Ojo: en la megabase está en Ruta ' + C.rutaNum + ' y en Power Sales en Ruta ' + PS.rutaNum + '.');
+      if (R.length) { const box = el('div', 'cd-hacer cd-resumen'); box.append(el('h4', null, 'Resumen del cliente')); R.forEach((tx) => box.append(el('p', null, tx))); caja.append(box); } }
 
     // todo lo demás, guardado
     const det = el('details', 'cd-mas'); det.append(el('summary', null, 'Más datos del cliente'));

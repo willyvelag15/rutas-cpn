@@ -65,6 +65,10 @@
     // 4 números que dicen quién es
     const hl3 = C.hlMes3, v25 = C.hlMes3 != null && C.hlMes3_2025 ? (C.hlMes3 - C.hlMes3_2025) / C.hlMes3_2025 : null;
     const kpi = el('div', 'cd-kpis'); const k = (lab, val, sub, cls) => { const d = el('div', 'cd-kpi'); d.append(el('span', null, lab), el('b', null, val)); if (sub) d.append(el('small', cls || null, sub)); kpi.append(d); };
+    // (24-dic) acumulado del año contra el mismo periodo del año pasado (meses cerrados de la megabase)
+    if (info.m25 && info.m26) { const mi = conc ? Number(conc.corte.slice(5, 7)) - 1 : new Date().getMonth(); if (mi >= 1) {
+      const a25 = info.m25.slice(0, mi).reduce((x, y) => x + y, 0), a26 = info.m26.slice(0, mi).reduce((x, y) => x + y, 0); const va = a25 ? (a26 - a25) / a25 : null;
+      k('En el año (ene a ' + MES[mi - 1] + ')', n1(a26) + ' Hl', va != null ? pc(va) + ' contra ' + n1(a25) + ' Hl del año pasado' : 'sin compras el año pasado', ton(va)); } }
     if (hl3 != null) k('Compra al mes', n1(hl3) + ' Hl', v25 != null ? pc(v25) + ' contra los mismos meses del año pasado' : 'promedio de 3 meses', ton(v25));
     if (PS && PS.proyHl != null) k('Este mes', n1(PS.proyHl) + ' Hl', PS.ritmo != null ? pc(PS.ritmo) + ' contra su promedio' : 'proyección', ton(PS.ritmo));
     if (PS && !sm && PS.margen != null) k('Nos deja este mes', mon(PS.neto != null ? PS.neto : PS.margen), PS.ganamos === false ? 'perdemos con este cliente' : 'margen ' + pp(PS.margenPct), PS.ganamos === false ? 'bad' : '');

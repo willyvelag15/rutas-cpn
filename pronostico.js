@@ -354,13 +354,13 @@
     const s = document.createElement('style'); s.id = 'cal-css';
     s.textContent = '.cal-wrap{overflow:auto;max-height:70vh;border:1px solid rgba(127,127,127,.25);border-radius:10px}' +
       '.cal-t{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}' +
-      '.cal-t th,.cal-t td{padding:4px 6px;text-align:center;white-space:nowrap;border-bottom:1px solid rgba(127,127,127,.15)}' +
-      '.cal-t thead th{position:sticky;top:0;background:var(--card,#fff);z-index:2;font-weight:600}' +
+      '.cal-t th,.cal-t td{padding:4px 6px;color:var(--color-fg,inherit);text-align:center;white-space:nowrap;border-bottom:1px solid rgba(127,127,127,.15)}' +
+      '.cal-t thead th{position:sticky;top:0;background:var(--color-panel,#fff);z-index:2;font-weight:600}' +
       '.cal-t thead tr.cal-sem th{top:0;font-size:11px;opacity:.8}.cal-t thead tr.cal-dia th{top:22px}' +
-      '.cal-t .cal-p{position:sticky;left:0;background:var(--card,#fff);z-index:1;text-align:left;width:190px;min-width:190px;max-width:190px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}@media (max-width:600px){.cal-t .cal-p{width:140px;min-width:140px;max-width:140px;white-space:normal}}' +
+      '.cal-t .cal-p{position:sticky;left:0;background:var(--color-panel,#fff);z-index:1;text-align:left;width:190px;min-width:190px;max-width:190px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}@media (max-width:600px){.cal-t .cal-p{width:140px;min-width:140px;max-width:140px;white-space:normal}}' +
       '.cal-t thead .cal-p{z-index:3}.cal-t td.cal-c{min-width:46px;line-height:1.15}' +
-      '.cal-r{background:rgba(229,72,77,.22)}.cal-a{background:rgba(233,185,73,.25)}.cal-v{background:rgba(48,164,108,.18)}.cal-0{background:#e5484d;color:#fff;font-weight:700}' +
-      '.cal-ll{display:block;font-size:10px;font-weight:700;color:#0b6bcb}.cal-0 .cal-ll{color:#fff}' +
+      '.cal-r{background:rgba(229,72,77,.32)}.cal-a{background:rgba(233,185,73,.32)}.cal-v{background:rgba(48,164,108,.26)}.cal-0{background:#e5484d;color:#fff;font-weight:700}' +
+      '.cal-ll{display:block;font-size:10px;font-weight:700;color:#3b8eea}.cal-0 .cal-ll{color:#fff}' +
       '.cal-hoy{outline:2px solid #c9a227;outline-offset:-2px}.cal-ini{border-left:2px solid rgba(127,127,127,.5)!important}' +
       '.cal-det td{background:rgba(127,127,127,.06);text-align:left;white-space:normal}.cal-detin{display:grid;gap:4px;padding:10px 12px;margin:6px 0;border-radius:10px;background:rgba(201,162,39,.12);font-size:13px}.cal-detin ul{margin:0;padding-left:18px}.cal-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}' +
       '.cal-bar input[type=search]{padding:4px 8px;border-radius:8px;border:1px solid rgba(127,127,127,.4);min-width:150px}' +
@@ -413,7 +413,7 @@
     const ac = filas.filter((f) => f.falta && f.vb * (f.p.lxc || 0) / 100 >= 0.15);
     const tt = (k, v, s, tono) => { const d = el('div', 'ht' + (tono ? ' ' + tono : '')); d.append(el('span', null, k), el('b', null, v)); if (s) d.append(el('small', null, s)); tiles.append(d); };
     const cu = filas.find((f) => Number(f.p.sku) === XX);
-    if (cu) { const dS2 = cu.dias.filter((d) => d.iso < C.S2).slice(-1)[0]; const ult = cu.dias[cu.dias.length - 1]; tt('Cuarto XX Lager', n1(cu.dias[0].dias) + ' días al cierre de hoy', 'llega a la S+2 con ' + n1(dS2 ? dS2.dias : 0) + ' días · ' + (cu.falta ? 'se acaba el ' + dTxt(cu.falta.iso) : 'no se acaba en el calendario'), cu.falta ? 'bad' : ''); }
+    if (cu) { const dS2 = cu.dias.filter((d) => d.iso < C.S2).slice(-1)[0]; const ult = cu.dias[cu.dias.length - 1]; tt('Cuarto XX Lager', n1(Math.max(0, cu.dias[0].dias || 0)) + ' días al cierre de hoy', 'llega a la S+2 con ' + n1(dS2 ? dS2.dias : 0) + ' días · ' + (cu.falta ? 'se acaba el ' + dTxt(cu.falta.iso) : 'no se acaba en el calendario'), cu.falta ? 'bad' : ''); }
     tt('Se acaban', String(ac.length) + ' productos', ac.slice(0, 3).map((f) => f.p.producto + ' (' + dTxt(f.falta.iso) + ')').join(' · ') || 'ninguno en el calendario', ac.length ? 'bad' : '');
     tt('Pedidos que llegan', n0(filas.reduce((a, f) => a + f.dias.reduce((b, d) => b + d.t, 0), 0)) + ' tarimas', 'del ' + dTxt(C.dias[0]) + ' al ' + dTxt(C.dias[C.dias.length - 1]));
     const tw = el('div', 'cal-wrap'); const detBox = el('div');

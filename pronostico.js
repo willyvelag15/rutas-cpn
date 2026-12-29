@@ -244,6 +244,9 @@
     }
     wrap.append(bar, msg, tiles);
     if (colMes) wrap.append(colMes);
+    // Calendario de días de inventario (Willy, 29-dic-2026): día por día con la venta de cada ruta y lo que llega
+    const colCal = el('section', 'pr-col');
+    if (P.calendario && (P.calendario.productos || []).length) wrap.append(colCal);
     if (opts.compacto) wrap.append(colV, colS); else wrap.append(colP, colV, colS, colI);
     cont.append(wrap);
 
@@ -285,7 +288,7 @@
         tr.append(el('td', null, String(f.sku)), el('td', 'pr-desc', (f.p.desc || '').replace(/^\d+-/, '')), el('td', 'num', n0(f.tarimas)), el('td', 'num', n1(f.hl)), el('td', 'num', (f.p.hlTarima || 0).toFixed(2)), el('td', 'num', n0(f.p.cxt)), el('td', 'num', n0(f.cajas)), el('td', 'num', money(f.p.costo)), el('td', 'num', money(f.costo)), td); bd.append(tr); });
       const tt = el('tr', 'pr-tot'); tt.append(el('td'), el('td', null, 'Totales'), el('td', 'num', n0(R.tot.tarimas)), el('td', 'num', n1(R.tot.hl)), el('td'), el('td'), el('td', 'num', n0(R.tot.cajas)), el('td'), el('td', 'num', money(R.tot.costo)), el('td')); bd.append(tt);
       tb.append(bd); tw.append(tb); resumenBox.append(tw);
-      pintaViajes(); pintaInv(R);
+      pintaViajes(); pintaInv(R); if (P.calendario) calendario(colCal, P, st);
     }
     const sumT = (v) => v.lineas.reduce((a, l) => a + (Number(l.tarimas) || 0), 0);
 
@@ -339,6 +342,126 @@
       tb.append(bd); tw.append(tb); invBox.append(tw);
     }
     pinta();
+  }
+
+  // ===== Calendario de días de inventario (Willy, 29-dic-2026) =====
+  // Por producto y por día (lunes a sábado): cajas al inicio − venta pronosticada (promedio diario de cada ruta × temporada)
+  // + lo que llega (Programa de Franquicias, hoja de la S+1 y los viajes de la S+2 que estén armados arriba) = cajas al cierre.
+  // Días de inventario = cajas al cierre ÷ venta del siguiente día de venta.
+  const CALST = { ver: 'dias', det: true, filtro: 'todos', q: '', abierto: null };
+  function calCss() {
+    if (document.getElementById('cal-css')) return;
+    const s = document.createElement('style'); s.id = 'cal-css';
+    s.textContent = '.cal-wrap{overflow:auto;max-height:70vh;border:1px solid rgba(127,127,127,.25);border-radius:10px}' +
+      '.cal-t{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}' +
+      '.cal-t th,.cal-t td{padding:4px 6px;text-align:center;white-space:nowrap;border-bottom:1px solid rgba(127,127,127,.15)}' +
+      '.cal-t thead th{position:sticky;top:0;background:var(--card,#fff);z-index:2;font-weight:600}' +
+      '.cal-t thead tr.cal-sem th{top:0;font-size:11px;opacity:.8}.cal-t thead tr.cal-dia th{top:22px}' +
+      '.cal-t .cal-p{position:sticky;left:0;background:var(--card,#fff);z-index:1;text-align:left;width:190px;min-width:190px;max-width:190px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}@media (max-width:600px){.cal-t .cal-p{width:140px;min-width:140px;max-width:140px;white-space:normal}}' +
+      '.cal-t thead .cal-p{z-index:3}.cal-t td.cal-c{min-width:46px;line-height:1.15}' +
+      '.cal-r{background:rgba(229,72,77,.22)}.cal-a{background:rgba(233,185,73,.25)}.cal-v{background:rgba(48,164,108,.18)}.cal-0{background:#e5484d;color:#fff;font-weight:700}' +
+      '.cal-ll{display:block;font-size:10px;font-weight:700;color:#0b6bcb}.cal-0 .cal-ll{color:#fff}' +
+      '.cal-hoy{outline:2px solid #c9a227;outline-offset:-2px}.cal-ini{border-left:2px solid rgba(127,127,127,.5)!important}' +
+      '.cal-det td{background:rgba(127,127,127,.06);text-align:left;white-space:normal}.cal-detin{display:grid;gap:4px;padding:10px 12px;margin:6px 0;border-radius:10px;background:rgba(201,162,39,.12);font-size:13px}.cal-detin ul{margin:0;padding-left:18px}.cal-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}' +
+      '.cal-bar input[type=search]{padding:4px 8px;border-radius:8px;border:1px solid rgba(127,127,127,.4);min-width:150px}' +
+      '.cal-chip{border:1px solid rgba(127,127,127,.4);border-radius:14px;padding:3px 10px;background:none;cursor:pointer;font:inherit;color:inherit}.cal-chip.on{background:#1f4e78;color:#fff;border-color:#1f4e78}';
+    document.head.append(s);
+  }
+  const fISO = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const masDias = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return fISO(d); };
+  function calCalcula(P, st) {
+    const C = P.calendario; const fer = new Set(C.feriados || []);
+    // viajes de la S+2 armados arriba: un viaje por día, lunes a viernes
+    const s2 = new Map();
+    (st.viajes || []).forEach((v, i) => { const f = masDias(C.S2, i % 5); (v.lineas || []).forEach((l) => { if (!l.sku || !l.tarimas) return; const k = Number(l.sku); if (!s2.has(k)) s2.set(k, []); s2.get(k).push({ f, t: Number(l.tarimas), o: 'S+2 viaje ' + (i + 1) + ' (lo armado arriba)', est: 'Pronóstico S+2' }); }); });
+    return C.productos.map((p) => {
+      const ll = (p.llegadas || []).filter((z) => CALST.det || !z.det).concat(s2.get(Number(p.sku)) || []);
+      const porDia = new Map(); ll.forEach((z) => { const f = z.f < C.dias[0] ? C.dias[0] : z.f; porDia.set(f, (porDia.get(f) || []).concat([z])); });
+      const vb = Object.values(p.porRuta || {}).reduce((a, x) => a + x, 0);
+      const ventaDe = (iso) => (fer.has(iso) ? 0 : vb * ((p.fac || {})[iso.slice(0, 7)] || 1));
+      let cj = (p.pn || 0) + (p.mix || 0) + (p.cam || 0); const ini0 = cj;
+      const dias = C.dias.map((iso) => {
+        const L = porDia.get(iso) || []; const t = L.reduce((a, z) => a + z.t, 0); const llega = t * (p.cxt || 0);
+        const ini = cj; const vend = ventaDe(iso); cj = ini + llega - vend;
+        return { iso, ini, llega, t, L, vend, fin: cj };
+      });
+      dias.forEach((d, i) => { let vn = 0; for (let j = i + 1; j < dias.length && !vn; j++) vn = dias[j].vend; if (!vn) vn = vb * ((p.fac || {})[d.iso.slice(0, 7)] || 1); d.dias = vn > 0 ? d.fin / vn : null; });
+      const minD = dias.reduce((a, d) => (d.dias != null && d.dias < a ? d.dias : a), 99);
+      const falta = dias.find((d) => d.fin <= 0 && vb > 0);
+      return { p, vb, ini0, dias, minD, falta, conLl: ll.length > 0 };
+    });
+  }
+  function calendario(box, P, st) {
+    calCss(); box.replaceChildren();
+    const C = P.calendario; const filas = calCalcula(P, st);
+    const dTxt = (iso) => new Date(iso + 'T12:00').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric' }).replace('.', '');
+    const se = (iso) => (iso >= masDias(C.S2, 7) ? 'S+3' : iso >= C.S2 ? 'S+2 (la que se pronostica)' : iso >= C.S1 ? 'S+1 (fija)' : 'Esta semana');
+    box.append(el('h4', 'pr-h', 'Calendario de días de inventario · cómo se mueve cada producto día por día'),
+      el('p', 'pp-mia', 'Inventario de hoy: ' + (C.invPN || 'sin inventario PN') + ' + ' + (C.invMIX || 'sin Mixtequilla') + ' + camiones. Cada día se resta la venta pronosticada (promedio diario de cada ruta en ' + C.mesBase + ', ' + C.diasBase + ' días de venta, ajustado por temporada) y se suma lo que llega: pedidos del Programa de Franquicias, la hoja de la S+1 y los viajes de la S+2 que tienes armados arriba (si los cambias, el calendario se mueve). Domingos y festivos no se vende. Toca el nombre de un producto para ver arriba de la tabla su venta por ruta y sus llegadas.'));
+    const bar = el('div', 'cal-bar');
+    const chip = (txt, on, fn) => { const b = el('button', 'cal-chip' + (on ? ' on' : ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; };
+    const re = () => calendario(box, P, st);
+    bar.append(chip('Días de inventario', CALST.ver === 'dias', () => { CALST.ver = 'dias'; re(); }), chip('Cajas', CALST.ver === 'cajas', () => { CALST.ver = 'cajas'; re(); }));
+    [['todos', 'Todos'], ['acaban', 'Bajan de 7 días'], ['oxxo', 'OXXO y 3B'], ['llegan', 'Con llegadas']].forEach(([k, t]) => bar.append(chip(t, CALST.filtro === k, () => { CALST.filtro = k; re(); })));
+    const lb = el('label', 'pp-mia'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = CALST.det; cb.addEventListener('change', () => { CALST.det = cb.checked; re(); });
+    lb.append(cb, document.createTextNode(' Contar pedidos detenidos por crédito')); bar.append(lb);
+    const q = el('input'); q.type = 'search'; q.placeholder = 'Buscar producto'; q.value = CALST.q; q.addEventListener('input', () => { CALST.q = q.value; pintaT(); }); bar.append(q);
+    const ley = el('div', 'pr-ley');
+    [['#e5484d', 'se acaba (0 cajas)'], ['rgba(229,72,77,.45)', 'menos de 7 días'], ['rgba(233,185,73,.6)', '7 a 15 días'], ['rgba(48,164,108,.45)', '15 días o más']].forEach(([c, t]) => { const x = el('span'); const i = el('i'); i.style.background = c; x.append(i, document.createTextNode(t)); ley.append(x); });
+    ley.append(el('span', null, '▲ = llegan tarimas ese día'));
+    const tiles = el('div', 'pr-tiles');
+    const ac = filas.filter((f) => f.falta && f.vb * (f.p.lxc || 0) / 100 >= 0.15);
+    const tt = (k, v, s, tono) => { const d = el('div', 'ht' + (tono ? ' ' + tono : '')); d.append(el('span', null, k), el('b', null, v)); if (s) d.append(el('small', null, s)); tiles.append(d); };
+    const cu = filas.find((f) => Number(f.p.sku) === XX);
+    if (cu) { const dS2 = cu.dias.filter((d) => d.iso < C.S2).slice(-1)[0]; const ult = cu.dias[cu.dias.length - 1]; tt('Cuarto XX Lager', n1(cu.dias[0].dias) + ' días al cierre de hoy', 'llega a la S+2 con ' + n1(dS2 ? dS2.dias : 0) + ' días · ' + (cu.falta ? 'se acaba el ' + dTxt(cu.falta.iso) : 'no se acaba en el calendario'), cu.falta ? 'bad' : ''); }
+    tt('Se acaban', String(ac.length) + ' productos', ac.slice(0, 3).map((f) => f.p.producto + ' (' + dTxt(f.falta.iso) + ')').join(' · ') || 'ninguno en el calendario', ac.length ? 'bad' : '');
+    tt('Pedidos que llegan', n0(filas.reduce((a, f) => a + f.dias.reduce((b, d) => b + d.t, 0), 0)) + ' tarimas', 'del ' + dTxt(C.dias[0]) + ' al ' + dTxt(C.dias[C.dias.length - 1]));
+    const tw = el('div', 'cal-wrap'); const detBox = el('div');
+    box.append(bar, ley, tiles, detBox, tw);
+    function pintaT() {
+      tw.replaceChildren(); detBox.replaceChildren(); detBox.style.display = 'none';
+      const qq = CALST.q.trim().toLowerCase();
+      const F = filas.filter((f) => (f.vb > 0 || f.ini0 > 0) && (!qq || (f.p.producto + ' ' + f.p.sku + ' ' + f.p.clave).toLowerCase().indexOf(qq) >= 0) &&
+        (CALST.filtro === 'todos' || (CALST.filtro === 'acaban' && f.minD < 7 && f.vb > 0) || (CALST.filtro === 'oxxo' && f.p.oxxo) || (CALST.filtro === 'llegan' && f.conLl)));
+      const tb = el('table', 'cal-t'); const th = el('thead');
+      const r1 = el('tr', 'cal-sem'); const r2 = el('tr', 'cal-dia');
+      r1.append(el('th', 'cal-p', '')); r2.append(el('th', 'cal-p', 'Producto · venta/día'));
+      let prev = null, span = null;
+      C.dias.forEach((iso) => { const s = se(iso); if (s !== prev) { span = el('th', 'cal-ini', s); span.colSpan = 1; r1.append(span); prev = s; } else span.colSpan++; const h = el('th', (s !== se(masDias(iso, -1)) || iso === C.dias[0] ? 'cal-ini' : '') + (iso === C.hoy ? ' cal-hoy' : ''), dTxt(iso)); r2.append(h); });
+      th.append(r1, r2); tb.append(th);
+      const bd = el('tbody');
+      F.forEach((f) => {
+        const tr = el('tr'); const pc = el('td', 'cal-p'); pc.title = f.p.producto;
+        pc.append(el('b', null, f.p.producto), el('br'), el('small', null, (f.p.sku || 'sin SKU') + ' · ' + n0(f.vb) + ' cj/día' + (f.p.oxxo ? ' · OXXO/3B' : '')));
+        tr.append(pc);
+        f.dias.forEach((d) => {
+          const tono = f.vb <= 0 ? '' : d.fin <= 0 ? 'cal-0' : d.dias < 7 ? 'cal-r' : d.dias < 15 ? 'cal-a' : 'cal-v';
+          const td = el('td', 'cal-c ' + tono + (se(d.iso) !== se(masDias(d.iso, -1)) || d.iso === C.dias[0] ? ' cal-ini' : '') + (d.iso === C.hoy ? ' cal-hoy' : ''));
+          td.append(document.createTextNode(CALST.ver === 'cajas' ? n0(Math.max(0, d.fin)) : (f.vb > 0 ? (d.fin <= 0 ? '0' : n1(d.dias)) : '—')));
+          if (d.t) td.append(el('span', 'cal-ll', '▲' + n0(d.t) + 't'));
+          td.title = dTxt(d.iso) + ': inicia ' + n0(d.ini) + ' cj, vende ' + n0(d.vend) + (d.t ? ', llegan ' + n0(d.t) + ' tarimas (' + n0(d.llega) + ' cj: ' + d.L.map((z) => z.o).join(', ') + ')' : '') + ', cierra ' + n0(d.fin) + ' cj' + (d.fin < 0 ? ' (faltan ' + n0(-d.fin) + ')' : '');
+          tr.append(td);
+        });
+        pc.addEventListener('click', () => { CALST.abierto = CALST.abierto === f.p.clave ? null : f.p.clave; pintaT(); });
+        bd.append(tr);
+        if (CALST.abierto === f.p.clave) {
+          pc.style.background = 'rgba(201,162,39,.25)';
+          const rr = Object.entries(f.p.porRuta || {}).sort((a, b) => b[1] - a[1]).map(([r, v]) => 'Ruta ' + r + ': ' + n1(v));
+          const din = el('div', 'cal-detin');
+          din.append(el('b', null, f.p.producto + ' · ' + (f.p.sku || 'sin SKU') + ' (toca otra vez el nombre para cerrar)'));
+          din.append(el('div', null, 'Inventario hoy: Piedras Negras ' + n0(f.p.pn) + ' · Mixtequilla ' + n0(f.p.mix) + ' · camiones ' + n0(f.p.cam) + ' = ' + n0(f.ini0) + ' cajas (' + n0(f.p.cxt) + ' cajas por tarima)'),
+            el('div', null, 'Venta diaria por ruta (cajas, ' + C.mesBase + '): ' + (rr.join(' · ') || 'sin venta') + ' = ' + n1(f.vb) + ' · temporada: ' + Object.entries(f.p.fac || {}).map(([m, v]) => m + ' ×' + v).join(', ')));
+          const L = f.dias.flatMap((d) => d.L.map((z) => dTxt(d.iso) + ': ' + n0(z.t) + ' tarimas · ' + z.o + (z.det ? ' · DETENIDO POR CRÉDITO' : '')));
+          din.append(el('b', null, 'Llegadas'));
+          if (L.length) { const ul = el('ul'); L.forEach((t) => ul.append(el('li', null, t))); din.append(ul); } else din.append(el('div', null, 'Ninguna en el calendario'));
+          if (f.falta) din.append(el('b', null, 'Se acaba el ' + dTxt(f.falta.iso) + (f.falta.iso < C.S2 ? ': antes de la S+2, ya no se alcanza a pedir; mover la venta a un sustituto.' : ': agregarlo en la S+2.')));
+          detBox.replaceChildren(din); detBox.style.display = '';
+        }
+      });
+      if (!F.length) { const tr = el('tr'); const td = el('td', null, 'Ningún producto con ese filtro.'); td.colSpan = C.dias.length + 1; tr.append(td); bd.append(tr); }
+      tb.append(bd); tw.append(tb);
+    }
+    pintaT();
   }
 
   function sumProg(P) { return (P.productos || []).reduce((a, p) => a + (p.progS1 || 0), 0); }

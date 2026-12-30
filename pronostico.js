@@ -398,7 +398,7 @@
     const dTxt = (iso) => new Date(iso + 'T12:00').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric' }).replace('.', '');
     const se = (iso) => (iso >= masDias(C.S2, 7) ? 'S+3' : iso >= C.S2 ? 'S+2 (la que se pronostica)' : iso >= C.S1 ? 'S+1 (fija)' : 'Esta semana');
     box.append(el('h4', 'pr-h', 'Calendario de días de inventario · cómo se mueve cada producto día por día'),
-      el('p', 'pp-mia', 'Inventario de hoy: ' + (C.invPN || 'sin inventario PN') + ' + ' + (C.invMIX || 'sin Mixtequilla') + ' + camiones. Cada día se resta la venta pronosticada (promedio diario de cada ruta en ' + C.mesBase + ', ' + C.diasBase + ' días de venta, ajustado por temporada) y se suma lo que llega: pedidos del Programa de Franquicias, la hoja de la S+1 y los viajes de la S+2 que tienes armados arriba (si los cambias, el calendario se mueve). Domingos y festivos no se vende. Toca el nombre de un producto para ver arriba de la tabla su venta por ruta y sus llegadas.'));
+      el('p', 'pp-mia', 'Inventario de hoy: ' + (C.invPN || 'sin inventario PN') + ' + ' + (C.invMIX || 'sin Mixtequilla') + ' + camiones. Cada día se resta la venta pronosticada (promedio diario de cada ruta en ' + C.mesBase + ', X Domingos y festivos no se vende. Toca el nombre de un producto para ver arriba de la tabla su venta por ruta y sus llegadas.'));
     const bar = el('div', 'cal-bar');
     const chip = (txt, on, fn) => { const b = el('button', 'cal-chip' + (on ? ' on' : ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; };
     const re = () => calendario(box, P, st);
@@ -603,5 +603,11 @@
     return { nombre: 'PRONOSTICO S+2 ' + P.hojaS2 + '.xlsx', b64 };
   }
 
-  window.CPN_PRON = { render, sugerir, exportar, hlNecesario, programaCards };
+  // (30-dic-2026, Willy) el calendario solo, para la página de Rubí: con las llegadas del Programa, la hoja S+1 y, si hay pronóstico mensual, sus viajes de la S+2.
+  function calendarioSolo(box, P) {
+    if (!P || !P.calendario) { box.replaceChildren(el('p', 'pp-mia', 'El calendario aparece con la actualización de la noche.')); return; }
+    const MI = prodIndex(P); const viajes = (P.sugerido || []).map((v) => ({ lineas: v.map((z) => ({ sku: Number(z.sku), tarimas: Number(z.tarimas) })) }));
+    calendario(box, P, { viajes, _MI: MI, _solo: true });
+  }
+  window.CPN_PRON = { render, sugerir, exportar, hlNecesario, programaCards, calendarioSolo };
 })();

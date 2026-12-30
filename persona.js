@@ -146,13 +146,14 @@
     inv: 'M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
     viajesRec: 'M2 16V6h11v10M13 9h4.5l3.5 4v3h-8M6 18.5a2 2 0 1 0 0-.01M17 18.5a2 2 0 1 0 0-.01M5 10l2 2 4-4',
     pron: 'M4 4h16v16H4zM4 9h16M9 4v16M12 13h5M12 16h3',
+    cal: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M7 14h3M7 17h3M14 14l2 2 3-3',
     clientesMes: 'M3 20h18M6 16l4-5 3 3 5-7',
     riesgo: 'M12 3l9 16H3zM12 10v4M12 17h.01',
     saturacion: 'M4 20V10M10 20V4M16 20v-8M22 20H2'
   };
   ['clientes:clientesMes', 'semana:sinCompra', 'metaVend:avance', 'topVend:clientesMes', 'caidaVend:riesgo', 'satVend:saturacion', 'productosVend:productos', 'hoy:sinCompra', 'productividad:bonos'].forEach((x) => { const [k, v] = x.split(':'); if (!IC[k]) IC[k] = IC[v] || IC.ventas; });
   const icono = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', IC[k] || IC.ventas); s.append(p); return s; };
-  const CORTO = { viajesRec: 'Viajes recibidos', diasInvPN: 'Días de inventario PN', diasInvMIX: 'Días de inventario Mixtequilla', bonosTodas: 'Bonos de todas las rutas', avance: 'Avance', ventas: 'Ventas', productos: 'Productos', liquidaciones: 'Liquidaciones', envase: 'Envase', scorecard: 'Scorecard', sinCompra: 'Sin compra', trasRegreso: 'Ventas en CEDIS', paradas: 'Paradas', bonos: 'Bonos', productividad: 'Productividad', abasto: 'Abasto', programa: 'Programa Heineken', inventario: 'Inventario camiones', carga: 'Carga', bonificacion: 'Bonificación', gastovar: 'Gasto variable', margen: 'Margen', cierre: 'Cierre del día', slides: 'Presentación', inv: 'Subir inventario', pron: 'Pronóstico S+2', clientesMes: 'Clientes del mes', riesgo: 'Clientes en riesgo', saturacion: 'Saturación semanal', calidad: 'Calidad de datos', hoy: 'Tu lista de hoy', clientes: 'Clientes', semana: 'Para esta semana', tickets: 'Tickets', ventasCli: 'Ventas por cliente', crecimiento: 'Crecen y caen', metaVend: 'Tu meta', topVend: 'Mejores clientes', caidaVend: 'Clientes en caída', satVend: 'Saturación', productosVend: 'Tus productos' };
+  const CORTO = { cal: 'Calendario de inventario', viajesRec: 'Viajes recibidos', diasInvPN: 'Días de inventario PN', diasInvMIX: 'Días de inventario Mixtequilla', bonosTodas: 'Bonos de todas las rutas', avance: 'Avance', ventas: 'Ventas', productos: 'Productos', liquidaciones: 'Liquidaciones', envase: 'Envase', scorecard: 'Scorecard', sinCompra: 'Sin compra', trasRegreso: 'Ventas en CEDIS', paradas: 'Paradas', bonos: 'Bonos', productividad: 'Productividad', abasto: 'Abasto', programa: 'Programa Heineken', inventario: 'Inventario camiones', carga: 'Carga', bonificacion: 'Bonificación', gastovar: 'Gasto variable', margen: 'Margen', cierre: 'Cierre del día', slides: 'Presentación', inv: 'Subir inventario', pron: 'Pronóstico S+2', clientesMes: 'Clientes del mes', riesgo: 'Clientes en riesgo', saturacion: 'Saturación semanal', calidad: 'Calidad de datos', hoy: 'Tu lista de hoy', clientes: 'Clientes', semana: 'Para esta semana', tickets: 'Tickets', ventasCli: 'Ventas por cliente', crecimiento: 'Crecen y caen', metaVend: 'Tu meta', topVend: 'Mejores clientes', caidaVend: 'Clientes en caída', satVend: 'Saturación', productosVend: 'Tus productos' };
 
   function tilesDe(s) { const t = el('div', 'hal-tiles'); (s.tiles || []).forEach((x) => { const d = el('div', 'hal-tile' + (x.tono ? ' ' + x.tono : '')); d.append(el('span', null, x.k), el('b', null, x.v)); if (x.s) d.append(el('small', null, x.s)); t.append(d); }); return t; }
   function tablaDe(cols, filas, ok) {
@@ -195,7 +196,8 @@
     const items = [];
     if (st.yo.rol === 'almacen_pn') items.push({ id: 'inv' });   // (Willy, 29-nov-2026) el pronóstico lo hace Willy: a Rubí solo le queda inventario
     if (st.yo.rol === 'almacen_mix') items.push({ id: 'inv' });   // (25-nov-2026) con el mismo reporte de días de inventario que Rubí
-    if ((st.yo.rol === 'almacen_pn' || st.yo.rol === 'almacen_mix') && P.viajesRec) items.splice(1, 0, { id: 'viajesRec' });   // (Willy, 17-dic-2026) capturan lo que bajó de cada viaje
+    if ((st.yo.rol === 'almacen_pn' || st.yo.rol === 'almacen_mix') && P.viajesRec) items.splice(1, 0, { id: 'viajesRec' });
+    if (st.yo.rol === 'almacen_pn' && P.pron && P.pron.calendario) items.splice(1, 0, { id: 'cal' });   // (Willy, 30-dic-2026) calendario de días de inventario en la página de Rubí   // (Willy, 17-dic-2026) capturan lo que bajó de cada viaje
     if ((P.slides || []).length && window.CPN_PZ && !esVend) items.push({ id: 'slides' });
     // (Willy, 12-dic-2026) vendedor: Clientes (buscador) y Para esta semana arriba; fuera Tu lista de hoy, Ventas por cliente, Mejores clientes y Clientes en caída
     const QUITA_VEND = new Set(['hoy', 'ventasCli', 'topVend', 'caidaVend']);
@@ -268,6 +270,7 @@
     }
     if (it.id === 'hoy') { c.append(listaHoy(P)); main.append(c); return; }
     if (it.id === 'clientes') { c.append(buscadorClientes(P)); main.append(c); return; }
+    if (it.id === 'cal' && window.CPN_PRON && window.CPN_PRON.calendarioSolo) { const b = el('div'); window.CPN_PRON.calendarioSolo(b, P.pron); c.append(b); main.append(c); { const root = document.querySelector('#persona .pp'); if (root) root.classList.add('pp-ancho'); } return; }
     if (it.id === 'viajesRec') { c.append(await viajesRecibidos(P)); main.append(c); return; }
     if (it.id === 'semana') { const ul = el('ul', 'pp-sem'); semanaOps(P).forEach((x) => ul.append(el('li', null, x))); c.append(el('p', 'pp-mia', 'Lo que te conviene trabajar esta semana para crecer tu venta.'), ul); main.append(c); return; }
     if (it.id === 'tickets' && window.CPN_TK) { const b = el('div'); window.CPN_TK.render(b, it.s.tk || [], { ficha: window.CPN_CLIDET && P.ds ? (id) => window.CPN_CLIDET.abrir(id) : null }); c.append(b); main.append(c); { const root = document.querySelector('#persona .pp'); if (root) root.classList.add('pp-ancho'); } return; }

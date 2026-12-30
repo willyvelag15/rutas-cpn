@@ -85,7 +85,7 @@
   let H2 = null;
   async function pintaProg(calcular) {
     const e = H2; if (!e) return;
-    if (!clave()) { e.replaceChildren(el('p', 'note', 'Conectando…')); clearTimeout(e._t); e._t = setTimeout(() => pintaProg(false), 3000); return; }
+    if (!clave()) { e.replaceChildren(el('p', 'note', 'Conectando…')); clearTimeout(e._t); e._t = setTimeout(() => pintaProg(calcular), 3000); return; }
     try { await lista(); } catch (err) { e.replaceChildren(el('p', 'note', 'No se pudieron leer los inventarios: ' + err.message)); return; }
     if (st.prog.pn == null && ultimo('Piedras Negras')) st.prog.pn = ultimo('Piedras Negras').id;
     if (st.prog.mix == null && ultimo('Mixtequilla')) st.prog.mix = ultimo('Mixtequilla').id;
@@ -122,5 +122,6 @@
       window.CPN_PRON.render(box, P, { sinLS: true, nuevo: true, compacto: true, cuando: xp ? new Date(xp.subido_en) : null });
     } catch (err) { box.replaceChildren(el('p', 'note', 'No se pudo calcular: ' + err.message)); }
   }
-  dash.draw('progX', (e) => { H2 = e; if (!e.querySelector('.al-prog')) pintaProg(false); });
+  // (29-dic-2026, Willy) Va en su propio botón «Pronóstico y programación» y se calcula solo con el último inventario de cada CEDIS.
+  dash.draw('progX', (e) => { H2 = e; if (!e.querySelector('.al-prog')) pintaProg(true); });
 })();

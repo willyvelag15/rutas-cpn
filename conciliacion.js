@@ -11,7 +11,7 @@
   const DIA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   const fc = (f) => { if (!f) return '—'; const d = new Date(String(f).slice(0, 10) + 'T12:00:00'); return DIA[d.getDay()] + ' ' + d.getDate() + ' ' + MES[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); };
   const COL = { verde: ['Cuadra', 'cn-v'], naranja: ['Falta un paso', 'cn-n'], rojo: ['Diferencia', 'cn-r'] };
-  const st = { tab: 'calendario', mes: null, ev: null, evDato: null, filtro: { viajes: null, depositos: null }, ruta: '', abierto: {} };
+  const st = { tab: 'pagar', mes: null, ev: null, evDato: null, filtro: { viajes: null, depositos: null }, ruta: '', abierto: {} };
 
   function datos() { const d = window.dash.data('conciliacion'); if (!d || d.status !== 'ok') return null; return Array.isArray(d.data) ? d.data[0] : d.data; }
   const punto = (e) => el('span', 'cn-dot ' + (COL[e] || ['', ''])[1], '');
@@ -208,6 +208,18 @@
     if (st.marcas || st.marcasCargando) return; st.marcasCargando = true;
     rpcA('admin_pagos_marcados').then((L) => { st.marcas = {}; (L || []).forEach((m) => { if (!st.marcas[m.pedido]) st.marcas[m.pedido] = m; }); }).catch((e) => { st.marcas = {}; st.marcasErr = e.message; }).finally(() => { st.marcasCargando = false; pintar(); });
   }
+  // (Willy, 30-dic-2026) estado de cada factura: verde "Pagada/Cobrada" con el movimiento del banco, rojo "Revisar", naranja "marcada"
+  function estPill(est, soloArchivo, pago, m, tipo, txt) {
+    const w = el('div', 'pg-st'); const P = tipo === 'pagar' ? 'Pagada' : 'Cobrada';
+    if (est === 'banco') {
+      w.append(el('span', 'pg-ok', '✓ ' + P));
+      if (pago) w.append(el('small', null, fc(pago.fecha) + ' · ' + pago.banco + ' · ' + $$(pago.importe) + ((pago.junto || []).filter(Boolean).length ? ' (junto con ' + pago.junto.filter(Boolean).join(', ') + ')' : '') + (pago.como === 'importe' || pago.como === 'suma' ? ' · por importe' : '')));
+      else w.append(el('small', null, soloArchivo || 'Confirmada en el banco'));
+    } else if (est === 'revisar') { w.append(el('span', 'pg-bad', '⚠ Revisar')); w.append(el('small', null, txt || '')); }
+    else if (est === 'nobanco') { w.append(el('span', 'pg-bad', '✗ No aparece en el banco')); w.append(el('small', null, 'La marcaste ' + (tipo === 'pagar' ? 'pagada' : 'cobrada') + (m && m.fecha_pago ? ' el ' + fc(m.fecha_pago) : ''))); }
+    else { w.append(el('span', 'pg-wait', 'Marcada ' + (tipo === 'pagar' ? 'pagada' : 'cobrada'))); w.append(el('small', null, (m && m.fecha_pago ? fc(m.fecha_pago) + ' · ' : '') + 'falta verla en el banco')); }
+    return w;
+  }
   function porPagar(host, C) {
     cargaMarcas();
     const V = (C.viajes || { filas: [] }).filas;
@@ -238,8 +250,8 @@
     // relación de proveedores (la lleva la encargada)
     ((C.prov || {}).filas || []).forEach((z) => {
       const m = st.marcas && st.marcas[z.key];
-      const est = z.estado === 'banco' || z.estado === 'excel' ? 'banco' : z.estado === 'nobanco' && m ? 'nobanco' : m ? 'marcado' : 'pendiente';
-      L.push({ v: { pedido: z.key, prov: z, cargo: null }, vence: z.desde || hoyISO(), importe: z.importe, m, est, excel: z.estado === 'excel' });
+      const est = z.estado === 'banco' || z.estado === 'excel' ? 'banco' : z.estado === 'revisar' ? 'revisar' : z.estado === 'nobanco' && m ? 'nobanco' : m ? 'marcado' : 'pendiente';
+      L.push({ v: { pedido: z.key, prov: z, cargo: null }, vence: z.desde || hoyISO(), importe: z.importe, m, est, excel: z.estado === 'excel' && !z.pago, pago: z.pago });
     });
     L.sort((a, b) => a.vence.localeCompare(b.vence));
     const pend = L.filter((x) => x.est === 'pendiente');
@@ -249,9 +261,10 @@
       ['Saldo vencido con Heineken', H ? $$(H.vencido) : '—', H ? H.nVencidos + ' cargos · aviso de veto del ' + fc(H.fecha) : 'falta el aviso de veto', H && H.vencido > 0 ? 'bad' : 'ok'],
       ['Heineken, por vencer', H ? corto(H.porVencer) : '—', 'del mismo aviso'],
       ['Proveedores', corto(tot(pProv.concat(pCxp))), pProv.length + pCxp.length + ' cuentas'],
-      ['Pagados, por confirmar', String(nMar), nNo ? nNo + ' no aparecen en el banco' : 'se confirman con los movimientos', nNo ? 'bad' : null]]);
+      ['Pagadas encontradas en el banco', String(L.filter((x) => x.est === 'banco').length), 'las busco solas cada noche: folio en el concepto e importe', 'ok'],
+      ['Por revisar', String(nNo + L.filter((x) => x.est === 'revisar').length), nMar ? nMar + ' marcadas por confirmar' : 'pagos que no cuadran', (nNo + L.filter((x) => x.est === 'revisar').length) ? 'bad' : null]]);
     if (st.marcasErr) host.append(el('p', 'cn-alerta', st.marcasErr));
-    host.append(el('p', 'note', 'Cuando pagues un viaje dale "Pagado". En la noche, con los movimientos del banco que subas, se confirma solo: verde si aparece el cargo en el banco, rojo si no aparece.'));
+    host.append(el('p', 'note', 'Cada noche busco cada factura en los movimientos del banco (el folio en el concepto, el importe o la suma de varias). Si la encuentro sale en verde "Pagada" con el día y el banco. Si ya la pagaste y no sale, dale "Pagar" y pon la fecha: en la noche se confirma.'));
     const fila = (x, corta) => {
       const r = el('div', 'pg-r ' + x.est + (x.est === 'pendiente' && x.vence < hs && !x.v.prov ? ' venc' : ''));
       const izq = el('div', 'pg-i');
@@ -265,7 +278,7 @@
       const imp = el('div', 'pg-imp'); imp.append(el('b', null, $$(x.importe)), el('small', null, x.v.prov || x.v.cxp ? 'proveedor' : x.v.cargo ? 'cargo de Heineken' : 'con la nota de precios'));
       const der = el('div', 'pg-d');
       if (x.est === 'pendiente' && st.editando !== x.v.pedido) {
-        const b = el('button', 'pg-btn out', 'Marcar como pagado'); b.type = 'button'; b.addEventListener('click', () => { st.editando = x.v.pedido; pintar(); }); der.append(b);
+        const b = el('button', 'pg-btn pagar', 'Pagar'); b.title = 'Ya la pagaste: dale aquí y pon la fecha'; b.type = 'button'; b.addEventListener('click', () => { st.editando = x.v.pedido; pintar(); }); der.append(b);
       } else if (x.est === 'pendiente') {
         const f = el('form', 'pg-f'); const fe = el('input'); fe.type = 'date'; fe.value = hs; fe.setAttribute('aria-label', 'Fecha de pago');
         const im = el('input'); im.type = 'number'; im.step = '0.01'; im.value = String(x.importe || ''); im.setAttribute('aria-label', 'Importe pagado');
@@ -276,8 +289,7 @@
         f.addEventListener('submit', async (ev) => { ev.preventDefault(); ok.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.v.pedido, documento: x.v.cargo ? x.v.cargo.documento : '', importe: im.value, fecha_pago: fe.value, referencia: rf.value.trim(), nota: x.v.prov ? x.v.prov.proveedor + ' · ' + (x.v.prov.folio || '') : x.v.cxp ? x.v.cxp.proveedor + ' · ' + (x.v.cxp.concepto || '') : x.v.hei ? 'Heineken ' + (x.v.hei.concepto || '') + ' doc ' + x.v.hei.documento : 'Viaje ' + x.v.pedido } }); st.marcas[x.v.pedido] = { pedido: x.v.pedido, importe: Number(im.value), fecha_pago: fe.value, referencia: rf.value.trim() }; st.editando = null; pintar(); } catch (e) { msg.textContent = e.message; ok.disabled = false; } });
         der.append(f);
       } else {
-        const t = x.excel ? '✓ Pagado según la relación' : x.est === 'banco' ? '✓ Confirmado en el banco' : x.est === 'nobanco' ? '✗ Marcado pagado, NO aparece en el banco' : 'Marcado pagado el ' + fc(x.m.fecha_pago) + ' · falta confirmarlo en el banco';
-        der.append(el('span', 'pg-est', t));
+        der.append(estPill(x.est, x.excel ? 'Pagada según su relación' : null, x.pago, x.m, 'pagar', x.v.prov && x.v.prov.txt));
         if (x.est === 'marcado' || x.est === 'nobanco') { const u = el('button', 'pg-btn sec', 'Deshacer'); u.type = 'button'; u.addEventListener('click', async () => { u.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.v.pedido, anular: true } }); delete st.marcas[x.v.pedido]; pintar(); } catch (e) { u.disabled = false; alert(e.message); } }); der.append(u); }
       }
       r.append(izq, imp, der); return r;
@@ -303,7 +315,8 @@
     secProv(pProv);
     sec('Marcado pagado: no aparece en el banco', L.filter((x) => x.est === 'nobanco'));
     sec('Pagados, por confirmar con el banco', L.filter((x) => x.est === 'marcado'));
-    sec('Confirmados en el banco', L.filter((x) => x.est === 'banco'));
+    sec('Revisar: el folio aparece en el banco pero el importe no cuadra', L.filter((x) => x.est === 'revisar'));
+    sec('Pagadas (están en el banco)', L.filter((x) => x.est === 'banco'));
     if (!L.length) host.append(el('p', 'note', 'No hay viajes embarcados este mes.'));
   }
 
@@ -321,7 +334,7 @@
       const izq = el('div', 'pg-i'); izq.append(el('b', null, x.c.cadena + ' · ' + x.c.folio), el('span', null, (x.c.nota || '') + (x.c.programado ? ' · dicen que pagan el ' + fc(x.c.programado) : '')), el('small', null, 'Vence ' + fc(x.c.vence) + ((x.c.vence || '') < hs && x.est === 'pendiente' ? ' · vencida' : '')));
       const imp = el('div', 'pg-imp'); imp.append(el('b', null, $$(x.c.importe)), el('small', null, 'por cobrar'));
       const der = el('div', 'pg-d');
-      if (x.est === 'pendiente' && st.editando !== x.c.key) { const b = el('button', 'pg-btn out', 'Marcar como cobrado'); b.type = 'button'; b.addEventListener('click', () => { st.editando = x.c.key; pintar(); }); der.append(b); }
+      if (x.est === 'pendiente' && st.editando !== x.c.key) { const b = el('button', 'pg-btn pagar', 'Cobrar'); b.title = 'Ya la cobraste: dale aquí y pon la fecha'; b.type = 'button'; b.addEventListener('click', () => { st.editando = x.c.key; pintar(); }); der.append(b); }
       else if (x.est === 'pendiente') {
         const f = el('form', 'pg-f'); const fe = el('input'); fe.type = 'date'; fe.value = hs; const im = el('input'); im.type = 'number'; im.step = '0.01'; im.value = String(x.c.importe || '');
         const rf = el('input'); rf.type = 'text'; rf.placeholder = 'Referencia (opcional)'; const ok = el('button', 'pg-btn', 'Guardar'); ok.type = 'submit'; const no = el('button', 'pg-btn sec', 'Cancelar'); no.type = 'button'; no.addEventListener('click', () => { st.editando = null; pintar(); });
@@ -329,7 +342,7 @@
         f.addEventListener('submit', async (ev) => { ev.preventDefault(); ok.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.c.key, importe: im.value, fecha_pago: fe.value, referencia: rf.value.trim(), nota: x.c.cadena + ' · ' + x.c.folio } }); st.marcas[x.c.key] = { pedido: x.c.key, importe: Number(im.value), fecha_pago: fe.value }; st.editando = null; pintar(); } catch (e) { msg.textContent = e.message; ok.disabled = false; } });
         der.append(f);
       } else {
-        der.append(el('span', 'pg-est', x.c.estado === 'cobrado' ? '✓ Cobrada ' + (x.c.fechaCobro ? 'el ' + fc(x.c.fechaCobro) : '') + ' (tu archivo)' : x.est === 'banco' ? '✓ Depósito confirmado en el banco' : x.est === 'nobanco' ? '✗ Marcada cobrada, NO aparece el depósito' : 'Marcada cobrada el ' + fc(x.m.fecha_pago) + ' · falta confirmar el depósito'));
+        der.append(estPill(x.est, x.c.estado === 'cobrado' && !x.c.pago ? 'Cobrada según su archivo' : null, x.c.pago, x.m, 'cobrar', x.c.txt));
         if (x.est === 'marcado' || x.est === 'nobanco') { const u = el('button', 'pg-btn sec', 'Deshacer'); u.type = 'button'; u.addEventListener('click', async () => { u.disabled = true; try { await rpcA('admin_marcar_pago', { p_dato: { pedido: x.c.key, anular: true } }); delete st.marcas[x.c.key]; pintar(); } catch (e) { u.disabled = false; alert(e.message); } }); der.append(u); }
       }
       r.append(izq, imp, der); return r;
@@ -341,6 +354,29 @@
     sec('Cobradas, por confirmar con el banco', X.filter((x) => x.est === 'marcado'));
     sec('Cobradas (últimos 60 días)', X.filter((x) => x.est === 'banco'));
     if (!X.length) host.append(el('p', 'note', 'Todavía no hay saldos de cadenas.'));
+  }
+
+  /* ---------- Banco (Willy, 30-dic-2026): cada movimiento con lo que se ligó; lo que no tiene factura es lo que hay que revisar ---------- */
+  const TB = [['sinfactura', 'Sin factura (revisar)'], ['proveedor', 'Proveedores'], ['cadena', 'Cobros de cadenas'], ['heineken', 'Heineken'], ['ligado', 'Ligados'], ['efectivo', 'Efectivo de rutas'], ['nomina', 'Nómina'], ['tarjeta', 'Tarjeta y comisiones'], ['traspaso', 'Traspasos'], ['otro', 'Otros'], ['todos', 'Todos']];
+  function banco(host, C) {
+    const B = C.banco || { movs: [] }; const M = B.movs || [];
+    if (!M.length) { host.append(el('p', 'note', 'Todavía no hay movimientos del banco. Súbelos en "Subir archivos" (lunes y jueves).')); return; }
+    st.fb = st.fb || 'sinfactura'; st.bb = st.bb || '';
+    const cnt = (k) => M.filter((m) => (k === 'todos' || m.tipo === k) && (!st.bb || m.banco === st.bb)).length;
+    const ab = M.filter((m) => m.importe > 0).reduce((a, m) => a + m.importe, 0), ca = M.filter((m) => m.importe < 0).reduce((a, m) => a - m.importe, 0);
+    cifras(host, [['Movimientos', String(M.length), (B.fuentes || []).map((f) => f.banco + ' ' + (f.desde ? fc(f.desde) + '–' + fc(f.hasta) : '')).join(' · ')], ['Entró', $$(ab), 'abonos'], ['Salió', $$(ca), 'cargos'],
+      ['Sin factura', String(cnt('sinfactura')), 'pagos o cobros que no encontré en lo que subió Yadhel', cnt('sinfactura') ? 'bad' : 'ok']]);
+    host.append(el('p', 'note', 'Cada movimiento dice con qué factura se ligó. Los de "Sin factura" son los que hay que revisar: o falta la factura en la relación de Yadhel, o el concepto no trae el folio.'));
+    const bar = el('div', 'cn-tabs cn-sub');
+    TB.forEach(([k, t]) => { const n = cnt(k); if (!n && k !== st.fb) return; const b = el('button', null, t + ' · ' + n); b.type = 'button'; b.setAttribute('aria-pressed', String(st.fb === k)); b.addEventListener('click', () => { st.fb = k; pintar(); }); bar.append(b); });
+    const sb = el('select'); [['', 'Todos los bancos']].concat([...new Set(M.map((m) => m.banco))].map((b) => [b, b])).forEach(([k, t]) => { const o = el('option', null, t); o.value = k; sb.append(o); }); sb.value = st.bb; sb.addEventListener('change', () => { st.bb = sb.value; pintar(); });
+    bar.append(sb); host.append(bar);
+    const F = M.filter((m) => (st.fb === 'todos' || m.tipo === st.fb) && (!st.bb || m.banco === st.bb)).slice().reverse();
+    host.append(tabla([['Fecha'], ['Banco'], ['Concepto'], ['Importe', 'num'], ['Con qué se ligó']], F.map((m) => {
+      const imp = el('b', m.importe < 0 ? 'cn-neg' : 'cn-pos', (m.importe < 0 ? '−' : '+') + $$(Math.abs(m.importe)));
+      const lg = m.tipo === 'sinfactura' ? el('span', 'pg-bad', '⚠ Sin factura') : el('span', m.tipo === 'proveedor' || m.tipo === 'cadena' ? 'pg-ok' : null, m.txt || '—');
+      return { celdas: [fc(m.fecha) + (m.hora ? ' ' + m.hora : ''), m.banco, m.desc + (m.ref ? ' · ref ' + m.ref : ''), imp, lg] };
+    })));
   }
 
   /* ---------- Historial (nada se borra aunque salga de los Excel) ---------- */
@@ -364,39 +400,71 @@
   /* ---------- Subir archivos desde el admin (la encargada de banca): movimientos lunes y jueves, estados de cuenta el día 7 ---------- */
   const TIPOS = [['movimientos', 'Movimientos del banco', 'Lunes y jueves. Elige el banco y sube los movimientos de esa cuenta. Santander: CSV o el PDF de Consulta de movimientos. Azteca: Excel o PDF.'], ['edo_banco', 'Estado de cuenta del banco', 'El día 7 de cada mes, el PDF del mes anterior.'], ['edo_heineken', 'Estado de cuenta de Heineken', 'El PDF o Excel con los documentos pendientes.'], ['proveedores', 'Relación de proveedores', 'Tu Excel de la relación de proveedores, completo (cuenta la hoja más reciente). La nómina no se toma.'], ['facturas', 'Saldos de cadenas (OXXO, 3B, Bodega Aurrera)', 'Tus Excel de SALDO ADEUDO OXXO, SALDO ADEUDO 3B y SALDO BODEGA AURRERA, tal cual los llevas. Puedes subir los tres juntos.'], ['pagos', 'Comprobantes de pago', 'Pagos a Heineken y a proveedores.']];
   const leer64 = (file) => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => mal(new Error('No se pudo leer el archivo')); r.readAsDataURL(file); });
+  // (Willy, 30-dic-2026) subir archivos en tarjetas: una por banco y una por archivo, se sube con un solo toque
   function subir(host, C) {
-    const f = el('form', 'up-f');
-    const sel = el('select', 'cn-sel'); sel.setAttribute('aria-label', 'Qué archivo es'); TIPOS.forEach(([k, t]) => { const o = el('option', null, t); o.value = k; sel.append(o); });
-    const dm = new Date().getDate(); if (dm === 7) sel.value = 'edo_banco';
-    const ayuda = el('p', 'note'); const pon = () => { ayuda.textContent = (TIPOS.find((x) => x[0] === sel.value) || [])[2] || ''; }; sel.addEventListener('change', pon); pon();
-    // (Willy, 17-dic-2026) de qué banco son los movimientos
-    const ban = el('select', 'cn-sel'); ban.setAttribute('aria-label', 'De qué banco es'); [['', 'Elige el banco'], ['Santander', 'Santander'], ['Azteca', 'Banco Azteca'], ['Citibanamex', 'Citibanamex']].forEach(([k, t]) => { const o = el('option', null, t); o.value = k; ban.append(o); });
-    const verBan = () => { ban.hidden = sel.value !== 'movimientos'; ban.style.display = ban.hidden ? 'none' : ''; }; sel.addEventListener('change', verBan); verBan();
-    const inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.csv,.xlsx,.xls,.pdf,image/*';
-    const b = el('button', 'pg-btn', 'Subir'); b.type = 'submit'; const msg = el('p', 'note');
-    f.append(sel, ban, ayuda, inp, b, msg);
-    f.addEventListener('submit', async (ev) => {
-      ev.preventDefault(); const files = [...(inp.files || [])]; if (!files.length) { msg.textContent = 'Elige el archivo.'; return; }
-      if (sel.value === 'movimientos' && !ban.value) { msg.textContent = 'Elige de qué banco son los movimientos.'; return; }
-      b.disabled = true; let n = 0;
-      try { for (const file of files) { if (file.size > 10 * 1024 * 1024) throw new Error(file.name + ' pesa más de 10 MB.'); b.textContent = 'Subiendo ' + (n + 1) + ' de ' + files.length + '…'; await rpcA('subir_archivo', { p_tipo: sel.value, p_nombre: file.name, p_mime: file.type || '', p_contenido: await leer64(file), p_datos: sel.value === 'movimientos' ? { banco: ban.value } : {} }); n++; }
-        msg.textContent = 'Listo: ' + n + ' archivo' + (n > 1 ? 's' : '') + '. Esta noche se concilia.'; inp.value = ''; st.subidos = null; pintar(); }
-      catch (e) { msg.textContent = (n ? 'Se subieron ' + n + '. ' : '') + e.message; } finally { b.disabled = false; b.textContent = 'Subir'; }
-    });
-    host.append(el('h4', 'cn-h', 'Subir archivos'), f);
-    // lo que tocaba subir y lo subido (en vivo)
-    if (!st.subidos && !st.subCargando) { st.subCargando = true; rpcA('admin_archivos', { p_dias: 45 }).then((L) => { st.subidos = L || []; }).catch(() => { st.subidos = []; }).finally(() => { st.subCargando = false; pintar(); }); }
+    if (!st.subidos && !st.subCargando) { st.subCargando = true; rpcA('admin_archivos', { p_dias: 60 }).then((L) => { st.subidos = L || []; }).catch(() => { st.subidos = []; }).finally(() => { st.subCargando = false; pintar(); }); }
     const L = (st.subidos || []).filter((x) => x.tipo !== 'viaje_recibido');
-    const cal = el('div', 'vr-cal'); const hs = hoyISO();
+    const ult = (tipo, banco) => L.find((x) => x.tipo === tipo && (!banco || (x.datos && x.datos.banco) === banco));
+    const hs = hoyISO(); const dd = (f) => Math.round((new Date(hs + 'T12:00:00') - new Date(String(f).slice(0, 10) + 'T12:00:00')) / 864e5);
+    const cob = (C.depositos && C.depositos.cobertura) || {};
+    function tarjeta(o) {
+      const u = ult(o.tipo, o.banco); const dias = u ? dd(u.subido_en) : null;
+      const estado = !u ? ['falta', 'Nunca se ha subido'] : dias <= (o.cada || 99) ? ['ok', 'Subido ' + (dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : 'hace ' + dias + ' días')] : ['tarde', 'Último hace ' + dias + ' días'];
+      const c = el('div', 'up-c ' + estado[0] + (o.otro ? ' otro' : ''));
+      const top = el('div', 'up-top'); top.append(el('span', 'up-ic', o.ic || '📄'), el('div', 'up-t', null));
+      top.lastChild.append(el('b', null, o.titulo), el('small', null, o.cuando));
+      c.append(top);
+      const est = el('div', 'up-est'); est.append(el('span', 'up-dot'), el('span', null, estado[1]));
+      if (o.cubre) est.append(el('small', null, 'Movimientos al ' + fc(o.cubre)));
+      c.append(est);
+      if (u) c.append(el('small', 'up-nom', u.nombre + (u.subido_por ? ' · ' + u.subido_por : '')));
+      if (o.otro) c.append(el('small', 'up-nom', o.otro));
+      const inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = o.accept || '.csv,.xlsx,.xls,.pdf,image/*'; inp.hidden = true;
+      const b = el('button', 'up-b' + (o.otro ? ' sec' : ''), o.otro ? 'Subirlo yo' : 'Subir archivo'); b.type = 'button';
+      const msg = el('small', 'up-msg');
+      b.addEventListener('click', () => inp.click());
+      inp.addEventListener('change', async () => {
+        const files = [...(inp.files || [])]; if (!files.length) return; b.disabled = true; let n = 0;
+        try {
+          for (const file of files) { if (file.size > 10 * 1024 * 1024) throw new Error(file.name + ' pesa más de 10 MB.'); b.textContent = 'Subiendo ' + (n + 1) + ' de ' + files.length + '…'; await rpcA('subir_archivo', { p_tipo: o.tipo, p_nombre: file.name, p_mime: file.type || '', p_contenido: await leer64(file), p_datos: o.banco ? { banco: o.banco } : {} }); n++; }
+          st.subidos = null; st.upOk = o.titulo + ': ' + n + ' archivo' + (n > 1 ? 's' : '') + ' subido' + (n > 1 ? 's' : '') + '. Esta noche se concilia.'; pintar();
+        } catch (e) { msg.textContent = (n ? 'Se subieron ' + n + '. ' : '') + e.message; b.disabled = false; b.textContent = 'Subir archivo'; }
+      });
+      c.append(el('p', 'up-ay', o.ayuda), b, inp, msg);
+      return c;
+    }
+    if (st.upOk) { host.append(el('div', 'up-okmsg', '✓ ' + st.upOk)); st.upOk = null; }
+    // ¿qué toca hoy?
+    const wd = new Date(hs + 'T12:00:00').getDay(), md = new Date(hs + 'T12:00:00').getDate();
+    const toca = []; if (wd === 1 || wd === 4) toca.push('los movimientos de los 3 bancos'); if (md === 7) toca.push('los estados de cuenta del mes pasado');
+    host.append(el('div', 'up-hoy ' + (toca.length ? 'si' : 'no'), toca.length ? 'Hoy toca subir ' + toca.join(' y ') + '.' : 'Hoy no toca subir nada. Los movimientos van lunes y jueves; los estados de cuenta, el día 7.'));
+    host.append(el('h4', 'cn-h', 'Movimientos del banco · lunes y jueves'));
+    const g1 = el('div', 'up-g');
+    [['Santander', 'Santander', 'CSV o el PDF de "Consulta de movimientos".'], ['Azteca', 'Banco Azteca', 'Excel o PDF de movimientos.'], ['Citibanamex', 'Citibanamex', 'Excel, CSV o PDF de movimientos.']].forEach(([k, t, ay]) =>
+      g1.append(tarjeta({ tipo: 'movimientos', banco: k, titulo: t, cuando: 'Lunes y jueves', ic: '🏦', ayuda: ay, cada: 4, cubre: cob[k] })));
+    host.append(g1);
+    host.append(el('h4', 'cn-h', 'Cada mes y cuando llegue'));
+    const g2 = el('div', 'up-g');
+    g2.append(tarjeta({ tipo: 'edo_banco', titulo: 'Estados de cuenta', cuando: 'El día 7 de cada mes', ic: '📑', ayuda: 'El PDF del mes anterior de cada banco. Puedes subir los tres juntos.', cada: 31, accept: '.pdf' }));
+    g2.append(tarjeta({ tipo: 'edo_heineken', titulo: 'Estado de cuenta de Heineken', cuando: 'Cuando llegue', ic: '🍺', ayuda: 'El PDF o Excel con los documentos pendientes.' }));
+    g2.append(tarjeta({ tipo: 'pagos', titulo: 'Comprobantes de pago', cuando: 'Cuando pagues', ic: '🧾', ayuda: 'Pagos a Heineken y a proveedores.' }));
+    host.append(g2);
+    host.append(el('h4', 'cn-h', 'Lo que sube Yadhel'));
+    const g3 = el('div', 'up-g');
+    g3.append(tarjeta({ tipo: 'proveedores', titulo: 'Cuentas por pagar', cuando: 'Relación de proveedores', ic: '📤', ayuda: 'El Excel de la relación de proveedores, completo.', cada: 8, otro: 'Lo sube Yadhel en su página.', accept: '.xlsx,.xls,.csv' }));
+    g3.append(tarjeta({ tipo: 'facturas', titulo: 'Cuentas por cobrar', cuando: 'Saldos OXXO, 3B y Bodega Aurrera', ic: '📥', ayuda: 'Los Excel de SALDO ADEUDO OXXO, 3B y BODEGA AURRERA.', cada: 8, otro: 'Lo sube Yadhel en su página.', accept: '.xlsx,.xls,.csv' }));
+    host.append(g3);
+    // semanas: lo que tocaba y si se subió
+    const cal = el('div', 'vr-cal');
     for (let i = 28; i >= 0; i--) {
-      const f0 = masDias(hs, -i); if (f0 < '2026-12-17') continue; const d = new Date(f0 + 'T12:00:00'); const wd = d.getDay(); const md = d.getDate();
-      [[wd === 1 || wd === 4, 'movimientos', 'Movimientos'], [md === 7, 'edo_banco', 'Estados de cuenta']].forEach(([si, tipo, txt]) => {
+      const f0 = masDias(hs, -i); if (f0 < '2026-12-17') continue; const d = new Date(f0 + 'T12:00:00'); const w = d.getDay(); const m = d.getDate();
+      [[w === 1 || w === 4, 'movimientos', 'Movimientos'], [m === 7, 'edo_banco', 'Estados de cuenta']].forEach(([si, tipo, txt]) => {
         if (!si) return; const ok = L.some((x) => x.tipo === tipo && (x.subido_en || '').slice(0, 10) >= f0 && (x.subido_en || '').slice(0, 10) <= masDias(f0, 1));
         const c = el('div', ok ? 'ok' : f0 === hs ? 'hoy' : 'no'); c.append(el('b', null, fc(f0)), el('br'), document.createTextNode(txt + (ok ? ' ✓' : f0 === hs ? ' · hoy' : ' · falta'))); cal.append(c);
       });
     }
-    host.append(el('h4', 'cn-h', 'Lo que toca subir'), cal);
-    if (L.length) { const N = Object.fromEntries(TIPOS.map((x) => [x[0], x[1]])); host.append(el('h4', 'cn-h', 'Subidos'), tabla([['Cuándo'], ['Quién'], ['Qué'], ['Archivo']], L.slice(0, 30).map((x) => ({ celdas: [fc(x.subido_en), x.subido_por || '', (N[x.tipo] || x.tipo) + (x.datos && x.datos.banco ? ' · ' + x.datos.banco : ''), x.nombre || ''] })))); }
+    if (cal.children.length) { const dt = el('details', 'up-det'); dt.append(el('summary', null, 'Lo que tocaba subir estas semanas'), cal); host.append(dt); }
+    if (L.length) { const N = Object.fromEntries(TIPOS.map((x) => [x[0], x[1]])); const dt = el('details', 'up-det'); dt.append(el('summary', null, 'Todos los archivos subidos (' + L.length + ')'), tabla([['Cuándo'], ['Quién'], ['Qué'], ['Archivo']], L.slice(0, 40).map((x) => ({ celdas: [fc(x.subido_en), x.subido_por || '', (N[x.tipo] || x.tipo) + (x.datos && x.datos.banco ? ' · ' + x.datos.banco : ''), x.nombre || ''] })))); host.append(dt); }
   }
 
   let hostG = null;
@@ -405,12 +473,12 @@
     const C = datos();
     if (!C) { host.append(el('p', 'note', 'La conciliación aparece después de la corrida de la noche.')); return; }
     const tabs = el('div', 'cn-tabs');
-    [['calendario', 'Calendario'], ['pagar', 'Por pagar'], ['cobrar', 'Por cobrar'], ['viajes', 'Viajes Heineken'], ['depositos', 'Depósitos de rutas'], ['gv', 'Gasto variable'], ['historial', 'Historial'], ['subir', 'Subir archivos']].forEach(([k, t]) => {
+    [['pagar', 'Por pagar'], ['cobrar', 'Por cobrar'], ['banco', 'Banco'], ['viajes', 'Viajes Heineken'], ['depositos', 'Depósitos de rutas'], ['calendario', 'Calendario'], ['gv', 'Gasto variable'], ['historial', 'Historial'], ['subir', 'Subir archivos']].forEach(([k, t]) => {
       const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(st.tab === k)); b.addEventListener('click', () => { st.tab = k; pintar(); }); tabs.append(b);
     });
     host.append(tabs, el('p', 'note', 'Datos al ' + fc(C.corte) + (C.depositos && C.depositos.cobertura ? ' · Bancos: ' + Object.entries(C.depositos.cobertura).map(([b, f]) => b + ' ' + (f ? 'al ' + fc(f) : 'falta')).join(', ') : '')));
     const cuerpo = el('div', 'cn-cuerpo'); host.append(cuerpo);
-    if (st.tab === 'gv') { if (window.CPN_GV) window.CPN_GV(cuerpo, pintar); else cuerpo.append(el('p', 'note', 'Cargando…')); } else if (st.tab === 'calendario') calendario(cuerpo, C); else if (st.tab === 'pagar') porPagar(cuerpo, C); else if (st.tab === 'cobrar') porCobrar(cuerpo, C); else if (st.tab === 'historial') historial(cuerpo, C); else if (st.tab === 'subir') subir(cuerpo, C); else if (st.tab === 'viajes') viajes(cuerpo, C); else if (st.tab === 'depositos') depositos(cuerpo, C); else archivos(cuerpo, C);
+    if (st.tab === 'gv') { if (window.CPN_GV) window.CPN_GV(cuerpo, pintar); else cuerpo.append(el('p', 'note', 'Cargando…')); } else if (st.tab === 'calendario') calendario(cuerpo, C); else if (st.tab === 'pagar') porPagar(cuerpo, C); else if (st.tab === 'banco') banco(cuerpo, C); else if (st.tab === 'cobrar') porCobrar(cuerpo, C); else if (st.tab === 'historial') historial(cuerpo, C); else if (st.tab === 'subir') subir(cuerpo, C); else if (st.tab === 'viajes') viajes(cuerpo, C); else if (st.tab === 'depositos') depositos(cuerpo, C); else archivos(cuerpo, C);
     if ((C.avisos || []).length) { const ul = el('ul', 'cn-avisos'); C.avisos.forEach((a) => ul.append(el('li', null, a))); host.append(el('h4', 'cn-h', 'Avisos de la corrida'), ul); }
   }
   window.dash.draw('conciTodo', (host) => { hostG = host; pintar(); });

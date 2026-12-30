@@ -80,6 +80,15 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .pp-resp label.pp-chk input{width:26px;height:26px;padding:0;flex:none}
 .pp-resp label,.eq-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--color-fg-muted)}
 .pp-resp textarea,.pp-resp input,.eq-form input,.eq-form textarea,.eq-form select,.eq-sel,.eq-acc input{font:inherit;font-size:16px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
+/* (Willy, 30-dic-2026) página de Yadhel */
+.yd-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:10px}
+.yd-c{display:grid;gap:8px;align-content:start;border:1px solid var(--color-border);border-top:5px solid #C0392B;border-radius:14px;padding:14px 16px}
+.yd-c.ok{border-top-color:#1F9D57}.yd-c.tarde{border-top-color:#E08A1E}
+.yd-h{display:flex;gap:10px;align-items:center}.yd-h div{display:grid}.yd-h b{font-size:17px;color:inherit}.yd-c b{color:inherit}.yd-h small{color:var(--color-fg-muted);font-size:12.5px}.yd-ic{font-size:26px}
+.yd-est{margin:0;font-weight:600;font-size:13.5px;color:#e5484d;overflow-wrap:anywhere}.yd-c.ok .yd-est{color:#30a46c}.yd-c.tarde .yd-est{color:#E9B949}
+.yd-b{border:none;background:#1F9D57;color:#fff;font:inherit;font-weight:700;border-radius:10px;padding:12px 16px;cursor:pointer;width:100%}.yd-b:disabled{opacity:.6}
+.yd-ok{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:#1F9D57;color:#fff;font-weight:600}
+.yd-det>summary{cursor:pointer;font-weight:700;font-size:15px;padding:2px 0}.yd-det[open]>summary{margin-bottom:8px}
 .pp-btn{font:inherit;font-size:15px;font-weight:600;border:0;border-radius:12px;padding:12px 16px;background:var(--g,#0E5A33);color:#fff;cursor:pointer}
 .pp-btn:disabled{opacity:.5;cursor:default}
 .pp-err{margin:0;color:var(--color-bad);font-size:13px}
@@ -944,6 +953,27 @@ button.cm-d{cursor:pointer}button.cm-d:hover{background:color-mix(in srgb,var(--
 #v-conciliacion .pg-btn{border-radius:8px;min-height:38px;padding:8px 16px;background:#1a7a43}
 #v-conciliacion .pg-btn.sec{background:transparent;color:var(--color-fg);border:1px solid var(--color-border-line)}
 #v-conciliacion .pg-btn.out{background:transparent;color:var(--color-fg);border:1px solid var(--color-border-line)}#v-conciliacion .pg-btn.out:hover{background:color-mix(in srgb,var(--color-fg) 8%,transparent)}#v-conciliacion .pg-btn:not(.sec):not(.out){background:#2F6FD0}#v-conciliacion .pg-r.marcado{border-left-color:#E08A1E}#v-conciliacion .pg-r.marcado .pg-est{color:#E08A1E}
+/* (Willy, 30-dic-2026) subir archivos en tarjetas */
+.up-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:8px}
+.up-c{display:grid;gap:8px;align-content:start;border:1px solid var(--color-border-line,var(--color-border));border-top:4px solid #C0392B;border-radius:14px;padding:14px 16px;background:color-mix(in srgb,var(--color-fg) 3%,transparent)}
+.up-c.ok{border-top-color:#1F9D57}.up-c.tarde{border-top-color:#E08A1E}.up-c.otro{border-top-color:#2F6FD0}
+.up-top{display:flex;gap:10px;align-items:center}.up-ic{font-size:24px;line-height:1}.up-t{display:grid}.up-t b{font-size:16px}.up-t small,.up-nom,.up-ay{color:var(--color-fg-muted);font-size:12.5px;margin:0}
+.up-est{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-weight:600;font-size:13.5px}.up-est small{flex-basis:100%;padding-left:15px;font-weight:400;color:var(--color-fg-muted)}
+#v-conciliacion .cn-tabs:not(.cn-sub){flex-wrap:wrap;row-gap:4px}
+.up-dot{width:9px;height:9px;border-radius:50%;background:#C0392B}.up-c.ok .up-dot{background:#1F9D57}.up-c.tarde .up-dot{background:#E08A1E}
+.up-nom{overflow-wrap:anywhere}
+.up-b{border:none;background:#1F9D57;color:#fff;font:inherit;font-weight:700;border-radius:10px;padding:11px 16px;cursor:pointer;width:100%}.up-b:hover{filter:brightness(1.1)}.up-b:disabled{opacity:.6}
+.up-b.sec{background:transparent;color:var(--color-fg);border:1px solid var(--color-border-line,var(--color-border));font-weight:500}
+.up-msg{color:#e5484d}.up-hoy{border-radius:12px;padding:12px 16px;font-weight:600;margin:4px 0 6px}.up-hoy.si{background:color-mix(in srgb,#E08A1E 16%,transparent);color:#E9B949}.up-hoy.no{background:color-mix(in srgb,var(--color-fg) 6%,transparent);color:var(--color-fg-muted);font-weight:400}
+.up-okmsg{border-radius:12px;padding:12px 16px;background:#1F9D57;color:#fff;font-weight:600;margin-bottom:8px}
+.up-det{margin-top:14px;border-top:1px solid var(--color-border-line,var(--color-border));padding-top:10px}.up-det summary{cursor:pointer;font-weight:600;padding:6px 0}.up-det .vr-cal,.up-det table{margin-top:8px}
+/* (Willy, 30-dic-2026) estado de cada factura */
+.pg-st{display:grid;gap:3px;justify-items:end;text-align:right;max-width:340px}.pg-st small{color:var(--color-fg-muted);font-size:12px}
+.pg-ok,.pg-bad,.pg-wait{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:13px;border-radius:999px;padding:5px 12px;white-space:nowrap}
+.pg-ok{background:#1F9D57;color:#fff}.pg-bad{background:color-mix(in srgb,#C0392B 18%,transparent);color:#e5484d}.pg-wait{background:color-mix(in srgb,#E08A1E 18%,transparent);color:#E9B949}
+td .pg-ok,td .pg-bad{font-size:12px;padding:3px 10px;white-space:normal}
+#v-conciliacion .pg-btn.pagar,.pg-btn.pagar{background:transparent;color:#E9B949;border:1.5px solid #E08A1E;font-weight:700;min-width:96px}#v-conciliacion .pg-btn.pagar:hover{background:color-mix(in srgb,#E08A1E 14%,transparent)}
+#v-conciliacion .pg-r.revisar{border-left-color:#C0392B}.cn-neg{color:#e5484d}.cn-pos{color:#30a46c}.cn-sub{flex-wrap:wrap;margin:6px 0 10px}.cn-sub select{margin-left:auto}
 #v-conciliacion .pg-est{color:var(--color-fg-muted)}#v-conciliacion .pg-r.banco .pg-est{color:var(--t-ok)}#v-conciliacion .pg-r.nobanco .pg-est{color:var(--t-bad)}
 .pg-g{display:flex;align-items:baseline;gap:10px;width:100%;font:inherit;color:inherit;text-align:left;background:none;border:0;border-bottom:1px solid var(--color-border-line);padding:13px 0;min-height:46px;cursor:pointer}
 .pg-g::before{content:"";width:7px;height:7px;border-right:1.8px solid;border-bottom:1.8px solid;transform:rotate(-45deg);margin:0 4px 1px 2px;flex:none;transition:transform .16s ease-out}.pg-g[aria-expanded="true"]::before{transform:rotate(45deg)}
@@ -2441,7 +2471,7 @@ dash.calc('alertas', {
 <script src="mercado.js?v=86"></script>
 <script src="supervision.js?v=1"></script>
 <script src="gvconc.js?v=2"></script>
-<script src="conciliacion.js?v=14"></script>
+<script src="conciliacion.js?v=16"></script>
 <script src="cierre.js?v=166"></script>
 <script src="inventarios.js?v=94"></script>
 <script src="buscador.js?v=2"></script>
@@ -2459,7 +2489,7 @@ dash.calc('alertas', {
 <script src="mapa-real.js"></script>
 <script src="recorridos.js?v=112"></script>
 <script src="chequeo.js?v=2"></script>
-<script src="persona.js?v=122"></script>
+<script src="persona.js?v=123"></script>
 <script src="app.js?v=95"></script>
 </body>
 </html>

@@ -812,8 +812,38 @@
     const w = el('div', 'vr');
     const hoyD = new Date(Date.now() - 6 * 3600e3); const ds = hoyD.getUTCDay(); const dm = hoyD.getUTCDate();
     const toca = [ds === 1 || ds === 4 ? 'los movimientos del banco' : null, dm === 7 ? 'los estados de cuenta del mes' : null].filter(Boolean);
-    const caja = el('section', 'card');
-    caja.append(el('h3', null, 'Subir archivos'), el('p', 'pp-res', toca.length ? 'Hoy toca subir ' + toca.join(' y ') + '.' : 'Hoy no toca subir nada fijo. Los movimientos del banco van lunes y jueves; los estados de cuenta, el día 7.'));
+    // (Willy, 30-dic-2026) Yadhel: dos tarjetas grandes, cuentas por pagar y por cobrar; lo demás va en "Otro archivo"
+    const top = el('section', 'card yd-top');
+    top.append(el('h3', null, 'Tus archivos de la semana'), el('p', 'pp-mia', 'Sube tus Excel tal cual los llevas. En la noche cruzo cada factura con los movimientos del banco y en la conciliación sale en verde la que ya se pagó o cobró.'));
+    const gT = el('div', 'yd-g'); top.append(gT); w.append(top);
+    const ydMsg = el('p', 'yd-ok'); ydMsg.hidden = true; top.append(ydMsg);
+    const TARJ = [
+      { tipo: 'proveedores', titulo: 'Cuentas por pagar', sub: 'Relación de proveedores', ic: '📤', ayuda: 'Tu Excel de la relación de proveedores completo. La nómina no se toma.' },
+      { tipo: 'facturas', titulo: 'Cuentas por cobrar', sub: 'Saldos OXXO, 3B y Bodega Aurrera', ic: '📥', ayuda: 'Tus Excel de SALDO ADEUDO OXXO, 3B y BODEGA AURRERA. Puedes subir los tres juntos.' }];
+    const pintaTarj = (L) => {
+      gT.replaceChildren();
+      TARJ.forEach((o) => {
+        const u = (L || []).find((x) => x.tipo === o.tipo); const dd = u ? Math.round((hoyD - new Date(u.subido_en)) / 864e5) : null;
+        const cls = !u ? 'no' : dd <= 7 ? 'ok' : 'tarde';
+        const c = el('div', 'yd-c ' + cls); const h = el('div', 'yd-h'); const tt = el('div'); tt.append(el('b', null, o.titulo), el('small', null, o.sub)); h.append(el('span', 'yd-ic', o.ic), tt); c.append(h);
+        c.append(el('p', 'yd-est', !u ? '● Todavía no lo subes' : '● Subido ' + (dd <= 0 ? 'hoy' : dd === 1 ? 'ayer' : 'hace ' + dd + ' días') + ' · ' + u.nombre));
+        c.append(el('p', 'pp-mia', o.ayuda));
+        const inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.xlsx,.xls,.csv'; inp.hidden = true;
+        const b = el('button', 'yd-b', u ? 'Subir la nueva versión' : 'Subir Excel'); b.type = 'button'; const er = el('p', 'pp-err');
+        b.addEventListener('click', () => inp.click());
+        inp.addEventListener('change', async () => {
+          const files = [...(inp.files || [])]; if (!files.length) return; b.disabled = true; let n = 0;
+          try {
+            for (const file of files) { if (file.size > 10 * 1024 * 1024) throw new Error(file.name + ' es muy grande (máximo 10 MB).'); b.textContent = 'Subiendo ' + (n + 1) + ' de ' + files.length + '…'; await rpc('subir_archivo', { p_clave: clave(), p_tipo: o.tipo, p_nombre: file.name, p_mime: file.type || '', p_contenido: await leerB64(file), p_datos: {} }); n++; }
+            ydMsg.hidden = false; ydMsg.textContent = '✓ ' + o.titulo + ': ' + (n > 1 ? n + ' archivos subidos' : 'archivo subido') + '. Esta noche se cruza con el banco.'; await pintaHist();
+          } catch (e) { er.textContent = (n ? 'Se subieron ' + n + '. ' : '') + e.message; b.disabled = false; b.textContent = 'Subir Excel'; }
+        });
+        c.append(b, inp, er); gT.append(c);
+      });
+    };
+    pintaTarj([]);
+    const caja = el('details', 'card yd-det');
+    caja.append(el('summary', null, 'Otro archivo (Heineken, comprobantes, banco)'), el('p', 'pp-mia', toca.length ? 'Hoy toca subir ' + toca.join(' y ') + '.' : 'Los movimientos del banco van lunes y jueves; los estados de cuenta, el día 7.'));
     const f = el('form', 'vr-form');
     const sel = el('select'); sel.setAttribute('aria-label', 'Qué archivo es'); TIPOS_CONT.forEach(([k, t]) => { const o = el('option', null, t); o.value = k; sel.append(o); });
     if (dm === 7) sel.value = 'edo_banco';
@@ -826,7 +856,7 @@
     const msg = el('p', 'pp-mia'); const b = el('button', 'pp-btn', 'Subir'); b.type = 'submit';
     f.append(sel, ban, ayuda, lab, b, msg); caja.append(f); w.append(caja);
     // (Willy, 17-dic-2026) cuentas por pagar que captura la contadora (la nómina no va: es variable)
-    const cx = el('section', 'card'); cx.append(el('h3', null, 'Cuentas por pagar'), el('p', 'pp-mia', 'Captura aquí lo que hay que pagar (proveedores, servicios, impuestos, créditos). La nómina no va. La encargada de banca lo verá en su lista para marcarlo como pagado.'));
+    const cx = el('details', 'card yd-det'); cx.append(el('summary', null, 'Capturar a mano una cuenta por pagar'), el('p', 'pp-mia', 'Captura aquí lo que hay que pagar (proveedores, servicios, impuestos, créditos). La nómina no va. La encargada de banca lo verá en su lista para marcarlo como pagado.'));
     const fx = el('form', 'vr-form'); const g = el('div', 'vr-grid2');
     const campo = (lbl, inp) => { const l = el('label', 'vr-campo'); l.append(el('span', null, lbl), inp); return l; };
     const iPr = el('input'); iPr.type = 'text'; iPr.placeholder = 'Proveedor';
@@ -863,13 +893,13 @@
         [iPr, iCo, iIm, iVe, iFa].forEach((x) => { x.value = ''; }); await pintaHist();
       } catch (e) { mx.textContent = e.message; } finally { bx.disabled = false; }
     });
-    w.append(cx, pg); pintaPagadas();
+    w.append(pg, cx); pintaPagadas();
     const hist = el('section', 'card'); w.append(hist);
     const pintaHist = async () => {
       hist.replaceChildren(el('h3', null, 'Lo que ya subiste'));
       let L = [];
       try { L = await rpc('mis_archivos', { p_clave: clave() }); } catch (e) { hist.append(el('p', 'pp-err', e.message)); return; }
-      pintaCxp(L); L = L.filter((x) => x.tipo !== 'cxp');
+      pintaCxp(L); pintaTarj(L); L = L.filter((x) => x.tipo !== 'cxp');
       // calendario: lunes y jueves (movimientos) y día 7 (estados de cuenta), últimas 4 semanas
       const cal = el('div', 'vr-cal'); const hoyS = hoyD.toISOString().slice(0, 10);
       for (let i = 28; i >= 0; i--) {
@@ -882,7 +912,7 @@
           const c = el('div', ok ? 'ok' : iso === hoyS ? 'hoy' : 'no'); c.append(el('b', null, dia(iso)), el('br'), document.createTextNode(txt + (ok ? ' ✓' : iso === hoyS ? ' · hoy' : ' · falta'))); cal.append(c);
         });
       }
-      hist.append(cal);
+      // (Willy, 30-dic-2026) los movimientos del banco los sube la encargada de banca: ya no se le muestra a Yadhel ese calendario
       const N = Object.fromEntries(TIPOS_CONT.map((x) => [x[0], x[1]]));
       if (!L.length) { hist.append(el('p', 'pp-mia', 'Todavía no has subido ninguno.')); return; }
       const ul = el('ul', 'pp-ult'); L.slice(0, 20).forEach((x) => ul.append(el('li', null, hora(x.subido_en) + ' · ' + (N[x.tipo] || x.tipo) + ' · ' + x.nombre))); hist.append(ul);

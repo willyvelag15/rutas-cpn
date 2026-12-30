@@ -117,29 +117,7 @@
         rep.replaceChildren();
         if (P) window.CPN_INVREP.render(rep, P, { archivo: x.nombre + ' (subido ' + cuandoR(x.subido_en) + ')', cuando: Date.parse(x.subido_en), porClave: A.porClave, nombres: A.nombres });
         else rep.append(el('p', 'note', 'Falta la venta diaria: aparece con la actualización de la noche.'));
-        // Cajas día por día (Willy, 18-dic-2026: "solo quiero ver por día y ver cómo se mueven las cajas")
-        mov.append(el('p', 'note', 'Leyendo los inventarios de los otros días…'));
-        const D = L.slice(0, 10).reverse();   // del más viejo al más nuevo
-        const R = await Promise.all(D.map((y) => leerInv(y).catch(() => ({ porClave: {}, nombres: {} }))));
-        const nom = {}; R.forEach((r) => Object.assign(nom, r.nombres)); (P && P.invRep || []).forEach((r) => { if (!nom[r.clave]) nom[r.clave] = r.producto; });
-        const ks = new Set(); R.forEach((r) => Object.keys(r.porClave).forEach((k) => ks.add(k)));
-        const last = R.length - 1;
-        let F = [...ks].map((k) => ({ k, p: nom[k] || k, v: R.map((r) => r.porClave[k] || 0) })).filter((r) => r.v.some((v) => v));
-        if (st.q) F = F.filter((r) => String(r.p).toLowerCase().includes(st.q) || r.k.includes(st.q));
-        F.sort((m, n) => n.v[last] - m.v[last]);
-        mov.replaceChildren(el('h4', null, 'Cómo se mueven las cajas, día por día'),
-          el('p', 'note', 'Cajas en almacén de cada producto en cada inventario que subieron (del más viejo al más nuevo). Rojo = bajó contra el inventario anterior; verde = subió (llegó viaje).'));
-        const tw = el('div', 'tblwrap'); const t = el('table', 'cpn-t'); const h = el('tr');
-        h.append(el('th', null, 'Producto'));
-        D.forEach((y) => h.append(el('th', 'num', fd(y.subido_en))));
-        t.append(el('thead')); t.tHead.append(h); const tb = el('tbody');
-        const tot = R.map((_, i) => F.reduce((s2, r) => s2 + r.v[i], 0));
-        [{ p: 'TOTAL CAJAS', v: tot, b: true }].concat(F).forEach((r) => {
-          const tr = el('tr'); const c0 = el('td', null, r.p); if (r.b) c0.style.fontWeight = '700'; tr.append(c0);
-          r.v.forEach((v, i) => { const td = el('td', 'num', n0(v)); if (r.b) td.style.fontWeight = '700'; if (i > 0 && v !== r.v[i - 1]) { td.style.color = v < r.v[i - 1] ? '#e5484d' : '#30a46c'; td.title = (v > r.v[i - 1] ? '+' : '') + n0(v - r.v[i - 1]) + ' contra el anterior'; } tr.append(td); });
-          tb.append(tr);
-        });
-        t.append(tb); tw.append(t); mov.append(tw);
+        // 29-dic-2026: Willy pidió quitar la tabla 'Cómo se mueven las cajas, día por día'.
       } catch (err) { rep.replaceChildren(el('p', 'note', 'No se pudo leer el inventario: ' + err.message)); }
     }).catch((err) => { box.replaceChildren(el('p', 'note', 'No se pudo leer la lista de inventarios: ' + err.message)); });
     return w;

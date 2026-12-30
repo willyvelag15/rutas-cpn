@@ -4,14 +4,15 @@
    y lo cruza con Motum (que se haya hecho en el CEDIS y antes de salir). */
 (function () {
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  // (Willy, 30-dic-2026) orden de la revisión: primero niveles con el motor APAGADO y frío; el tablero (motor encendido) va al final
   const FOTOS = [
-    ['placa', 'Placa o número económico', 'Toma la placa de enfrente completa, que se lea.'],
-    ['tablero', 'Tablero', 'Con el motor encendido: que se vea el kilometraje y los testigos.'],
-    ['aceite', 'Aceite', 'Saca la bayoneta, límpiala, métela, sácala y toma la foto con la punta y las marcas a la vista.'],
-    ['anticongelante', 'Anticongelante', 'Con el motor frío: el depósito con las marcas MIN y MAX.'],
+    ['placa', 'Placa o número económico', 'Con el motor apagado. Toma la placa de enfrente completa, que se lea.'],
+    ['aceite', 'Aceite', 'Motor APAGADO. Saca la bayoneta, límpiala, métela, sácala y toma la foto con la punta y las marcas a la vista.'],
+    ['anticongelante', 'Anticongelante', 'Motor APAGADO y frío: el depósito con las marcas MIN y MAX.'],
     ['llantas_chofer', 'Llantas lado chofer', 'Párate a 2 metros, que se vean completas las llantas de ese lado.'],
     ['llantas_copiloto', 'Llantas lado copiloto', 'Párate a 2 metros, que se vean completas las llantas de ese lado.'],
-    ['cabina', 'Cabina', 'Desde la puerta del chofer: asientos, piso y tablero.']
+    ['cabina', 'Cabina', 'Desde la puerta del chofer: asientos, piso y tablero.'],
+    ['tablero', 'Tablero (ya con el motor encendido)', 'Hasta ahora enciende el motor: que se vea el kilometraje y los testigos.']
   ];
   const PREG = [['frenos', '¿Frenos bien?'], ['claxon', '¿Claxon funciona?'], ['luces', '¿Luces y direccionales funcionan?'], ['espejos', '¿Espejos completos?']];
   const TIPOS = ['Llanta', 'Aceite', 'Luz', 'Frenos', 'Golpe', 'Otro'];
@@ -59,7 +60,7 @@
     const guarda = () => ls.set('st', S);
 
     if (!S) {
-      const d = el('div', 'chq-pend'); d.append(el('b', null, 'Todavía no haces el chequeo de hoy'), el('p', 'pp-mia', 'Hazlo en el CEDIS, antes de salir. Son 7 fotos con la cámara, 4 preguntas y, si algo falla, repórtalo. Te toma unos 4 minutos.'));
+      const d = el('div', 'chq-pend'); d.append(el('b', null, 'Todavía no haces el chequeo de hoy'), el('p', 'pp-mia', 'Hazlo en el CEDIS, antes de salir. Primero revisa niveles con el motor apagado; el motor se enciende hasta la última foto. Son 7 fotos con la cámara, 4 preguntas y, si algo falla, repórtalo. Te toma unos 4 minutos.'));
       const b = el('button', 'chq-btn pri', 'Empezar chequeo'); b.type = 'button';
       const err = el('p', 'chq-err');
       b.addEventListener('click', async () => {
@@ -75,7 +76,7 @@
 
     box.replaceChildren();
     if (S.sinUbic) box.append(el('p', 'chq-err', 'No se pudo tomar tu ubicación. Activa la ubicación del teléfono para esta página.'));
-    box.append(el('h4', 'chq-h', '1. Fotos (solo con la cámara)'));
+    box.append(el('h4', 'chq-h', '1. Fotos en este orden (solo con la cámara; el motor se enciende hasta la última)'));
     const tomaFoto = (punto, onOk) => {
       const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
       inp.addEventListener('change', async () => {
@@ -87,17 +88,20 @@
       inp.click();
     };
     const msg = el('p', 'chq-err'); const alertaEn = (t) => { msg.textContent = t; };
-    FOTOS.forEach(([k, t, ins]) => {
+    const botonesF = [];
+    const bloquea = () => botonesF.forEach((b, i) => { const prev = i === 0 || S.fotos[FOTOS[i - 1][0]]; if (b.textContent !== 'Subiendo…') b.disabled = !prev; b.title = prev ? '' : 'Primero toma la foto anterior'; });
+    FOTOS.forEach(([k, t, ins], idx) => {
       const f = el('div', 'chq-f' + (S.fotos[k] ? ' hecha' : ''));
       const th = el('div', 'chq-th', S.fotos[k] ? '✓' : '📷');
       const tx = el('div'); tx.append(el('b', null, t), el('small', null, ins));
       const b = el('button', 'chq-btn', S.fotos[k] ? 'Tomar otra vez' : 'Tomar foto'); b.type = 'button';
       b.addEventListener('click', () => { b.disabled = true; b.textContent = 'Subiendo…'; tomaFoto(k, (b64, vieja) => {
         S.fotos[k] = 'subida'; if (vieja) { S.viejas = Array.from(new Set((S.viejas || []).concat(k))); } guarda();
-        const im = el('img', 'chq-th'); im.src = b64; th.replaceWith(im); f.classList.add('hecha'); b.disabled = false; b.textContent = 'Tomar otra vez'; pintaEnviar();
+        const im = el('img', 'chq-th'); im.src = b64; th.replaceWith(im); f.classList.add('hecha'); b.disabled = false; b.textContent = 'Tomar otra vez'; bloquea(); pintaEnviar();
       }); setTimeout(() => { if (b.textContent === 'Subiendo…' && !S.fotos[k]) { b.disabled = false; b.textContent = 'Tomar foto'; } }, 15000); });
-      tx.append(b); f.append(th, tx); box.append(f);
+      botonesF.push(b); tx.append(b); f.append(th, tx); box.append(f);
     });
+    bloquea();
 
     box.append(el('h4', 'chq-h', '2. Preguntas'));
     PREG.forEach(([k, t]) => {

@@ -54,12 +54,12 @@
     const c = el('div', 'cn-paso ' + (est === 'ok' || est === true ? 'cn-v' : est === 'dif' || est === 'vencido' ? 'cn-r' : est === 'na' ? 'cn-na' : 'cn-n'));
     c.append(el('b', null, (est === 'ok' || est === true ? '✓ ' : est === 'dif' || est === 'vencido' ? '✗ ' : est === 'na' ? '– ' : '… ') + txt)); if (sub) c.append(el('small', null, sub)); return c;
   }
-  function detalleViaje(v) {
+  function detalleViaje(v, vivo) {
     const w = el('div', 'cn-dv');
     const p = el('div', 'cn-pasos');
     p.append(pasoChip('Programado', true, 'pedido ' + v.pedido + (v.fechaPlan ? ' · ' + fc(v.fechaPlan) : '')));
     p.append(pasoChip('Embarcado', true, fc(v.fechaReal) + (v.entrega ? ' · entrega ' + v.entrega : '')));
-    p.append(pasoChip('Recibido en almacén', v.pasos.recibido, v.recibido ? (v.recibido.almacen || '') + ' · ' + (v.recibido.por || '') + ' · ' + fc(v.recibido.en) + (v.recibido.archivo ? ' · con archivo' : '') : v.pasos.recibido === 'na' ? 'llegó antes de que almacén capturara en la página' : 'sin capturar'));
+    p.append(pasoChip('Recibido en almacén', v.pasos.recibido, v.recibido ? (v.recibido.almacen || '') + ' · ' + (v.recibido.por || '') + ' · ' + fc(v.recibido.en) + (v.recibido.archivo ? ' · con archivo' : '') + (v.recibido.falta ? ' · falta ' + v.recibido.falta : '') : vivo ? vivo + ' · se cruza esta noche' : v.pasos.recibido === 'na' ? 'llegó antes de que almacén capturara en la página' : 'sin capturar'));
     p.append(pasoChip('Cargo de Heineken', v.pasos.cargo, v.cargo ? 'doc ' + v.cargo.documento + ' · ' + $$(v.cargo.importe) + ' · vence ' + fc(v.cargo.vence) : v.cobradoHei ? 'ya no está en el aviso de veto' : 'no aparece todavía'));
     p.append(pasoChip('Pagado', v.pasos.pagado === 'nobanco' ? 'dif' : v.pasos.pagado, v.pasos.pagado === 'ok' ? (v.cobradoHei ? 'Heineken ya lo cobró (no está en el aviso del ' + fc(v.cobradoHei) + ')' : 'confirmado en el banco') : v.pasos.pagado === 'nobanco' ? 'marcado pagado, no aparece en el banco' : v.pasos.pagado === 'marcado' ? 'marcado pagado, falta el banco' : v.pasos.pagado === 'vencido' ? 'vencido' : 'sin marcar'));
     w.append(p);
@@ -74,11 +74,15 @@
   function viajes(host, C) {
     const V = C.viajes || { filas: [], resumen: {} };
     semaforo(host, V.resumen, 'viajes', { rojo: 'cajas o importe no cuadran, o vencido', naranja: 'falta captura, cargo o pago', verde: 'recibido, cargado y pagado' });
+    // (Willy, 30-dic-2026) lo que Rubí y Joselin confirman se ve aquí al momento; en la noche se cruza
+    if (!st.subidos && !st.subCargando) { st.subCargando = true; rpcA('admin_archivos', { p_dias: 120 }).then((L) => { st.subidos = L || []; }).catch(() => { st.subidos = []; }).finally(() => { st.subCargando = false; pintar(); }); }
+    const REG = window.CPN_VC ? window.CPN_VC.registros(st.subidos || [], []) : {};
+    const vivo = (v) => { const g = REG[v.pedido]; if (!g || v.recibido) return null; return Object.keys(g).map((a) => a + ' lo confirmó el ' + fc(g[a].en) + (g[a].datos.resto === 'sigue' && Object.keys(g).length === 1 ? ' (en parte; falta ' + (a === 'Mixtequilla' ? 'Piedras Negras' : 'Mixtequilla') + ')' : '')).join(' y '); };
     const F = V.filas.filter((v) => !st.filtro.viajes || v.estado === st.filtro.viajes);
     if (st.filtro.viajes) { const q = el('p', 'note cn-filtro'); const b = el('button', 'pg-btn sec', 'Ver todos los viajes (' + V.filas.length + ')'); b.type = 'button'; b.addEventListener('click', () => { st.filtro.viajes = null; pintar(); }); q.append(document.createTextNode('Mostrando solo ' + COL[st.filtro.viajes][0].toLowerCase() + ' · ')); q.append(b); host.append(q); }
     if (!F.length) host.append(el('p', 'note', V.filas.length ? 'Ningún viaje en ese color.' : 'Todavía no hay viajes embarcados.'));
     else host.append(tabla([[''], ['Llegó'], ['Pedido'], ['Cajas', 'num'], ['Valor', 'num'], ['Cargo Heineken', 'num'], ['Qué pasa']],
-      F.map((v) => ({ v, celdas: [punto(v.estado), fc(v.fechaReal), v.pedido, n0(v.cajas), $$(v.valuacion), v.cargo ? $$(v.cargo.importe) : '—', v.motivo], detalle: st.abierto['v' + v.pedido] ? detalleViaje(v) : null })),
+      F.map((v) => ({ v, celdas: [punto(v.estado), fc(v.fechaReal), v.pedido, n0(v.cajas), $$(v.valuacion), v.cargo ? $$(v.cargo.importe) : '—', vivo(v) ? vivo(v) + ' · se cruza esta noche' : v.motivo], detalle: st.abierto['v' + v.pedido] ? detalleViaje(v, vivo(v)) : null })),
       (f) => { st.abierto['v' + f.v.pedido] = !st.abierto['v' + f.v.pedido]; pintar(); }));
     const S = V.cargosSinViaje || [];
     if (S.length) {

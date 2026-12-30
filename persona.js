@@ -154,7 +154,7 @@
   };
   ['clientes:clientesMes', 'semana:sinCompra', 'metaVend:avance', 'topVend:clientesMes', 'caidaVend:riesgo', 'satVend:saturacion', 'productosVend:productos', 'hoy:sinCompra', 'productividad:bonos'].forEach((x) => { const [k, v] = x.split(':'); if (!IC[k]) IC[k] = IC[v] || IC.ventas; });
   const icono = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', IC[k] || IC.ventas); s.append(p); return s; };
-  const CORTO = { chequeo: 'Chequeo de mi unidad', cal: 'Calendario de inventario', viajesRec: 'Viajes recibidos', diasInvPN: 'Días de inventario PN', diasInvMIX: 'Días de inventario Mixtequilla', bonosTodas: 'Bonos de todas las rutas', avance: 'Avance', ventas: 'Ventas', productos: 'Productos', liquidaciones: 'Liquidaciones', envase: 'Envase', scorecard: 'Scorecard', sinCompra: 'Sin compra', trasRegreso: 'Ventas en CEDIS', paradas: 'Paradas', bonos: 'Bonos', productividad: 'Productividad', abasto: 'Abasto', programa: 'Programa Heineken', inventario: 'Inventario camiones', carga: 'Carga', bonificacion: 'Bonificación', gastovar: 'Gasto variable', margen: 'Margen', cierre: 'Cierre del día', slides: 'Presentación', inv: 'Subir inventario', pron: 'Pronóstico S+2', clientesMes: 'Clientes del mes', riesgo: 'Clientes en riesgo', saturacion: 'Saturación semanal', calidad: 'Calidad de datos', hoy: 'Tu lista de hoy', clientes: 'Clientes', semana: 'Para esta semana', tickets: 'Tickets', ventasCli: 'Ventas por cliente', crecimiento: 'Crecen y caen', metaVend: 'Tu meta', topVend: 'Mejores clientes', caidaVend: 'Clientes en caída', satVend: 'Saturación', productosVend: 'Tus productos' };
+  const CORTO = { chequeo: 'Chequeo de mi unidad', cal: 'Calendario de inventario', viajesRec: 'Viajes por confirmar', diasInvPN: 'Días de inventario PN', diasInvMIX: 'Días de inventario Mixtequilla', bonosTodas: 'Bonos de todas las rutas', avance: 'Avance', ventas: 'Ventas', productos: 'Productos', liquidaciones: 'Liquidaciones', envase: 'Envase', scorecard: 'Scorecard', sinCompra: 'Sin compra', trasRegreso: 'Ventas en CEDIS', paradas: 'Paradas', bonos: 'Bonos', productividad: 'Productividad', abasto: 'Abasto', programa: 'Programa Heineken', inventario: 'Inventario camiones', carga: 'Carga', bonificacion: 'Bonificación', gastovar: 'Gasto variable', margen: 'Margen', cierre: 'Cierre del día', slides: 'Presentación', inv: 'Subir inventario', pron: 'Pronóstico S+2', clientesMes: 'Clientes del mes', riesgo: 'Clientes en riesgo', saturacion: 'Saturación semanal', calidad: 'Calidad de datos', hoy: 'Tu lista de hoy', clientes: 'Clientes', semana: 'Para esta semana', tickets: 'Tickets', ventasCli: 'Ventas por cliente', crecimiento: 'Crecen y caen', metaVend: 'Tu meta', topVend: 'Mejores clientes', caidaVend: 'Clientes en caída', satVend: 'Saturación', productosVend: 'Tus productos' };
 
   function tilesDe(s) { const t = el('div', 'hal-tiles'); (s.tiles || []).forEach((x) => { const d = el('div', 'hal-tile' + (x.tono ? ' ' + x.tono : '')); d.append(el('span', null, x.k), el('b', null, x.v)); if (x.s) d.append(el('small', null, x.s)); t.append(d); }); return t; }
   function tablaDe(cols, filas, ok) {
@@ -246,6 +246,7 @@
     if (!st.sec) {
       { const root = document.querySelector('#persona .pp'); if (root) root.classList.remove('pp-ancho'); }
       if (esVend && window.CPN_CHQ) { const av = el('div'); main.append(av); window.CPN_CHQ.aviso(av, { rpc, clave, abrir: () => { st.sec = 'chequeo'; pintarPanel(v); window.scrollTo({ top: 0 }); } }); }
+      if (/^almacen_/.test(st.yo.rol) && P.viajesRec && window.CPN_VC) { const av = el('div'); main.append(av); window.CPN_VC.aviso(av, P.viajesRec.viajes, st.yo.rol === 'almacen_mix' ? 'Mixtequilla' : 'Piedras Negras', rpc, clave, () => { st.sec = 'viajesRec'; pintarPanel(v); window.scrollTo({ top: 0 }); }); }   // (Willy, 30-dic-2026)
       if (esVend && (P.slides || []).length) main.append(inicioVendedor(P));
       else {
         // indicadores clave: el primer cuadro de cada sección
@@ -685,8 +686,8 @@
     const VR = P.viajesRec || { viajes: [], catalogo: {} };
     const CAT = VR.catalogo || {};
     const w = el('div', 'vr');
-    const hechos = {};
-    try { (await rpc('mis_archivos', { p_clave: clave() })).filter((x) => x.tipo === 'viaje_recibido').forEach((x) => { const k = String((x.datos || {}).pedido || ''); if (k && !hechos[k]) hechos[k] = x; }); }
+    const hechos = {}; let subidos = []; const VC = window.CPN_VC; const CLAVE = (dat, alm) => String(dat.pedido) + '|' + (alm || dat.almacen || 'Piedras Negras');   // un registro por almacén: el viaje puede bajar en los dos
+    try { subidos = await rpc('mis_archivos', { p_clave: clave() }); subidos.filter((x) => x.tipo === 'viaje_recibido').forEach((x) => { const k = CLAVE(x.datos || {}, x.almacen); if ((x.datos || {}).pedido && !hechos[k]) hechos[k] = x; }); }
     catch (e) { w.append(el('p', 'pp-err', 'No pude ver lo que ya capturaste: ' + e.message)); }
     const PROG = Object.fromEntries((VR.viajes || []).map((v) => [String(v.pedido), v]));
     const nombreYo = (st.yo && st.yo.nombre) || '';
@@ -694,38 +695,40 @@
     const remDe = (dat, cuando) => {
       const v = PROG[String(dat.pedido)];
       const prog = v ? v.productos.map((x) => { const r = (dat.productos || []).find((q) => String(q.material) === String(x.material)); const t = r ? Number(r.tarimas || 0) : 0; return (x.producto + ': Programa ' + x.tarimas + ' tarimas, se capturaron ' + t + (t === x.tarimas ? ' (cuadra)' : ' (NO CUADRA)')); }) : [];
-      return { pedido: dat.pedido, entrega: dat.entrega, pedidoPago: dat.pedidoPago, fechaEmbarque: dat.fechaEmbarque || dat.fecha, almacen: dat.almacen, recibio: nombreYo, nota: dat.nota, capturado: cuando, programa: prog,
+      return { pedido: dat.pedido, entrega: dat.entrega, pedidoPago: dat.pedidoPago, fechaEmbarque: dat.fechaEmbarque || dat.fecha, almacen: dat.almacen, recibio: nombreYo, nota: dat.nota, capturado: cuando, programa: dat.resto === 'sigue' || hechos[CLAVE(dat, dat.almacen === 'Mixtequilla' ? 'Piedras Negras' : 'Mixtequilla')] ? [] : prog,
         renglones: (dat.productos || []).map((q) => ({ codigo: q.material, descripcion: q.producto, tarimas: q.tarimas, cajas: q.cajas, esTarima: String(q.material) === '171015' })) };
     };
     const cuerpo = el('div', 'vr');
     const lista = (aviso) => {
       cuerpo.replaceChildren();
       if (aviso) cuerpo.append(aviso);
-      const nuevo = el('button', 'pp-btn vr-nuevo', '＋ Capturar nota de remisión'); nuevo.type = 'button'; nuevo.addEventListener('click', () => abrir(null)); cuerpo.append(nuevo);
-      cuerpo.append(el('p', 'pp-mia', 'Cuando llegue un viaje, captura lo que viene marcado en la nota de remisión: pedido del cliente, fecha de embarque y, por cada producto, el código y las tarimas. La descripción sale sola. Al guardar puedes descargarla en PDF.'));
-      const pend = (VR.viajes || []).filter((v) => v.fechaReal && !(hechos[v.pedido] || v.capturado));
-      if (pend.length) {
-        cuerpo.append(el('h4', null, 'Viajes que ya salieron y faltan de capturar (' + pend.length + ')'));
-        const L = el('div', 'vr-lista');
-        pend.forEach((v) => { const b = el('button', 'vr-card pend'); b.type = 'button'; b.append(el('b', null, 'Pedido ' + v.pedido), el('span', null, 'Salió ' + dia(v.fechaReal) + (v.entrega ? ' · entrega ' + v.entrega : '')), el('small', null, 'Toca para capturar su remisión')); b.addEventListener('click', () => abrir(v)); L.append(b); });
-        cuerpo.append(L);
-      }
+      // (Willy, 30-dic-2026) los viajes ya vienen llenos: solo se confirma lo que bajó en este almacén
+      const REG = VC.registros(subidos, VR.viajes); const pend = VC.pendientes(VR.viajes, REG, almacenDe());
+      cuerpo.append(el('h4', null, pend.length ? 'Por confirmar (' + pend.length + ')' : 'Por confirmar'));
+      cuerpo.append(el('p', 'pp-mia', pend.length ? 'Estos viajes ya salieron de planta. Cuando el camión llegue a ' + almacenDe() + ', toca el viaje y confirma lo que bajó aquí. Si se fue directo a ' + (almacenDe() === 'Mixtequilla' ? 'Piedras Negras' : 'Mixtequilla') + ', déjalo: se quita solo cuando lo confirmen allá.' : 'No tienes viajes por confirmar. Los nuevos aparecen con la actualización de la noche.'));
+      if (pend.length) { const L = el('div', 'vr-lista'); pend.forEach((v) => L.append(VC.tarjeta(v, REG[v.pedido], almacenDe(), conf))); cuerpo.append(L); }
+      const nuevo = el('button', 'pp-btn sec vr-nuevo', 'Llegó un viaje que no está en la lista'); nuevo.type = 'button'; nuevo.addEventListener('click', () => abrir(null)); cuerpo.append(nuevo);
       const H = Object.values(hechos).sort((a, b) => String(b.subido_en).localeCompare(String(a.subido_en)));
-      cuerpo.append(el('h4', null, 'Remisiones capturadas'));
+      cuerpo.append(el('h4', null, 'Viajes confirmados'));
       const L2 = el('div', 'vr-lista');
       H.slice(0, 20).forEach((x) => {
-        const dat = x.datos || {}; const v = (VR.viajes || []).find((q) => q.pedido === String(dat.pedido)); const cu = v && v.cuadra;
+        const dat = x.datos || {}; const v = PROG[String(dat.pedido)]; const E = v && VC.estado(v, REG[v.pedido]); const cu = E && (E.cuadra ? 'ok' : E.cerrado ? 'dif' : 'falta'); const otroA = (x.almacen || dat.almacen) === 'Mixtequilla' ? 'Piedras Negras' : 'Mixtequilla';
         const c = el('div', 'vr-card ' + (cu === 'dif' ? 'dif' : cu === 'ok' ? 'ok' : ''));
-        c.append(el('b', null, 'Pedido ' + dat.pedido + ' · ' + (dat.almacen || '')), el('span', null, 'Embarque ' + dia(dat.fechaEmbarque || dat.fecha) + ' · ' + (dat.productos || []).filter((q) => String(q.material) !== '171015').reduce((a, q) => a + Number(q.tarimas || 0), 0) + ' tarimas · capturada ' + hora(x.subido_en)),
-          el('small', null, cu === 'dif' ? 'No cuadra con el Programa de Franquicias: revísala' : cu === 'ok' ? 'Cuadra con el Programa de Franquicias' : 'Se revisa contra el Programa esta noche'));
+        c.append(el('b', null, 'Pedido ' + dat.pedido + ' · ' + (dat.almacen || '')), el('span', null, 'Embarque ' + dia(dat.fechaEmbarque || dat.fecha) + ' · ' + (dat.productos || []).filter((q) => String(q.material) !== '171015').reduce((a, q) => a + Number(q.cajas || 0), 0).toLocaleString('es-MX') + ' cajas · confirmado ' + hora(x.subido_en)),
+          el('small', null, cu === 'dif' ? 'No cuadra con lo que salió de planta: revísalo' : cu === 'ok' ? 'Viaje completo' : cu === 'falta' ? 'Falta que ' + otroA + ' confirme ' + E.faltan.toLocaleString('es-MX') + ' cajas' : 'Se revisa contra el Programa esta noche'));
         const fila = el('div', 'vr-acc');
         const bp = el('button', 'pp-btn', 'Descargar PDF'); bp.type = 'button'; bp.addEventListener('click', async () => { bp.disabled = true; try { await pdfRemision(remDe(dat, x.subido_en)); } catch (e) { alert(e.message); } bp.disabled = false; });
-        const be = el('button', 'pp-btn sec', 'Corregir'); be.type = 'button'; be.addEventListener('click', () => abrir(PROG[String(dat.pedido)] || null, dat));
+        const be = el('button', 'pp-btn sec', 'Corregir'); be.type = 'button'; be.addEventListener('click', () => (v && dat.origen === 'confirma' && (x.almacen || dat.almacen) === almacenDe() ? conf(v) : abrir(v || null, dat)));
         fila.append(bp, be); c.append(fila); L2.append(c);
       });
-      if (!H.length) L2.append(el('p', 'pp-mia', 'Todavía no has capturado ninguna.'));
+      if (!H.length) L2.append(el('p', 'pp-mia', 'Todavía no has confirmado ninguno.'));
       cuerpo.append(L2);
     };
+    const anota = (datos) => { const cuando = new Date().toISOString(); const x = { tipo: 'viaje_recibido', almacen: datos.almacen, datos, subido_en: cuando }; subidos.unshift(x); hechos[CLAVE(datos, datos.almacen)] = x; return cuando; };
+    const conf = (v) => VC.confirmar(cuerpo, v, VC.registros(subidos, VR.viajes)[v.pedido], almacenDe(), {
+      cat: CAT, volver: () => lista(), remision: (q) => abrir(q),
+      guardar: async (datos, file) => { await rpc('subir_archivo', { p_clave: clave(), p_tipo: 'viaje_recibido', p_nombre: file ? file.name : 'confirmado ' + datos.pedido, p_mime: file ? (file.type || '') : '', p_contenido: file ? await leerB64(file) : '', p_datos: datos }); },
+      listo: (txt, datos) => { anota(datos); const av = el('div', 'vr-ok'); av.append(el('p', 'pp-ok', txt)); lista(av); window.scrollTo({ top: 0 }); } });
     const abrir = (v, previo) => {
       cuerpo.replaceChildren();
       const f = el('form', 'vr-form vr-rem'); f.noValidate = true;
@@ -767,6 +770,7 @@
       const lab = el('label', 'pp-file'); const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*,.pdf'; const nomb = el('span', null, 'Foto de la remisión (opcional)');
       lab.append(inp, el('b', null, 'Tomar foto o elegir archivo'), nomb); inp.addEventListener('change', () => { nomb.textContent = (inp.files && inp.files[0]) ? inp.files[0].name : 'Foto de la remisión (opcional)'; }); f.append(lab);
       const nota = el('textarea'); nota.rows = 2; nota.placeholder = 'Nota (producto dañado, faltante, sobrante…)'; nota.value = (previo && previo.nota) || ''; f.append(nota);
+      const rs = el('select'); [['cierra', 'Eso fue todo el viaje'], ['sigue', 'El resto se baja en el otro almacén']].forEach(([a, t]) => { const o = el('option', null, t); o.value = a; rs.append(o); }); if (previo && previo.resto) rs.value = previo.resto; f.append(campo('¿Bajó todo aquí?', rs));
       const msg = el('p', 'pp-err'); const b = el('button', 'pp-btn', 'Guardar remisión'); b.type = 'submit'; f.append(b, msg);
       f.addEventListener('submit', async (ev) => {
         ev.preventDefault(); msg.textContent = '';
@@ -781,12 +785,12 @@
         if (file && file.size > 10 * 1024 * 1024) { msg.textContent = 'La foto es muy grande (máximo 10 MB).'; return; }
         b.disabled = true; b.textContent = 'Guardando…';
         try {
-          const datos = { pedido, entrega: inEnt.value.trim(), pedidoPago: inPP.value.trim(), fechaEmbarque: fe.value, fecha: fe.value, almacen: selA ? selA.value : almacenDe(), nota: nota.value.trim(),
+          const datos = { pedido, entrega: inEnt.value.trim(), pedidoPago: inPP.value.trim(), fechaEmbarque: fe.value, fecha: fe.value, almacen: selA ? selA.value : almacenDe(), resto: rs.value, nota: nota.value.trim(),
             productos: R.map((o) => { const k = o.ic.value.trim(); const t = Number(o.tar.value); return o.esT() ? { material: k, producto: CAT[k].desc, tarimas: 0, cajas: t } : { material: k, producto: CAT[k].desc, tarimas: t, cajas: o.cajas() }; }) };
           await rpc('subir_archivo', { p_clave: clave(), p_tipo: 'viaje_recibido', p_nombre: file ? file.name : 'remision ' + pedido, p_mime: file ? (file.type || '') : '', p_contenido: file ? await leerB64(file) : '', p_datos: datos });
-          const cuando = new Date().toISOString(); hechos[pedido] = { subido_en: cuando, datos };
+          const cuando = anota(datos);
           const q = PROG[pedido]; let txt = 'Se guardó la remisión del pedido ' + pedido + '.';
-          if (q) { const dif = q.productos.filter((x) => { const r = datos.productos.find((z) => String(z.material) === String(x.material)); return !r || Number(r.tarimas) !== Number(x.tarimas); }).length; txt += dif ? ' Ojo: ' + dif + ' producto' + (dif > 1 ? 's no cuadran' : ' no cuadra') + ' con el Programa de Franquicias.' : ' Cuadra con el Programa de Franquicias.'; }
+          if (q) { const E = VC.estado(q, VC.registros(subidos, VR.viajes)[pedido]); txt += E.cuadra ? ' Cuadra con el Programa de Franquicias.' : E.cerrado ? ' Ojo: no cuadra con el Programa de Franquicias.' : ' Faltan ' + E.faltan.toLocaleString('es-MX') + ' cajas por bajar en el otro almacén.'; }
           const av = el('div', 'vr-ok'); av.append(el('p', 'pp-ok', txt));
           const bp = el('button', 'pp-btn', 'Descargar PDF'); bp.type = 'button'; bp.addEventListener('click', async () => { bp.disabled = true; try { await pdfRemision(remDe(datos, cuando)); } catch (e) { alert(e.message); } bp.disabled = false; }); av.append(bp);
           lista(av);

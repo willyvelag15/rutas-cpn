@@ -382,8 +382,9 @@
       let cj = (p.pn || 0) + (p.mix || 0) + (p.cam || 0); const ini0 = cj;
       const dias = C.dias.map((iso) => {
         const L = porDia.get(iso) || []; const t = L.reduce((a, z) => a + z.t, 0); const llega = t * (p.cxt || 0);
-        const ini = cj; const vend = ventaDe(iso); cj = ini + llega - vend;
-        return { iso, ini, llega, t, L, vend, fin: cj };
+        // (30-dic-2026) si se acaba, no se vende en negativo: lo que no hubo es venta perdida y la siguiente llegada arranca desde 0
+        const ini = cj; const vend = ventaDe(iso); const bruto = ini + llega - vend; cj = Math.max(0, bruto);
+        return { iso, ini, llega, t, L, vend, fin: cj, perdida: bruto < 0 ? -bruto : 0 };
       });
       dias.forEach((d, i) => { let vn = 0; for (let j = i + 1; j < dias.length && !vn; j++) vn = dias[j].vend; if (!vn) vn = vb * ((p.fac || {})[d.iso.slice(0, 7)] || 1); d.dias = vn > 0 ? d.fin / vn : null; });
       const minD = dias.reduce((a, d) => (d.dias != null && d.dias < a ? d.dias : a), 99);

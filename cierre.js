@@ -21,7 +21,8 @@
     const corteMes = CR.corte ? Number(CR.corte.slice(5, 7)) : (new Date().getMonth() + 1);
     const meses = [...new Set(E.filter((r) => r.real != null).map((r) => r.mes))].sort((a, b) => a - b);
     if (!meses.length) { e.append(el('p', 'note', 'Sin datos.')); return; }
-    if (st.mes == null) st.mes = meses.includes(corteMes - 1) ? corteMes - 1 : meses[meses.length - 1];
+    // (30-dic-2026, Willy: "tiene que ir al día") abre siempre en el mes en curso
+    if (st.mes == null) st.mes = meses.includes(corteMes) ? corteMes : meses[meses.length - 1];
     const m = st.mes; const parcial = m >= corteMes;
     const bar = el('div', 'vc-bar no-print'); const s = el('select', 'vc-sel'); meses.slice().reverse().forEach((x) => { const o = new Option(tit(MES[x - 1]) + ' 2026' + (x >= corteMes ? ' (en curso)' : ''), x); o.selected = x === m; s.append(o); }); s.addEventListener('change', () => { st.mes = Number(s.value); dash.draw('cierreMes'); });
     const pr = el('button', 'pill', 'Imprimir / PDF'); pr.type = 'button'; pr.addEventListener('click', () => imprimir(e, m)); bar.append(s, pr); e.append(bar);
